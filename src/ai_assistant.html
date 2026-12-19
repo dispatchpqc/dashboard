@@ -316,7 +316,9 @@ SPQ1978: 5470 Kgs</textarea>
       });
     }
     // Visibility
-    const vis = upper.match(/\b(9999|\d{4})\b/);
+    // Strip DDHH/DDHH validity groups before matching 4-digit visibility
+    const visText = upper.replace(/\b\d{4}\/\d{4}\b/g, ' ').replace(/\b\d{6}Z\b/g, ' ');
+    const vis = visText.match(/\b(9999|\d{4})\b/);
     if (vis) {
       lines.push(vis[1] === '9999' ? '• Tầm nhìn: Tốt (≥ 10 km).' : `• Tầm nhìn: ${parseInt(vis[1],10)} mét.`);
     }
@@ -331,20 +333,21 @@ SPQ1978: 5470 Kgs</textarea>
       });
     }
     // NOTAM validity B) / C)
-    const mb = upper.match(/B\)\s*(\d{10})/);
-    const mc = upper.match(/C\)\s*(\d{10})/);
-    if (mb || mc) {
-      const fmt = s => `20${s.slice(0,2)}-${s.slice(2,4)}-${s.slice(4,6)} ${s.slice(6,8)}:${s.slice(8,10)}Z`;
-      if (mb && sLen10(mb[1])) lines.push(`• Hiệu lực từ: ${fmt(mb[1])}.`);
-      if (mc && sLen10(mc[1])) lines.push(`• Hiệu lực đến: ${fmt(mc[1])}.`);
-    }
+    const mb = upper.match(/B\)\s*(\d{10,12})/);
+    const mc = upper.match(/C\)\s*(\d{10,12})/);
+    const fmtDt = s => s.length === 12
+      ? `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)} ${s.slice(8,10)}:${s.slice(10,12)}Z`
+      : `20${s.slice(0,2)}-${s.slice(2,4)}-${s.slice(4,6)} ${s.slice(6,8)}:${s.slice(8,10)}Z`;
+    if (mb) lines.push(`• Hiệu lực từ: ${fmtDt(mb[1])}.`);
+    if (mc) lines.push(`• Hiệu lực đến: ${fmtDt(mc[1])}.`);
     const me = raw.match(/E\)\s*([^\n]+)/i);
     if (me) lines.push(`• Nội dung NOTAM (E): ${me[1].trim()}`);
 
     // Known keywords & user-taught terms
     const hitTerms = [];
     for (const [k, v] of Object.entries(KB.terms)) {
-      if (new RegExp(`\\b${k}\\b`).test(upper)) hitTerms.push(`  - ${k}: ${v}`);
+      const escK = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`(?:^|[^A-Z0-9])${escK}(?:$|[^A-Z0-9])`).test(upper)) hitTerms.push(`  - ${k}: ${v}`);
     }
     if (hitTerms.length) {
       lines.push('• Giải nghĩa thuật ngữ / sân bay:');

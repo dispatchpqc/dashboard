@@ -802,7 +802,7 @@ fn main() {
 
     let icon = Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok();
     let window = WindowBuilder::new()
-        .with_title("SUN PhuQuoc Airways · WorkHub v11")
+        .with_title("SUN PhuQuoc Airways · WorkHub v12")
         .with_window_icon(icon)
         .with_inner_size(tao::dpi::LogicalSize::new(1400.0, 860.0))
         .with_min_inner_size(tao::dpi::LogicalSize::new(980.0, 620.0))
