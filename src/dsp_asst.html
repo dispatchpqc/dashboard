@@ -1386,8 +1386,14 @@
     }
   </style>
 
-<style>#brfOpenBtn{position:fixed;left:16px;bottom:16px;z-index:220;background:#111827cc;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)}</style></head>
-<body class="logged-out">
+<style>#brfOpenBtn{position:fixed;left:16px;bottom:16px;z-index:220;background:#111827cc;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)}</style>
+<style id="workhub-aio-override">
+  #loginScreen { display: none !important; }
+  #logoutBtn { display: none !important; }
+  body.logged-out > *:not(#loginScreen) { display: revert; }
+</style>
+</head>
+<body>
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-brand">
@@ -1872,9 +1878,17 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         if (e.key === 'Enter') document.getElementById('loginPass')?.focus();
       });
 
-      // Kiểm tra session ngay khi mở file.
-      if (getSession()) showApp();
-      else showLogin();
+      // WorkHub AIO: bỏ màn hình đăng nhập nội bộ, tự động mở khoá theo tài khoản AIO
+      (function autoAioLogin() {
+        let u = 'admin';
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qp = (params.get('u') || '').trim().toLowerCase();
+          if (qp && ACCOUNTS[qp]) u = qp;
+        } catch (e) {}
+        saveSession(u);
+        showApp();
+      })();
 
       // Cho phần Navigation bên dưới dùng được quyền.
       window.DSP_AUTH = {

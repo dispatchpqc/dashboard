@@ -1,12 +1,12 @@
-# WorkHub v2 — Ứng dụng Desktop thật (Rust + WebView2)
+# WorkHub Sun PhuQuoc v4 (.exe)
 
-Bản **v2** đã nâng cấp thành ứng dụng All-in-One thật sự (giống Ferdium / Shift / Rambox):
-- **Giữ nền từng tab (0ms chuyển tab):** Mỗi app (Outlook Mail, Microsoft Teams, Lịch, Zalo Web, Gmail...) chạy trong một WebView2 riêng. Khi chuyển qua lại không bao giờ bị tải lại trang, không mất email đang soạn hay tin nhắn đang đọc. (Dấu chấm xanh bên cạnh tên app = đang giữ nền sẵn.)
-- **Lưu đăng nhập vĩnh viễn:** Toàn bộ cookie và phiên đăng nhập lưu tại `%LOCALAPPDATA%\WorkHub\webview_profile`.
-- **Tự thêm / xóa web ngay trên thanh bên:** Bấm nút **`+`** để thêm Jira, Notion, Slack, SharePoint... Danh sách tự lưu vào `%LOCALAPPDATA%\WorkHub\apps.json`.
+## Đã sửa toàn bộ lỗi ở bản v3
+- **Bỏ hoàn toàn màn hình đăng nhập nội bộ của `index (44).html`**: đăng nhập WorkHub AIO 1 lần (`admin / admin` hoặc `admin1 / admin1`) là vào thẳng **DSP ASST** với đầy đủ **Lọc chuyến bay**, **In tài liệu**, **In OFP**, **Check PIB / MET**.
+- **Chạy qua HTTP nội bộ (`127.0.0.1`) thay vì `with_html()`**: khắc phục triệt để lỗi mất `localStorage`/`sessionStorage` (76 lệnh lưu trữ trong `index (44).html`) và giúp **YouTube Player** + **Windy** tải nhanh, không lag.
+- **Sửa lỗi viền đen / khung trắng lệch và lag khi kéo cửa sổ**: tính toạ độ theo **Physical Pixel DPI**, chỉ resize tab đang mở (không resize các tab ẩn) và gắn User-Agent Edge chuẩn cho **Microsoft Teams / Outlook / SharePoint**.
+- **Thêm tab Flightradar24**: mở trực tiếp radar khu vực Phú Quốc (`VVPQ / PQC`) trong tab gốc để không bị chặn `X-Frame-Options`.
 
-## Cách tải file `workhub.exe` (Không cần quyền Admin trên máy công ty)
-1. Tạo 1 repository mới (Private hoặc Public) trên [github.com](https://github.com).
-2. Tải toàn bộ thư mục này lên repo đó (nhớ có đủ **`.github/workflows/build.yml`**, `Cargo.toml`, `src/`).
-3. Mở tab **Actions** trên GitHub → chọn **Build WorkHub v2 (.exe)** → nhấn **Run workflow**.
-4. Chờ 2–4 phút cho đến khi hiện tick xanh → tải **`workhub-v2-windows-exe`** ở mục **Artifacts**, giải nén là có **`workhub.exe`** dùng ngay!
+## Cách build lại trên GitHub Actions
+1. Giải nén `workhub-sunpq-v4.zip` và tải đè lên repo `dispatchpqc` (nhớ giữ đúng đường dẫn `.github/workflows/build.yml`).
+2. Vào **Actions → Build WorkHub Sun PhuQuoc v4 (.exe) → Run workflow**.
+3. Tải artifact **`workhub-sunpq-v4-exe`**, giải nén lấy `workhub.exe`.

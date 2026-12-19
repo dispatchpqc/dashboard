@@ -3,14 +3,18 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpListener;
 use std::path::PathBuf;
-use tao::dpi::{LogicalPosition, LogicalSize};
+use std::thread;
+use tao::dpi::{PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::window::WindowBuilder;
 use wry::{Rect, WebContext, WebView, WebViewBuilder};
 
-const SIDEBAR_WIDTH: f64 = 232.0;
+const SIDEBAR_LOGICAL_WIDTH: f64 = 232.0;
+const EDGE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
 
 const LOGIN_HTML: &str = include_str!("login.html");
 const SIDEBAR_HTML: &str = include_str!("sidebar.html");
@@ -53,6 +57,59 @@ struct SidebarState<'a> {
     role: &'a str,
 }
 
+fn start_local_server() -> u16 {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind local server");
+    let port = listener.local_addr().unwrap().port();
+    thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            thread::spawn(move || {
+                let mut stream = stream;
+                let mut buf = [0u8; 4096];
+                let Ok(n) = stream.read(&mut buf) else { return; };
+                if n == 0 { return; }
+                let req = String::from_utf8_lossy(&buf[..n]);
+                let path = req
+                    .lines()
+                    .next()
+                    .and_then(|l| l.split_whitespace().nth(1))
+                    .unwrap_or("/")
+                    .split('?')
+                    .next()
+                    .unwrap_or("/");
+
+                let body: &[u8] = match path {
+                    "/login.html" => LOGIN_HTML.as_bytes(),
+                    "/sidebar.html" => SIDEBAR_HTML.as_bytes(),
+                    "/dsp_asst.html" | "/" => DSP_ASST_HTML.as_bytes(),
+                    "/windy.html" => WINDY_HTML.as_bytes(),
+                    "/youtube.html" => YOUTUBE_HTML.as_bytes(),
+                    _ => b"Not Found",
+                };
+                let status = if path == "/login.html"
+                    || path == "/sidebar.html"
+                    || path == "/dsp_asst.html"
+                    || path == "/"
+                    || path == "/windy.html"
+                    || path == "/youtube.html"
+                {
+                    "200 OK"
+                } else {
+                    "404 Not Found"
+                };
+                let header = format!(
+                    "HTTP/1.1 {}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n",
+                    status,
+                    body.len()
+                );
+                let _ = stream.write_all(header.as_bytes());
+                let _ = stream.write_all(body);
+                let _ = stream.flush();
+            });
+        }
+    });
+    port
+}
+
 fn data_dir() -> PathBuf {
     let base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
     let dir = base.join("WorkHub");
@@ -60,17 +117,13 @@ fn data_dir() -> PathBuf {
     dir
 }
 
-fn session_path() -> PathBuf {
-    data_dir().join("session.json")
-}
-
-fn custom_apps_path() -> PathBuf {
-    data_dir().join("apps.json")
-}
+fn session_path() -> PathBuf { data_dir().join("session.json") }
+fn custom_apps_path() -> PathBuf { data_dir().join("apps.json") }
 
 fn load_saved_session() -> Option<SessionData> {
-    let raw = fs::read_to_string(session_path()).ok()?;
-    serde_json::from_str(&raw).ok()
+    fs::read_to_string(session_path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
 }
 
 fn save_session(s: &SessionData) {
@@ -84,15 +137,15 @@ fn clear_session() {
 }
 
 fn authenticate(username: &str, password: &str) -> Option<SessionData> {
-    match (username, password) {
+    match (username.trim().to_lowercase().as_str(), password) {
         ("admin", "admin") => Some(SessionData {
-            username: "admin".to_string(),
-            role: "admin".to_string(),
+            username: "admin".into(),
+            role: "admin".into(),
             permissions: vec!["filter".into(), "print".into(), "ofp".into(), "pib".into()],
         }),
         ("admin1", "admin1") => Some(SessionData {
-            username: "admin1".to_string(),
-            role: "admin1".to_string(),
+            username: "admin1".into(),
+            role: "admin1".into(),
             permissions: vec!["filter".into()],
         }),
         _ => None,
@@ -104,7 +157,7 @@ fn builtin_apps() -> Vec<AppItem> {
         AppItem {
             id: "dsp".into(),
             name: "DSP ASST".into(),
-            subtitle: "Crewlist · OFP · PIB".into(),
+            subtitle: "Lọc CB · In · OFP · PIB/MET".into(),
             icon: "✈".into(),
             color: "#E30613".into(),
             group: "ops".into(),
@@ -130,7 +183,7 @@ fn builtin_apps() -> Vec<AppItem> {
             icon: "T".into(),
             color: "#5B5FC7".into(),
             group: "m365".into(),
-            url: "https://teams.microsoft.com".into(),
+            url: "https://teams.microsoft.com/v2/".into(),
             kind: "url".into(),
             removable: false,
         },
@@ -157,9 +210,20 @@ fn builtin_apps() -> Vec<AppItem> {
             removable: false,
         },
         AppItem {
+            id: "fr24".into(),
+            name: "Flightradar24".into(),
+            subtitle: "Live Radar · PQC / VVPQ".into(),
+            icon: "📡".into(),
+            color: "#E09600".into(),
+            group: "tools".into(),
+            url: "https://www.flightradar24.com/10.17,103.99/8".into(),
+            kind: "url".into(),
+            removable: false,
+        },
+        AppItem {
             id: "windy".into(),
             name: "Windy Thời tiết".into(),
-            subtitle: "VVPQ / PQC · FL / Radar".into(),
+            subtitle: "VVPQ · FL / Radar / Gió".into(),
             icon: "🌬".into(),
             color: "#D48E0A".into(),
             group: "tools".into(),
@@ -201,71 +265,57 @@ fn load_all_apps() -> Vec<AppItem> {
     apps
 }
 
+fn sidebar_px(window: &tao::window::Window) -> u32 {
+    (SIDEBAR_LOGICAL_WIDTH * window.scale_factor()).round().max(1.0) as u32
+}
+
 fn full_rect(window: &tao::window::Window) -> Rect {
-    let scale = window.scale_factor();
-    let size = window.inner_size().to_logical::<f64>(scale);
+    let sz = window.inner_size();
     Rect {
-        position: LogicalPosition::new(0.0, 0.0).into(),
-        size: LogicalSize::new(size.width.max(1.0), size.height.max(1.0)).into(),
+        position: PhysicalPosition::new(0i32, 0i32).into(),
+        size: PhysicalSize::new(sz.width.max(1), sz.height.max(1)).into(),
     }
 }
 
 fn sidebar_rect(window: &tao::window::Window) -> Rect {
-    let scale = window.scale_factor();
-    let size = window.inner_size().to_logical::<f64>(scale);
+    let sz = window.inner_size();
     Rect {
-        position: LogicalPosition::new(0.0, 0.0).into(),
-        size: LogicalSize::new(SIDEBAR_WIDTH, size.height.max(1.0)).into(),
+        position: PhysicalPosition::new(0i32, 0i32).into(),
+        size: PhysicalSize::new(sidebar_px(window), sz.height.max(1)).into(),
     }
 }
 
 fn content_rect(window: &tao::window::Window) -> Rect {
-    let scale = window.scale_factor();
-    let size = window.inner_size().to_logical::<f64>(scale);
+    let sz = window.inner_size();
+    let sb = sidebar_px(window);
     Rect {
-        position: LogicalPosition::new(SIDEBAR_WIDTH, 0.0).into(),
-        size: LogicalSize::new((size.width - SIDEBAR_WIDTH).max(1.0), size.height.max(1.0)).into(),
+        position: PhysicalPosition::new(sb as i32, 0i32).into(),
+        size: PhysicalSize::new(sz.width.saturating_sub(sb).max(1), sz.height.max(1)).into(),
     }
-}
-
-fn build_dsp_auth_script(session: &SessionData) -> String {
-    let perms_json = serde_json::to_string(&session.permissions).unwrap_or_else(|_| "[]".into());
-    let payload = serde_json::json!({
-        "username": session.username,
-        "role": session.role,
-        "token": format!("workhub-sso-{}", session.username),
-        "loginAt": "2026-01-01T00:00:00.000Z",
-        "permissions": serde_json::from_str::<serde_json::Value>(&perms_json).unwrap_or(serde_json::json!([]))
-    });
-    let payload_str = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".into());
-    let escaped = serde_json::to_string(&payload_str).unwrap_or_else(|_| "\"{}\"".into());
-    format!(
-        "try {{ sessionStorage.setItem('sunpq_auth_v2', {}); }} catch(e) {{}}",
-        escaped
-    )
 }
 
 fn create_tab_webview(
     window: &tao::window::Window,
     web_context: &mut WebContext,
+    port: u16,
     app: &AppItem,
     session: &SessionData,
 ) -> Option<WebView> {
     let rect = content_rect(window);
-    let mut builder = WebViewBuilder::with_web_context(web_context)
-        .with_bounds(rect)
-        .with_visible(true);
-
-    builder = match app.kind.as_str() {
-        "dsp" => builder
-            .with_initialization_script(&build_dsp_auth_script(session))
-            .with_html(DSP_ASST_HTML),
-        "windy" => builder.with_html(WINDY_HTML),
-        "youtube" => builder.with_html(YOUTUBE_HTML),
-        _ => builder.with_url(&app.url),
+    let target_url = match app.kind.as_str() {
+        "dsp" => format!("http://127.0.0.1:{}/dsp_asst.html?u={}", port, session.username),
+        "windy" => format!("http://127.0.0.1:{}/windy.html", port),
+        "youtube" => format!("http://127.0.0.1:{}/youtube.html", port),
+        _ => app.url.clone(),
     };
 
-    builder.build_as_child(window).ok()
+    WebViewBuilder::with_web_context(web_context)
+        .with_bounds(rect)
+        .with_visible(true)
+        .with_user_agent(EDGE_UA)
+        .with_url(&target_url)
+        .build_as_child(window)
+        .ok()
 }
 
 fn sync_sidebar(
@@ -294,6 +344,7 @@ fn sync_sidebar(
 fn switch_tab(
     window: &tao::window::Window,
     web_context: &mut WebContext,
+    port: u16,
     tabs: &mut HashMap<String, WebView>,
     apps: &[AppItem],
     active_id: &mut String,
@@ -302,15 +353,20 @@ fn switch_tab(
     sidebar_wv: &WebView,
 ) {
     if let Some(app) = apps.iter().find(|a| a.id == target_id) {
+        let old_id = active_id.clone();
         if !tabs.contains_key(target_id) {
-            if let Some(wv) = create_tab_webview(window, web_context, app, session) {
+            if let Some(wv) = create_tab_webview(window, web_context, port, app, session) {
                 tabs.insert(target_id.to_string(), wv);
             }
         }
-        let rect = content_rect(window);
-        for (id, wv) in tabs.iter() {
-            let _ = wv.set_bounds(rect);
-            let _ = wv.set_visible(id == target_id);
+        if old_id != target_id {
+            if let Some(old_wv) = tabs.get(&old_id) {
+                let _ = old_wv.set_visible(false);
+            }
+        }
+        if let Some(new_wv) = tabs.get(target_id) {
+            let _ = new_wv.set_bounds(content_rect(window));
+            let _ = new_wv.set_visible(true);
         }
         *active_id = target_id.to_string();
         sync_sidebar(sidebar_wv, apps, active_id, tabs, session);
@@ -318,20 +374,18 @@ fn switch_tab(
 }
 
 fn main() {
+    let port = start_local_server();
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy_login = event_loop.create_proxy();
     let proxy_sidebar = event_loop.create_proxy();
 
     let window = WindowBuilder::new()
-        .with_title("SUN PhuQuoc Airways · WorkHub v3")
-        .with_inner_size(LogicalSize::new(1380.0, 860.0))
-        .with_min_inner_size(LogicalSize::new(980.0, 620.0))
+        .with_title("SUN PhuQuoc Airways · WorkHub v4")
+        .with_inner_size(tao::dpi::LogicalSize::new(1380.0, 860.0))
+        .with_min_inner_size(tao::dpi::LogicalSize::new(980.0, 620.0))
         .build(&event_loop)
         .expect("Failed to create window");
 
-    // Shared persistent WebView2 profile:
-    // Logging into Outlook Mail automatically shares Microsoft 365 cookies
-    // with Microsoft Teams, Outlook Calendar, and SharePoint DailyOFP!
     let profile_dir = data_dir().join("webview_profile");
     let _ = fs::create_dir_all(&profile_dir);
     let mut web_context = WebContext::new(Some(profile_dir));
@@ -344,7 +398,7 @@ fn main() {
     let login_wv = WebViewBuilder::with_web_context(&mut web_context)
         .with_bounds(full_rect(&window))
         .with_visible(current_session.is_none())
-        .with_html(LOGIN_HTML)
+        .with_url(&format!("http://127.0.0.1:{}/login.html", port))
         .with_ipc_handler(move |req| {
             let _ = proxy_login.send_event(UserEvent::IpcLogin(req.body().clone()));
         })
@@ -354,7 +408,7 @@ fn main() {
     let sidebar_wv = WebViewBuilder::with_web_context(&mut web_context)
         .with_bounds(sidebar_rect(&window))
         .with_visible(current_session.is_some())
-        .with_html(SIDEBAR_HTML)
+        .with_url(&format!("http://127.0.0.1:{}/sidebar.html", port))
         .with_ipc_handler(move |req| {
             let _ = proxy_sidebar.send_event(UserEvent::IpcSidebar(req.body().clone()));
         })
@@ -362,34 +416,21 @@ fn main() {
         .expect("Failed to create sidebar WebView");
 
     if let Some(ref s) = current_session {
-        switch_tab(
-            &window,
-            &mut web_context,
-            &mut tabs,
-            &apps,
-            &mut active_id,
-            "dsp",
-            s,
-            &sidebar_wv,
-        );
+        switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_id, "dsp", s, &sidebar_wv);
     }
 
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
-
         match event {
             Event::WindowEvent { event, .. } => match event {
-                WindowEvent::CloseRequested => {
-                    *control_flow = ControlFlow::Exit;
-                }
-                WindowEvent::Resized(_) => {
+                WindowEvent::CloseRequested => *control_flow = ControlFlow::Exit,
+                WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
                     if current_session.is_none() {
                         let _ = login_wv.set_bounds(full_rect(&window));
                     } else {
                         let _ = sidebar_wv.set_bounds(sidebar_rect(&window));
-                        let rect = content_rect(&window);
-                        for wv in tabs.values() {
-                            let _ = wv.set_bounds(rect);
+                        if let Some(wv) = tabs.get(&active_id) {
+                            let _ = wv.set_bounds(content_rect(&window));
                         }
                     }
                 }
@@ -401,75 +442,35 @@ fn main() {
                         let u = v.get("username").and_then(|x| x.as_str()).unwrap_or("");
                         let p = v.get("password").and_then(|x| x.as_str()).unwrap_or("");
                         let rem = v.get("remember").and_then(|x| x.as_bool()).unwrap_or(false);
-
                         if let Some(session) = authenticate(u, p) {
-                            if rem {
-                                save_session(&session);
-                            } else {
-                                clear_session();
-                            }
+                            if rem { save_session(&session); } else { clear_session(); }
                             current_session = Some(session.clone());
                             let _ = login_wv.set_visible(false);
                             let _ = sidebar_wv.set_bounds(sidebar_rect(&window));
                             let _ = sidebar_wv.set_visible(true);
                             tabs.clear();
-                            switch_tab(
-                                &window,
-                                &mut web_context,
-                                &mut tabs,
-                                &apps,
-                                &mut active_id,
-                                "dsp",
-                                &session,
-                                &sidebar_wv,
-                            );
+                            switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_id, "dsp", &session, &sidebar_wv);
                         } else {
                             let _ = login_wv.evaluate_script(
-                                "window.__showLoginError('Tài khoản hoặc mật khẩu chưa đúng (admin/admin hoặc admin1/admin1).');"
+                                "window.__showLoginError('Sai tài khoản hoặc mật khẩu (admin/admin hoặc admin1/admin1).');"
                             );
                         }
                     }
                 }
             }
             Event::UserEvent(UserEvent::IpcSidebar(body)) => {
-                let Some(ref session) = current_session.clone() else {
-                    return;
-                };
+                let Some(ref session) = current_session.clone() else { return; };
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
-                    let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("");
-                    match cmd {
-                        "ready" => {
-                            sync_sidebar(&sidebar_wv, &apps, &active_id, &tabs, session);
-                        }
+                    match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
+                        "ready" => sync_sidebar(&sidebar_wv, &apps, &active_id, &tabs, session),
                         "switch" => {
                             if let Some(id) = v.get("id").and_then(|x| x.as_str()) {
-                                switch_tab(
-                                    &window,
-                                    &mut web_context,
-                                    &mut tabs,
-                                    &apps,
-                                    &mut active_id,
-                                    id,
-                                    session,
-                                    &sidebar_wv,
-                                );
+                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_id, id, session, &sidebar_wv);
                             }
                         }
-                        "back" => {
-                            if let Some(wv) = tabs.get(&active_id) {
-                                let _ = wv.evaluate_script("history.back()");
-                            }
-                        }
-                        "forward" => {
-                            if let Some(wv) = tabs.get(&active_id) {
-                                let _ = wv.evaluate_script("history.forward()");
-                            }
-                        }
-                        "reload" => {
-                            if let Some(wv) = tabs.get(&active_id) {
-                                let _ = wv.evaluate_script("location.reload()");
-                            }
-                        }
+                        "back" => { if let Some(wv) = tabs.get(&active_id) { let _ = wv.evaluate_script("history.back()"); } }
+                        "forward" => { if let Some(wv) = tabs.get(&active_id) { let _ = wv.evaluate_script("history.forward()"); } }
+                        "reload" => { if let Some(wv) = tabs.get(&active_id) { let _ = wv.evaluate_script("location.reload()"); } }
                         "add_app" => {
                             let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("").trim();
                             let url = v.get("url").and_then(|x| x.as_str()).unwrap_or("").trim();
@@ -493,16 +494,7 @@ fn main() {
                                     removable: true,
                                 });
                                 save_custom_apps(&apps);
-                                switch_tab(
-                                    &window,
-                                    &mut web_context,
-                                    &mut tabs,
-                                    &apps,
-                                    &mut active_id,
-                                    &id,
-                                    session,
-                                    &sidebar_wv,
-                                );
+                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_id, &id, session, &sidebar_wv);
                             }
                         }
                         "remove_app" => {
@@ -511,16 +503,7 @@ fn main() {
                                 tabs.remove(id);
                                 save_custom_apps(&apps);
                                 if active_id == id {
-                                    switch_tab(
-                                        &window,
-                                        &mut web_context,
-                                        &mut tabs,
-                                        &apps,
-                                        &mut active_id,
-                                        "dsp",
-                                        session,
-                                        &sidebar_wv,
-                                    );
+                                    switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_id, "dsp", session, &sidebar_wv);
                                 } else {
                                     sync_sidebar(&sidebar_wv, &apps, &active_id, &tabs, session);
                                 }
