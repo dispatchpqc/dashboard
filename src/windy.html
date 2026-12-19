@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windy Aviation Weather · SUN PhuQuoc</title>
+<style>
+  :root {
+    --red: #E30613;
+    --gold: #F5A623;
+    --bg: #0E1015;
+    --bar: #161922;
+    --border: #2A2E38;
+    --text: #F2F4F8;
+    --muted: #9BA3B4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .toolbar {
+    background: var(--bar);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .title-badge {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--gold);
+    padding-right: 10px;
+    border-right: 1px solid var(--border);
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    background: #1F232F;
+    border: 1px solid var(--border);
+    color: #D7DCE7;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  .chip:hover { border-color: var(--gold); color: #fff; }
+  .chip.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+  }
+  .chip.station.active {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #111;
+  }
+  select {
+    background: #1F232F;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--gold); }
+  .spacer { flex: 1; }
+  .coords {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  iframe {
+    flex: 1;
+    width: 100%;
+    border: none;
+    background: #0E1015;
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="title-badge">🌬️ WINDY METEO</div>
+
+    <div class="group" id="layers">
+      <button class="chip active" data-layer="wind">Gió</button>
+      <button class="chip" data-layer="rain">Mưa / Dông</button>
+      <button class="chip" data-layer="radar">Radar</button>
+      <button class="chip" data-layer="clouds">Mây</button>
+      <button class="chip" data-layer="gust">Gió giật</button>
+      <button class="chip" data-layer="pressure">Áp suất</button>
+      <button class="chip" data-layer="temp">Nhiệt độ</button>
+    </div>
+
+    <select id="level" title="Độ cao / Mực bay">
+      <option value="surface">Mặt đất (SFC)</option>
+      <option value="950h">~600m (950hPa)</option>
+      <option value="850h">FL050 (850hPa)</option>
+      <option value="700h">FL100 (700hPa)</option>
+      <option value="500h">FL180 (500hPa)</option>
+      <option value="300h">FL300 (300hPa)</option>
+      <option value="200h">FL390 (200hPa)</option>
+    </select>
+
+    <div class="spacer"></div>
+
+    <div class="group" id="stations">
+      <button class="chip station active" data-lat="10.1698" data-lon="103.9931" data-zoom="8" data-name="PQC · VVPQ">PQC</button>
+      <button class="chip station" data-lat="10.8188" data-lon="106.6520" data-zoom="8" data-name="SGN · VVTS">SGN</button>
+      <button class="chip station" data-lat="21.2212" data-lon="105.8072" data-zoom="8" data-name="HAN · VVNB">HAN</button>
+      <button class="chip station" data-lat="16.0439" data-lon="108.1994" data-zoom="8" data-name="DAD · VVDN">DAD</button>
+      <button class="chip station" data-lat="11.9982" data-lon="109.2194" data-zoom="8" data-name="CXR · VVCR">CXR</button>
+      <button class="chip station" data-lat="13.6811" data-lon="100.7473" data-zoom="7" data-name="BKK · VTBS">BKK</button>
+      <button class="chip station" data-lat="1.3644" data-lon="103.9915" data-zoom="7" data-name="SIN · WSSS">SIN</button>
+      <button class="chip station" data-lat="37.4602" data-lon="126.4407" data-zoom="7" data-name="ICN · RKSI">ICN</button>
+    </div>
+
+    <span class="coords" id="station-label">PQC · VVPQ</span>
+  </div>
+
+  <iframe id="windy-frame" allowfullscreen></iframe>
+
+<script>
+  let state = {
+    lat: 10.1698,
+    lon: 103.9931,
+    zoom: 8,
+    overlay: 'wind',
+    level: 'surface',
+    name: 'PQC · VVPQ'
+  };
+
+  function updateFrame() {
+    const url = `https://embed.windy.com/embed2.html?lat=${state.lat}&lon=${state.lon}` +
+      `&detailLat=${state.lat}&detailLon=${state.lon}&zoom=${state.zoom}` +
+      `&level=${state.level}&overlay=${state.overlay}&product=ecmwf` +
+      `&menu=&message=true&marker=true&calendar=now&pressure=&type=map` +
+      `&location=coordinates&detail=true&metricWind=kt&metricTemp=%C2%B0C&radarRange=-1`;
+    document.getElementById('windy-frame').src = url;
+    document.getElementById('station-label').textContent = state.name;
+  }
+
+  document.querySelectorAll('#layers .chip').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#layers .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.overlay = btn.dataset.layer;
+      updateFrame();
+    };
+  });
+
+  document.getElementById('level').onchange = (e) => {
+    state.level = e.target.value;
+    updateFrame();
+  };
+
+  document.querySelectorAll('#stations .chip').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#stations .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.lat = parseFloat(btn.dataset.lat);
+      state.lon = parseFloat(btn.dataset.lon);
+      state.zoom = parseInt(btn.dataset.zoom, 10);
+      state.name = btn.dataset.name;
+      updateFrame();
+    };
+  });
+
+  updateFrame();
+</script>
+</body>
+</html>
