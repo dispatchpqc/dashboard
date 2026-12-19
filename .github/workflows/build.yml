@@ -1,4 +1,4 @@
-name: Build WorkHub Sun PhuQuoc v5 (.exe)
+name: Build WorkHub Sun PhuQuoc v7 (.exe)
 
 on:
   workflow_dispatch:
@@ -30,6 +30,6 @@ jobs:
       - name: Upload workhub.exe
         uses: actions/upload-artifact@v4
         with:
-          name: workhub-sunpq-v5-exe
+          name: workhub-sunpq-v7-exe
           path: target/release/workhub.exe
           retention-days: 30
