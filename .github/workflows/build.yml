@@ -1,9 +1,9 @@
-name: Build WorkHub v2 (.exe)
+name: Build WorkHub Sun PhuQuoc v3 (.exe)
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, master ]
-  workflow_dispatch:
 
 jobs:
   build-windows:
@@ -15,15 +15,21 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Cache Cargo registry & build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', 'Cargo.toml') }}
 
-      - name: Build release EXE
+      - name: Build release .exe
         run: cargo build --release
 
       - name: Upload workhub.exe
         uses: actions/upload-artifact@v4
         with:
-          name: workhub-v2-windows-exe
+          name: workhub-sunpq-v3-exe
           path: target/release/workhub.exe
-          if-no-files-found: error
+          retention-days: 30
