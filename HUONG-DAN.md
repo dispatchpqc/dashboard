@@ -1,12 +1,13 @@
-# WorkHub Sun PhuQuoc v4 (.exe)
+# WorkHub Sun PhuQuoc v5 (.exe)
 
-## Đã sửa toàn bộ lỗi ở bản v3
-- **Bỏ hoàn toàn màn hình đăng nhập nội bộ của `index (44).html`**: đăng nhập WorkHub AIO 1 lần (`admin / admin` hoặc `admin1 / admin1`) là vào thẳng **DSP ASST** với đầy đủ **Lọc chuyến bay**, **In tài liệu**, **In OFP**, **Check PIB / MET**.
-- **Chạy qua HTTP nội bộ (`127.0.0.1`) thay vì `with_html()`**: khắc phục triệt để lỗi mất `localStorage`/`sessionStorage` (76 lệnh lưu trữ trong `index (44).html`) và giúp **YouTube Player** + **Windy** tải nhanh, không lag.
-- **Sửa lỗi viền đen / khung trắng lệch và lag khi kéo cửa sổ**: tính toạ độ theo **Physical Pixel DPI**, chỉ resize tab đang mở (không resize các tab ẩn) và gắn User-Agent Edge chuẩn cho **Microsoft Teams / Outlook / SharePoint**.
-- **Thêm tab Flightradar24**: mở trực tiếp radar khu vực Phú Quốc (`VVPQ / PQC`) trong tab gốc để không bị chặn `X-Frame-Options`.
+## Điểm mới ở bản v5
+- **Bỏ menu trùng lặp của `index (44).html`**: đã ẩn hoàn toàn sidebar nội bộ của DSP ASST và đưa 4 mục (**Lọc chuyến bay**, **Check Route / In**, **In OFP**, **Check PIB / MET**) thẳng lên thanh menu chính của app — giao diện gọn gàng, full 100% chiều ngang.
+- **Nút thu gọn thanh menu (`‹` / `›`)**: thu từ `236px` về `64px` (chỉ hiện icon + chấm/số báo chưa đọc) để tăng không gian làm việc.
+- **Badge số tin nhắn / mail mới + Popup thông báo bấm để mở ngay**: tự động theo dõi tiêu đề của **Outlook Mail**, **Microsoft Teams** và **Viber Web**; khi có mail/tin nhắn mới ở tab nền sẽ hiện số đỏ trên menu và bật popup góc dưới phải — bấm vào popup nhảy thẳng tới đúng mục đó.
+- **YouTube trực tiếp như web (`https://www.youtube.com`)**: duyệt, tìm kiếm, đăng nhập và xem trực tiếp không còn bị giới hạn khung embed.
+- **Tối ưu hiệu năng tránh lag**: chỉ tải tab khi bấm vào lần đầu (lazy load), chỉ resize tab đang mở, giảm hiệu ứng CSS nặng và chạy HTTP nội bộ `127.0.0.1` siêu nhẹ.
 
-## Cách build lại trên GitHub Actions
-1. Giải nén `workhub-sunpq-v4.zip` và tải đè lên repo `dispatchpqc` (nhớ giữ đúng đường dẫn `.github/workflows/build.yml`).
-2. Vào **Actions → Build WorkHub Sun PhuQuoc v4 (.exe) → Run workflow**.
-3. Tải artifact **`workhub-sunpq-v4-exe`**, giải nén lấy `workhub.exe`.
+## Cách build lại
+1. Giải nén `workhub-sunpq-v5.zip` và tải đè lên repo `dispatchpqc` (đảm bảo giữ đúng đường dẫn `.github/workflows/build.yml`).
+2. Vào **Actions → Build WorkHub Sun PhuQuoc v5 (.exe) → Run workflow**.
+3. Tải artifact **`workhub-sunpq-v5-exe`**, giải nén lấy `workhub.exe`.

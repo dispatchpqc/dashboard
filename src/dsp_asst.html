@@ -1388,10 +1388,27 @@
 
 <style>#brfOpenBtn{position:fixed;left:16px;bottom:16px;z-index:220;background:#111827cc;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:700;font-size:.82rem;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)}</style>
 <style id="workhub-aio-override">
-  #loginScreen { display: none !important; }
-  #logoutBtn { display: none !important; }
-  body.logged-out > *:not(#loginScreen) { display: revert; }
+  #loginScreen, #logoutBtn, aside.sidebar, .sidebar, .mobile-menu-btn, #mobileMenuBtn {
+    display: none !important;
+  }
+  .main {
+    margin-left: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .topbar {
+    padding: 12px 22px !important;
+  }
 </style>
+<script>
+  window.__workhubOpenPage = function(page) {
+    try {
+      const btn = document.querySelector('.nav-item[data-page="' + page + '"]');
+      if (btn) { btn.click(); return true; }
+    } catch (e) {}
+    return false;
+  };
+</script>
 </head>
 <body>
   <div id="loginScreen">
@@ -1878,7 +1895,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         if (e.key === 'Enter') document.getElementById('loginPass')?.focus();
       });
 
-      // WorkHub AIO: bỏ màn hình đăng nhập nội bộ, tự động mở khoá theo tài khoản AIO
+      // WorkHub AIO v5: bỏ đăng nhập nội bộ, tự mở khoá theo tài khoản AIO
       (function autoAioLogin() {
         let u = 'admin';
         try {
@@ -1888,6 +1905,10 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         } catch (e) {}
         saveSession(u);
         showApp();
+        try {
+          const p = new URLSearchParams(window.location.search).get('page');
+          if (p) setTimeout(() => window.__workhubOpenPage && window.__workhubOpenPage(p), 60);
+        } catch (e) {}
       })();
 
       // Cho phần Navigation bên dưới dùng được quyền.
