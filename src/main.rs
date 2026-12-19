@@ -395,24 +395,122 @@ fn unread_watcher_js(app_id: &str) -> String {
         r#"(function() {{
             if (window.__whWatchInstalled) return;
             window.__whWatchInstalled = true;
-            let lastCount = -1, lastTitle = '';
-            function check() {{
-                try {{
-                    const t = document.title || '';
-                    const m = t.match(/\((\d+)\)/);
-                    const count = m ? parseInt(m[1], 10) : 0;
-                    if (count !== lastCount || (count > 0 && t !== lastTitle)) {{
-                        lastCount = count; lastTitle = t;
+            let appBadgeCount = null;
+            let lastCount = -1;
+            let lastTitle = '';
+
+            function emit(count, title) {{
+                const c = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+                if (c !== lastCount || (c > 0 && title !== lastTitle)) {{
+                    lastCount = c;
+                    lastTitle = title || '';
+                    try {{
                         if (window.ipc) {{
-                            window.ipc.postMessage(JSON.stringify({{ cmd:'unread', id:'{}', count:count, title:t }}));
+                            window.ipc.postMessage(JSON.stringify({{
+                                cmd: 'unread',
+                                id: '{app_id}',
+                                count: c,
+                                title: lastTitle
+                            }}));
                         }}
-                    }}
-                }} catch(e) {{}}
+                    }} catch (e) {{}}
+                }}
             }}
-            setInterval(check, 4000);
-            setTimeout(check, 2500);
+
+            // 0. Intercept Web Notifications & ServiceWorker Notifications
+            //    so Teams v2 & Outlook Mail trigger WorkHub's OWN clickable in-app popup!
+            try {{
+                if (typeof window.Notification === 'function') {{
+                    const OrigNotif = window.Notification;
+                    function WrappedNotif(title, options) {{
+                        try {{
+                            if (window.ipc) {{
+                                window.ipc.postMessage(JSON.stringify({{
+                                    cmd: 'notif_popup',
+                                    id: '{app_id}',
+                                    title: String(title || ''),
+                                    body: String((options && options.body) || '')
+                                }}));
+                            }}
+                        }} catch (e) {{}}
+                        return new OrigNotif(title, options);
+                    }}
+                    WrappedNotif.permission = OrigNotif.permission;
+                    WrappedNotif.requestPermission = OrigNotif.requestPermission ? OrigNotif.requestPermission.bind(OrigNotif) : undefined;
+                    WrappedNotif.prototype = OrigNotif.prototype;
+                    window.Notification = WrappedNotif;
+                }}
+                if (window.ServiceWorkerRegistration && ServiceWorkerRegistration.prototype.showNotification) {{
+                    const origSWShow = ServiceWorkerRegistration.prototype.showNotification;
+                    ServiceWorkerRegistration.prototype.showNotification = function(title, options) {{
+                        try {{
+                            if (window.ipc) {{
+                                window.ipc.postMessage(JSON.stringify({{
+                                    cmd: 'notif_popup',
+                                    id: '{app_id}',
+                                    title: String(title || ''),
+                                    body: String((options && options.body) || '')
+                                }}));
+                            }}
+                        }} catch (e) {{}}
+                        return origSWShow.apply(this, arguments);
+                    }};
+                }}
+            }} catch (e) {{}}
+
+            // 1. Hook OS App Badge API (used by modern Microsoft Teams v2 & Outlook Web)
+            try {{
+                if (navigator && typeof navigator.setAppBadge === 'function') {{
+                    const origSet = navigator.setAppBadge.bind(navigator);
+                    navigator.setAppBadge = function(n) {{
+                        appBadgeCount = (typeof n === 'number' && n > 0) ? n : 1;
+                        emit(appBadgeCount, document.title || '');
+                        return origSet(n);
+                    }};
+                }}
+                if (navigator && typeof navigator.clearAppBadge === 'function') {{
+                    const origClear = navigator.clearAppBadge.bind(navigator);
+                    navigator.clearAppBadge = function() {{
+                        appBadgeCount = 0;
+                        emit(0, document.title || '');
+                        return origClear();
+                    }};
+                }}
+            }} catch (e) {{}}
+
+            // 2. Parse document.title + DOM fallback every 3.5s
+            function readCount() {{
+                const t = document.title || '';
+                const m1 = t.match(/[\(\[]\s*(\d+)\s*[\)\]]/);
+                if (m1) return parseInt(m1[1], 10);
+                if (typeof appBadgeCount === 'number' && appBadgeCount >= 0) return appBadgeCount;
+                try {{
+                    // Outlook Web Inbox unread span fallback
+                    const inbox = document.querySelector('[aria-label*="Inbox"][aria-label*="unread" i], [aria-label*="Hộp thư đến"][aria-label*="chưa đọc" i]');
+                    if (inbox) {{
+                        const lbl = inbox.getAttribute('aria-label') || '';
+                        const mi = lbl.match(/(\d+)/);
+                        if (mi) return parseInt(mi[1], 10);
+                    }}
+                    // Teams v2 rail activity/chat badge fallback
+                    let sum = 0;
+                    document.querySelectorAll('[data-tid*="badge"], [class*="badge" i]').forEach(el => {{
+                        if (el.offsetParent === null) return;
+                        const txt = (el.textContent || '').trim();
+                        if (/^\d{{1,3}}$/.test(txt)) sum += parseInt(txt, 10);
+                    }});
+                    if (sum > 0 && sum < 500) return sum;
+                }} catch (e) {{}}
+                return 0;
+            }}
+
+            function check() {{
+                try {{ emit(readCount(), document.title || ''); }} catch (e) {{}}
+            }}
+            setInterval(check, 3500);
+            setTimeout(check, 2000);
         }})();"#,
-        app_id
+        app_id = app_id
     )
 }
 
@@ -637,7 +735,7 @@ fn main() {
 
     let icon = Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok();
     let window = WindowBuilder::new()
-        .with_title("SUN PhuQuoc Airways · WorkHub v7")
+        .with_title("SUN PhuQuoc Airways · WorkHub v9")
         .with_window_icon(icon)
         .with_inner_size(tao::dpi::LogicalSize::new(1400.0, 860.0))
         .with_min_inner_size(tao::dpi::LogicalSize::new(980.0, 620.0))
@@ -819,7 +917,34 @@ fn main() {
             Event::UserEvent(UserEvent::IpcNotify(body)) => {
                 let Some(ref session) = current_session.clone() else { return; };
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
-                    if v.get("cmd").and_then(|c| c.as_str()) == Some("unread") {
+                    if v.get("cmd").and_then(|c| c.as_str()) == Some("notif_popup") {
+                        let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+                        let n_title = v.get("title").and_then(|x| x.as_str()).unwrap_or("");
+                        let n_body = v.get("body").and_then(|x| x.as_str()).unwrap_or("");
+                        if id != active_item_id {
+                            let entry = unread.entry(id.to_string()).or_insert(0);
+                            *entry += 1;
+                            let count = *entry;
+                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, viber_hwnd != 0);
+                            let (icon, label, bg) = match id {
+                                "outlook" => ("M", "Outlook Mail", "#0F6CBD"),
+                                "teams" => ("T", "Microsoft Teams", "#5B5FC7"),
+                                _ => ("!", "Thông báo mới", "#E30613"),
+                            };
+                            let display_msg = if !n_body.is_empty() {
+                                format!("{}: {}", n_title, n_body)
+                            } else {
+                                n_title.to_string()
+                            };
+                            show_toast(&window, &toast_wv, serde_json::json!({
+                                "icon": icon, "bg": bg,
+                                "title": format!("{} ({})", label, count),
+                                "msg": display_msg,
+                                "hint": "Bấm để mở ngay",
+                                "action": { "cmd": "open", "id": id }
+                            }));
+                        }
+                    } else if v.get("cmd").and_then(|c| c.as_str()) == Some("unread") {
                         let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
                         let count = v.get("count").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
                         let title = v.get("title").and_then(|x| x.as_str()).unwrap_or("");

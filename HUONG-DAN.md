@@ -1,11 +1,13 @@
-# WorkHub Sun PhuQuoc v7 (.exe)
+# WorkHub Sun PhuQuoc v9 (.exe)
 
-## Điểm mới ở bản v7
-- **Nhúng trực tiếp cửa sổ Viber Desktop (`Viber.exe`) vào bên trong WorkHub** bằng Windows API (`SetParent` + `MoveWindow`), không cần cài thêm crate Rust mới:
-  - Khi bấm vào mục **Viber Desktop**, app sẽ tự tìm cửa sổ Viber đang chạy và gắn thẳng vào khung bên phải, tự đổi kích thước theo cửa sổ & khi thu gọn menu.
-  - Nếu Viber chưa mở, app hiện nút **Mở Viber Desktop** và **Nhúng cửa sổ Viber ngay**.
-  - Khi tắt WorkHub, cửa sổ Viber tự động tách trả về màn hình desktop bình thường (không bị tắt theo).
-  - Theo dõi tiêu đề Viber để hiện số báo đỏ & popup khi có tin nhắn mới.
+## Điểm mới ở bản v9
+- **Bắt trực tiếp thông báo của Microsoft Teams v2 & Outlook Mail** (`window.Notification` + `ServiceWorkerRegistration.showNotification`):
+  - Hiện **popup ngay trong WorkHub** kèm tên người gửi + nội dung tin nhắn + **chuông báo nhẹ** + cộng số đỏ trên thanh menu.
+  - Bấm vào popup nhảy thẳng tới đúng tab **Teams** hoặc **Outlook Mail**.
+- Giữ nguyên icon `workhub.exe` chính hãng **Sun PhuQuoc Airways** (`src/app.ico` + `build.rs`).
+
+## Lưu ý về Viber Desktop
+Viber dùng hệ thống popup Qt riêng chứ không đăng ký trong *Windows Settings → Notifications*. Hãy mở **Viber → Cài đặt → Thông báo** và bật hiển thị popup + âm thanh ngay trong Viber.
 
 ## Cách build
-Giải nén `workhub-sunpq-v7.zip`, tải đè lên repo `dispatchpqc` (giữ đúng `.github/workflows/build.yml`), vào **Actions → Build WorkHub Sun PhuQuoc v7 (.exe) → Run workflow** để tải **`workhub-sunpq-v7-exe`**.
+Giải nén `workhub-sunpq-v9.zip`, tải đè lên repo `dispatchpqc` (giữ đúng `.github/workflows/build.yml`, `build.rs`, `src/app.ico`), vào **Actions → Build WorkHub Sun PhuQuoc v9 (.exe) → Run workflow** để tải **`workhub-sunpq-v9-exe`**.
