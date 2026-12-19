@@ -1,0 +1,29 @@
+name: Build WorkHub v2 (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release EXE
+        run: cargo build --release
+
+      - name: Upload workhub.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: workhub-v2-windows-exe
+          path: target/release/workhub.exe
+          if-no-files-found: error

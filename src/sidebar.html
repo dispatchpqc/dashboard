@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      user-select: none;
+      border-right: 1px solid #1e293b;
+      overflow: hidden;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 12px;
+      border-bottom: 1px solid #1e293b;
+      margin-bottom: 10px;
+    }
+    .logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 15px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; color: #fff; line-height: 1.2; }
+    .brand-sub { font-size: 10px; color: #94a3b8; }
+    .section {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #64748b;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .add-toggle {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      border-radius: 6px;
+      width: 20px;
+      height: 20px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .add-toggle:hover { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .nav::-webkit-scrollbar { width: 4px; }
+    .nav::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 8px 9px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn:hover { background: #1e293b; color: #fff; }
+    .btn.active { background: #4f46e5; color: #fff; font-weight: 600; }
+    .icon { font-size: 15px; width: 20px; text-align: center; flex-shrink: 0; }
+    .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #10b981; flex-shrink: 0; opacity: 0;
+    }
+    .loaded .dot { opacity: 1; }
+    .del {
+      border: none;
+      background: transparent;
+      color: #475569;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 4px 5px;
+      border-radius: 6px;
+      opacity: 0;
+      transition: opacity 0.12s, color 0.12s;
+    }
+    .item:hover .del { opacity: 1; }
+    .del:hover { color: #fb7185; background: rgba(244,63,94,0.12); }
+
+    .add-box {
+      display: none;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px;
+      margin: 6px 2px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .add-box.open { display: flex; }
+    .input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 11.5px;
+      outline: none;
+    }
+    .input:focus { border-color: #6366f1; }
+    .row { display: flex; gap: 5px; }
+    .mini {
+      flex: 1;
+      padding: 6px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .mini:hover { background: #334155; color: #fff; }
+    .mini.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; font-weight: 600; }
+
+    .footer {
+      border-top: 1px solid #1e293b;
+      padding-top: 10px;
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hint {
+      font-size: 10px;
+      color: #64748b;
+      text-align: center;
+      padding-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="brand">
+    <div class="logo">W</div>
+    <div>
+      <div class="brand-title">WorkHub</div>
+      <div class="brand-sub">All-in-One Workspace</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <span>Ứng dụng</span>
+    <button class="add-toggle" id="toggleAddBtn" title="Thêm ứng dụng / website">+</button>
+  </div>
+
+  <form id="addForm" class="add-box">
+    <input id="appName" class="input" type="text" placeholder="Tên (vd: Notion, Jira...)" required />
+    <input id="appUrl" class="input" type="text" placeholder="URL (vd: notion.so)" required />
+    <div class="row">
+      <input id="appIcon" class="input" type="text" maxlength="2" value="🌐" style="width:42px; text-align:center;" />
+      <button type="submit" class="mini primary">Lưu app</button>
+    </div>
+  </form>
+
+  <div id="navList" class="nav"></div>
+
+  <div class="footer">
+    <div class="row">
+      <button class="mini" id="backBtn" title="Quay lại">←</button>
+      <button class="mini" id="forwardBtn" title="Tiến tới">→</button>
+      <button class="mini" id="reloadBtn" title="Tải lại trang hiện tại">↻ Tải lại</button>
+    </div>
+    <div class="hint">Chấm xanh = đang giữ nền (0ms)</div>
+  </div>
+
+  <script>
+    let state = { apps: [], activeId: "", loadedIds: [] };
+
+    function send(payload) {
+      if (window.ipc && window.ipc.postMessage) {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    window.__updateSidebar = function(next) {
+      state = next;
+      render();
+    };
+
+    function render() {
+      const list = document.getElementById('navList');
+      list.innerHTML = '';
+      state.apps.forEach(app => {
+        const isActive = app.id === state.activeId;
+        const isLoaded = state.loadedIds.includes(app.id);
+        const row = document.createElement('div');
+        row.className = 'item' + (isLoaded ? ' loaded' : '');
+
+        const btn = document.createElement('button');
+        btn.className = 'btn' + (isActive ? ' active' : '');
+        btn.title = app.url;
+        btn.innerHTML = `<span class="icon">${escapeHtml(app.icon)}</span><span class="label">${escapeHtml(app.name)}</span><span class="dot"></span>`;
+        btn.addEventListener('click', () => send({ cmd: 'select', id: app.id }));
+
+        row.appendChild(btn);
+
+        if (!app.builtin) {
+          const del = document.createElement('button');
+          del.className = 'del';
+          del.textContent = '✕';
+          del.title = 'Xóa khỏi thanh bên';
+          del.addEventListener('click', () => send({ cmd: 'remove', id: app.id }));
+          row.appendChild(del);
+        }
+
+        list.appendChild(row);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    document.getElementById('toggleAddBtn').addEventListener('click', () => {
+      document.getElementById('addForm').classList.toggle('open');
+    });
+
+    document.getElementById('addForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('appName').value.trim();
+      let url = document.getElementById('appUrl').value.trim();
+      const icon = document.getElementById('appIcon').value.trim() || '🌐';
+      if (!name || !url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      send({ cmd: 'add', name, url, icon });
+      e.target.reset();
+      document.getElementById('appIcon').value = '🌐';
+      document.getElementById('addForm').classList.remove('open');
+    });
+
+    document.getElementById('backBtn').addEventListener('click', () => send({ cmd: 'back' }));
+    document.getElementById('forwardBtn').addEventListener('click', () => send({ cmd: 'forward' }));
+    document.getElementById('reloadBtn').addEventListener('click', () => send({ cmd: 'reload' }));
+
+    // Báo cho Rust biết sidebar đã sẵn sàng
+    send({ cmd: 'ready' });
+  </script>
+</body>
+</html>
