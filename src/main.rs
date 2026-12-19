@@ -181,7 +181,7 @@ fn switch_to_app(
     // Nếu tab chưa mở lần nào thì tạo WebView mới
     if !views.contains_key(app_id) {
         let rect = content_rect(window);
-        if let Ok(wv) = WebViewBuilder::new_with_web_context(web_context)
+        if let Ok(wv) = WebViewBuilder::with_web_context(web_context)
             .with_bounds(rect)
             .with_url(&target.url)
             .build_as_child(window)
