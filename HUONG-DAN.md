@@ -1,13 +1,9 @@
-# WorkHub Sun PhuQuoc v9 (.exe)
+# WorkHub Sun PhuQuoc v11 (.exe)
 
-## Điểm mới ở bản v9
-- **Bắt trực tiếp thông báo của Microsoft Teams v2 & Outlook Mail** (`window.Notification` + `ServiceWorkerRegistration.showNotification`):
-  - Hiện **popup ngay trong WorkHub** kèm tên người gửi + nội dung tin nhắn + **chuông báo nhẹ** + cộng số đỏ trên thanh menu.
-  - Bấm vào popup nhảy thẳng tới đúng tab **Teams** hoặc **Outlook Mail**.
-- Giữ nguyên icon `workhub.exe` chính hãng **Sun PhuQuoc Airways** (`src/app.ico` + `build.rs`).
-
-## Lưu ý về Viber Desktop
-Viber dùng hệ thống popup Qt riêng chứ không đăng ký trong *Windows Settings → Notifications*. Hãy mở **Viber → Cài đặt → Thông báo** và bật hiển thị popup + âm thanh ngay trong Viber.
+## Đã sửa triệt để lỗi Popup không hiện!
+- **Nguyên nhân gốc ở các bản trước:** popup `toast_wv` được tạo dạng *cửa sổ con* **trước** các tab WebView (Teams/Outlook/DSP/Viber), nên khi mở tab mới các tab đó **che đè lên popup** làm bạn không thấy popup hiện ra dù có thông báo!
+- **Bản v11:** đổi popup sang **1 cửa sổ nổi riêng (`always_on_top`, không viền)** ở góc dưới phải màn hình — luôn nổi lên trên cùng kể cả trên Outlook, Teams, DSP ASST hay Viber Desktop.
+- **Tăng cường bắt tin nhắn Teams v2 & Outlook Mail:** ngoài `window.Notification`, `ServiceWorker` và tiêu đề tab, giờ app quét trực tiếp **dòng chat chưa đọc đầu tiên (`chat-list-item`)** của Teams v2 và **email đầu tiên (`[role="option"]`)** của Outlook mỗi 2.5 giây.
 
 ## Cách build
-Giải nén `workhub-sunpq-v9.zip`, tải đè lên repo `dispatchpqc` (giữ đúng `.github/workflows/build.yml`, `build.rs`, `src/app.ico`), vào **Actions → Build WorkHub Sun PhuQuoc v9 (.exe) → Run workflow** để tải **`workhub-sunpq-v9-exe`**.
+Giải nén `workhub-sunpq-v11.zip`, tải đè lên repo `dispatchpqc` (giữ đúng `.github/workflows/build.yml`, `build.rs`, `src/app.ico`), vào **Actions → Build WorkHub Sun PhuQuoc v11 (.exe) → Run workflow** để tải **`workhub-sunpq-v11-exe`**.
