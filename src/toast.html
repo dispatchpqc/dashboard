@@ -12,43 +12,43 @@
   .wrap { height:100%; display:flex; align-items:center; gap:10px; padding:10px 12px; }
   .badge {
     width:36px; height:36px; border-radius:9px; background:#E30613; color:#fff;
-    display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:800; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:800; flex-shrink:0;
   }
   .body { min-width:0; flex:1; }
-  .title { font-size:12.5px; font-weight:800; color:#F5A623; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .title { font-size:12px; font-weight:800; color:#F5A623; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .msg { font-size:11.5px; color:#E2E6EE; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .hint { font-size:9.5px; color:#8E97A8; margin-top:3px; }
-  .close {
-    background:transparent; border:none; color:#9BA3B4; font-size:14px; cursor:pointer; padding:2px 4px;
-  }
+  .close { background:transparent; border:none; color:#9BA3B4; font-size:14px; cursor:pointer; padding:2px 4px; }
   .close:hover { color:#fff; }
 </style>
 </head>
 <body>
   <div class="wrap" id="card">
-    <div class="badge" id="ico">🔔</div>
+    <div class="badge" id="ico">M</div>
     <div class="body">
       <div class="title" id="t">Thông báo mới</div>
-      <div class="msg" id="m">Bạn có tin nhắn hoặc email mới</div>
-      <div class="hint">Bấm để mở ngay</div>
+      <div class="msg" id="m"></div>
+      <div class="hint" id="h">Bấm để mở ngay</div>
     </div>
     <button class="close" id="cls" title="Đóng">✕</button>
   </div>
 <script>
-  let targetId = 'outlook';
+  let action = { cmd:'open', id:'outlook' };
   let timer = null;
   const send = obj => window.ipc && window.ipc.postMessage(JSON.stringify(obj));
-  document.getElementById('card').onclick = () => send({ cmd:'open', id:targetId });
+  document.getElementById('card').onclick = () => send(action);
   document.getElementById('cls').onclick = e => { e.stopPropagation(); send({ cmd:'dismiss' }); };
   window.__showToast = data => {
     try {
       const d = typeof data === 'string' ? JSON.parse(data) : data;
-      targetId = d.id || 'outlook';
-      document.getElementById('ico').textContent = d.icon || '🔔';
+      action = d.action || { cmd:'open', id:d.id || 'outlook' };
+      document.getElementById('ico').textContent = d.icon || '!';
+      document.getElementById('ico').style.background = d.bg || '#E30613';
       document.getElementById('t').textContent = d.title || 'Thông báo mới';
       document.getElementById('m').textContent = d.msg || '';
+      document.getElementById('h').textContent = d.hint || 'Bấm để mở ngay';
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => send({ cmd:'dismiss' }), 8000);
+      timer = setTimeout(() => send({ cmd:'dismiss' }), 9000);
     } catch (e) {}
   };
 </script>
