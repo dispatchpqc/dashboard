@@ -5,9 +5,9 @@
 <title>Trợ lý AI Offline · SUN PhuQuoc</title>
 <style>
   :root {
-    --red:#E30613; --red-dark:#B8050F; --gold:#F5A623; --gold-dark:#D48E0A;
-    --bg:#0D0F14; --panel:#141720; --card:#1A1D24; --border:#2A2E38;
-    --text:#F2F4F8; --muted:#9BA3B4; --ok:#22C55E;
+    --red:#D2202B; --red-dark:#B8050F; --gold:#C67E00; --gold-dark:#D48E0A;
+    --bg:#FDF4E5; --panel:#141720; --card:#FFFFFF; --border:#EBDDC6;
+    --text:#1F2430; --muted:#667085; --ok:#22C55E;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; display:flex; flex-direction:column; overflow:hidden; }
@@ -34,14 +34,14 @@
   .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
   .card h3 { font-size:13px; color:var(--gold); margin-bottom:8px; }
   textarea, input[type="text"] {
-    width:100%; background:#0D0F14; border:1px solid var(--border); border-radius:8px;
+    width:100%; background:#FDF4E5; border:1px solid var(--border); border-radius:8px;
     color:#fff; padding:9px 11px; font-size:12.5px; font-family:inherit; outline:none;
   }
   textarea:focus, input[type="text"]:focus { border-color:var(--gold); }
   .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .btn {
     padding:8px 14px; border-radius:8px; border:1px solid var(--border);
-    background:#232732; color:#fff; font-size:12px; font-weight:700; cursor:pointer;
+    background:#FFF1CE; color:#fff; font-size:12px; font-weight:700; cursor:pointer;
   }
   .btn:hover { border-color:var(--gold); }
   .btn-red { background:var(--red); border-color:var(--red); }
@@ -68,11 +68,11 @@
 
   .doc-item {
     display:flex; justify-content:space-between; align-items:center;
-    background:#0D0F14; border:1px solid var(--border); border-radius:8px; padding:8px 11px; margin-top:6px; font-size:12px;
+    background:#FDF4E5; border:1px solid var(--border); border-radius:8px; padding:8px 11px; margin-top:6px; font-size:12px;
   }
   .del { background:transparent; border:none; color:#FF7B82; cursor:pointer; font-weight:700; }
   .decode-out {
-    background:#0D0F14; border:1px solid var(--border); border-radius:8px; padding:12px;
+    background:#FDF4E5; border:1px solid var(--border); border-radius:8px; padding:12px;
     font-size:12.5px; line-height:1.6; white-space:pre-wrap; min-height:120px;
   }
 </style>
@@ -251,7 +251,7 @@ SPQ1978: 5470 Kgs</textarea>
   function renderKB() {
     const el = document.getElementById('kb-list');
     if (!KB.docs.length) {
-      el.innerHTML = '<div style="font-size:12px;color:#8E97A8;">Chưa có tài liệu quy trình nào. Hãy tải file .txt/.md/.csv hoặc dán trực tiếp phía trên.</div>';
+      el.innerHTML = '<div style="font-size:12px;color:#667085;">Chưa có tài liệu quy trình nào. Hãy tải file .txt/.md/.csv hoặc dán trực tiếp phía trên.</div>';
       return;
     }
     el.innerHTML = '';

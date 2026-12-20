@@ -31,6 +31,7 @@ const DSP_ASST_HTML: &str = include_str!("dsp_asst.html");
 const WINDY_HTML: &str = include_str!("windy.html");
 const TOAST_HTML: &str = include_str!("toast.html");
 const DOWNLOADS_HTML: &str = include_str!("downloads.html");
+const ROSTER_HTML: &str = include_str!("roster.html");
 const VIBER_HOST_HTML: &str = include_str!("viber_host.html");
 const AI_HTML: &str = include_str!("ai_assistant.html");
 
@@ -228,6 +229,7 @@ fn start_local_server() -> u16 {
                     "/windy.html" => ("200 OK", WINDY_HTML.as_bytes()),
                     "/toast.html" => ("200 OK", TOAST_HTML.as_bytes()),
                     "/downloads.html" => ("200 OK", DOWNLOADS_HTML.as_bytes()),
+                    "/roster.html" => ("200 OK", ROSTER_HTML.as_bytes()),
                     "/viber_host.html" => ("200 OK", VIBER_HOST_HTML.as_bytes()),
                     "/ai_assistant.html" => ("200 OK", AI_HTML.as_bytes()),
                     _ => ("404 Not Found", b"Not Found"),
@@ -251,7 +253,7 @@ fn data_dir() -> PathBuf {
     dir
 }
 fn downloads_dir() -> PathBuf {
-    let dir = dirs::download_dir().unwrap_or_else(data_dir).join("WorkHub");
+    let dir = dirs::download_dir().unwrap_or_else(data_dir);
     let _ = fs::create_dir_all(&dir);
     dir
 }
@@ -283,6 +285,11 @@ fn builtin_apps(role: &str) -> Vec<AppItem> {
         color: "#E30613".into(), group: "dsp".into(), url: String::new(),
         kind: "dsp".into(), dsp_page: Some("filter".into()), removable: false,
     }];
+    apps.push(AppItem {
+        id: "roster_pqc".into(), name: "Lịch trực PQC".into(), subtitle: "Chỉ DSP PQC · Đang trực".into(),
+        color: "#C4548A".into(), group: "dsp".into(), url: String::new(),
+        kind: "roster".into(), dsp_page: None, removable: false,
+    });
     if role == "admin" {
         apps.push(AppItem {
             id: "dsp_print".into(), name: "Check Route / In".into(), subtitle: "Tài liệu chuyến bay".into(),
@@ -611,6 +618,7 @@ fn create_tab_webview(
         "dsp" => format!("http://127.0.0.1:{}/dsp_asst.html?u={}&page={}", port, session.username, app.dsp_page.as_deref().unwrap_or("filter")),
         "windy" => format!("http://127.0.0.1:{}/windy.html", port),
         "downloads" => format!("http://127.0.0.1:{}/downloads.html", port),
+        "roster" => format!("http://127.0.0.1:{}/roster.html?u={}&role={}", port, session.username, session.role),
         "viber" => format!("http://127.0.0.1:{}/viber_host.html", port),
         "ai" => format!("http://127.0.0.1:{}/ai_assistant.html", port),
         _ => app.url.clone(),
