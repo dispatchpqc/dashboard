@@ -111,6 +111,61 @@
   .clk.utc .val { color:var(--text); }
 
   /* Slim utility row: BRF toggle + Light/Dark + Quick Search */
+  /* Embedded zero-lag BRF countdown card (visible across all tabs!) */
+  .brf-card {
+    margin:6px 8px 2px; padding:7px 9px; border-radius:8px;
+    background:var(--bg-sub); border:1px solid var(--border);
+    border-left:3px solid #22C55E;
+    cursor:pointer; flex-shrink:0;
+    transition:border-color .15s, background .15s;
+  }
+  .brf-card:hover { background:var(--hover); }
+  .brf-card.warn { border-left-color:#F59E0B; border-color:rgba(245,158,11,0.4); }
+  .brf-card.urgent { border-left-color:#E30613; border-color:rgba(227,6,19,0.55); background:rgba(227,6,19,0.10); }
+  .brf-card.idle { border-left-color:#64748B; }
+  .brf-card .bc-top {
+    display:flex; align-items:center; justify-content:space-between; gap:6px;
+  }
+  .brf-card .bc-lbl {
+    font-size:8.5px; font-weight:800; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--muted); display:flex; align-items:center; gap:5px;
+  }
+  .brf-card .bc-dot { width:6px; height:6px; border-radius:50%; background:#22C55E; flex-shrink:0; }
+  .brf-card.warn .bc-dot { background:#F59E0B; }
+  .brf-card.urgent .bc-dot { background:#E30613; }
+  .brf-card.idle .bc-dot { background:#64748B; }
+  .brf-card .bc-cd {
+    font-family:'Cascadia Mono','Consolas','Segoe UI',monospace;
+    font-variant-numeric:tabular-nums;
+    font-size:12.5px; font-weight:800; color:var(--gold);
+  }
+  .brf-card.warn .bc-cd { color:#F59E0B; }
+  .brf-card.urgent .bc-cd { color:#FF4D58; }
+  .brf-card.idle .bc-cd { color:var(--muted); font-size:11px; }
+  body.light .brf-card.warn .bc-cd { color:#B45309; }
+  body.light .brf-card.urgent .bc-cd { color:#D2202B; }
+  .brf-card .bc-bot {
+    margin-top:3px; display:flex; align-items:baseline; justify-content:space-between; gap:6px;
+  }
+  .brf-card .bc-flt {
+    font-size:11px; font-weight:700; color:var(--text);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .brf-card .bc-route {
+    font-size:9.5px; color:var(--muted); font-weight:600;
+    white-space:nowrap; flex-shrink:0;
+  }
+  body.collapsed .brf-card {
+    margin:5px 6px 2px; padding:5px 2px; border-left:1px solid var(--border);
+    border-top:2.5px solid #22C55E; text-align:center;
+  }
+  body.collapsed .brf-card.warn { border-top-color:#F59E0B; }
+  body.collapsed .brf-card.urgent { border-top-color:#E30613; }
+  body.collapsed .brf-card.idle { border-top-color:#64748B; }
+  body.collapsed .brf-card .bc-top { justify-content:center; }
+  body.collapsed .brf-card .bc-lbl, body.collapsed .brf-card .bc-bot { display:none; }
+  body.collapsed .brf-card .bc-cd { font-size:9.5px; }
+
   .util-row {
     display:flex; align-items:center; gap:4px;
     padding:5px 8px; border-bottom:1px solid var(--border); flex-shrink:0;
@@ -243,7 +298,7 @@
       <div class="hide-col" style="min-width:0;">
         <div class="brand-name">SUN <span>PhuQuoc</span></div>
         <div class="user-line">
-          <span class="brand-role" id="user-role">WorkHub v15</span>
+          <span class="brand-role" id="user-role">WorkHub v16</span>
           <span class="shift-badge" id="shift-badge" title="Ca trực hôm nay"></span>
           <button class="mini-icon-btn" id="shift-refresh" title="Làm mới ca trực" onclick="refreshShiftNow()">↻</button>
         </div>
@@ -257,12 +312,22 @@
     <div class="clk utc"><span class="lbl">UTC</span><span class="val" id="clk-utc">--:--:--Z</span></div>
   </div>
 
+  <div class="brf-card idle" id="brf-card" title="Bấm để mở Lọc chuyến bay" onclick="send({cmd:'switch', id:'dsp_filter'})">
+    <div class="bc-top">
+      <span class="bc-lbl"><span class="bc-dot"></span><span id="bc-lbl-txt">BRF kế tiếp</span></span>
+      <span class="bc-cd" id="bc-cd">--:--</span>
+    </div>
+    <div class="bc-bot">
+      <span class="bc-flt" id="bc-flt">Mở Lọc CB để đồng bộ</span>
+      <span class="bc-route" id="bc-route"></span>
+    </div>
+  </div>
+
   <div class="util-row">
-    <button class="chip-btn on hide-col" id="brf-toggle" title="Bật/tắt viên thuốc BRF (Ctrl+B)" onclick="send({cmd:'toggle_brf'})">
-      <span class="pdot"></span><span id="brf-toggle-txt">BRF: BẬT</span>
+    <button class="chip-btn hide-col" title="Chuyển nhanh tab (Ctrl+K)" onclick="openCmdModal()">
+      <span>⌘ Chuyển nhanh · Ctrl+K</span>
     </button>
     <button class="icon-chip" id="theme-btn" title="Đổi giao diện Sáng / Tối" onclick="toggleTheme()">☀</button>
-    <button class="icon-chip hide-col" title="Chuyển nhanh tab (Ctrl+K)" onclick="openCmdModal()">⌘</button>
   </div>
 
   <div class="nav-controls">
@@ -457,7 +522,7 @@
   function render() {
     document.body.classList.toggle('collapsed', !!STATE.collapsed);
     document.getElementById('col-btn').textContent = STATE.collapsed ? '›' : '‹';
-    const label = STATE.display_name || (STATE.username ? STATE.username.toUpperCase() : 'WorkHub v15');
+    const label = STATE.display_name || (STATE.username ? STATE.username.toUpperCase() : 'WorkHub v16');
     document.getElementById('user-role').textContent = label;
     if (STATE.username && !['admin','admin1'].includes(String(STATE.username).toLowerCase())) {
       loadTodayShift(STATE.display_name || STATE.username, false);
@@ -467,11 +532,7 @@
       if (rb) rb.classList.remove('show');
     }
 
-    const brfBtn = document.getElementById('brf-toggle');
-    const brfTxt = document.getElementById('brf-toggle-txt');
-    const brfOn = STATE.brf_visible !== false;
-    if (brfBtn) brfBtn.classList.toggle('on', brfOn);
-    if (brfTxt) brfTxt.textContent = brfOn ? 'BRF: BẬT' : 'BRF: TẮT';
+
 
     const container = document.getElementById('app-list');
     container.innerHTML = '';
@@ -587,7 +648,6 @@
     const list = document.getElementById('cmd-list');
     list.innerHTML = '';
     const entries = STATE.apps.map((a, i) => ({ label: a.name, hint: i < 9 ? `Ctrl+${i+1}` : '', run: () => send({ cmd:'switch', id:a.id }) }));
-    entries.push({ label: 'Bật / tắt BRF Pill', hint: 'Ctrl+B', run: () => send({ cmd:'toggle_brf' }) });
     entries.push({ label: 'Đổi giao diện Sáng / Tối', hint: '', run: () => toggleTheme() });
     const matched = entries.filter(e => !q || e.label.toLowerCase().includes(q));
     matched.forEach((e, i) => {
@@ -602,12 +662,63 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') { closeAddModal(); closeCmdModal(); return; }
     if (e.ctrlKey && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdModal(); return; }
-    if (e.ctrlKey && e.key.toLowerCase() === 'b') { e.preventDefault(); send({ cmd:'toggle_brf' }); return; }
     if (e.ctrlKey && /^[1-9]$/.test(e.key)) {
       const idx = parseInt(e.key, 10) - 1;
       if (STATE.apps[idx]) { e.preventDefault(); send({ cmd:'switch', id: STATE.apps[idx].id }); }
     }
   });
+
+  let BRF_STATE = null;
+  function fmtBrfRemain(sec) {
+    if (sec <= 0) return 'NOW';
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+  function renderBrfCard() {
+    const card = document.getElementById('brf-card');
+    const lbl = document.getElementById('bc-lbl-txt');
+    const cd = document.getElementById('bc-cd');
+    const flt = document.getElementById('bc-flt');
+    const route = document.getElementById('bc-route');
+    if (!card) return;
+    if (!BRF_STATE || !BRF_STATE.targetMs) {
+      card.className = 'brf-card idle';
+      lbl.textContent = 'BRF kế tiếp';
+      cd.textContent = '--:--';
+      flt.textContent = 'Mở Lọc CB để đồng bộ';
+      route.textContent = '';
+      return;
+    }
+    const diffSec = Math.round((BRF_STATE.targetMs - Date.now()) / 1000);
+    if (diffSec < -300) {
+      card.className = 'brf-card idle';
+      lbl.textContent = 'BRF kế tiếp';
+      cd.textContent = '--:--';
+      flt.textContent = 'Chờ chuyến tiếp theo';
+      route.textContent = '';
+      return;
+    }
+    const remMin = diffSec / 60;
+    if (diffSec <= 0 || remMin <= 15) card.className = 'brf-card urgent';
+    else if (remMin <= 30) card.className = 'brf-card warn';
+    else card.className = 'brf-card';
+
+    cd.textContent = fmtBrfRemain(diffSec);
+    lbl.textContent = BRF_STATE.time ? `BRF ${BRF_STATE.time}` : 'BRF kế tiếp';
+    flt.textContent = BRF_STATE.flight || 'Tổ bay';
+    route.textContent = BRF_STATE.route || '';
+  }
+  window.__setBrf = jsonStr => {
+    try {
+      const data = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      BRF_STATE = data && data.next ? data.next : null;
+      renderBrfCard();
+    } catch (e) {}
+  };
+  renderBrfCard();
+  setInterval(renderBrfCard, 1000);
 
   send({ cmd:'ready' });
   send({ cmd:'set_theme', theme: THEME });

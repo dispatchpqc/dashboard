@@ -22,8 +22,6 @@ const SIDEBAR_OPEN_W: f64 = 240.0;
 const SIDEBAR_CLOSED_W: f64 = 64.0;
 const TOAST_W: f64 = 340.0;
 const TOAST_H: f64 = 84.0;
-const BRF_W: f64 = 278.0;
-const BRF_H: f64 = 34.0;
 const EDGE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
 
 const APP_ICON_RGBA: &[u8] = include_bytes!("app_icon.bin");
@@ -33,7 +31,6 @@ const DSP_ASST_HTML: &str = include_str!("dsp_asst.html");
 const WINDY_HTML: &str = include_str!("windy.html");
 const TOAST_HTML: &str = include_str!("toast.html");
 const DOWNLOADS_HTML: &str = include_str!("downloads.html");
-const BRF_PILL_HTML: &str = include_str!("brf_pill.html");
 const VIBER_HOST_HTML: &str = include_str!("viber_host.html");
 const AI_HTML: &str = include_str!("ai_assistant.html");
 
@@ -172,7 +169,6 @@ enum UserEvent {
     IpcViberHost(String),
     IpcAi(String),
     IpcBrf(String),
-    IpcBrfPill(String),
     FileDownloaded { name: String, path: String },
     PollViber,
 }
@@ -212,7 +208,6 @@ struct SidebarState<'a> {
     loaded: Vec<String>,
     unread: &'a HashMap<String, u32>,
     collapsed: bool,
-    brf_visible: bool,
     username: &'a str,
     display_name: &'a str,
     role: &'a str,
@@ -237,7 +232,6 @@ fn start_local_server() -> u16 {
                     "/windy.html" => ("200 OK", WINDY_HTML.as_bytes()),
                     "/toast.html" => ("200 OK", TOAST_HTML.as_bytes()),
                     "/downloads.html" => ("200 OK", DOWNLOADS_HTML.as_bytes()),
-                    "/brf_pill.html" => ("200 OK", BRF_PILL_HTML.as_bytes()),
                     "/viber_host.html" => ("200 OK", VIBER_HOST_HTML.as_bytes()),
                     "/ai_assistant.html" => ("200 OK", AI_HTML.as_bytes()),
                     _ => ("404 Not Found", b"Not Found"),
@@ -268,75 +262,6 @@ fn downloads_dir() -> PathBuf {
 fn session_path() -> PathBuf { data_dir().join("session.json") }
 fn custom_apps_path() -> PathBuf { data_dir().join("apps.json") }
 fn ai_kb_path() -> PathBuf { data_dir().join("ai_kb.json") }
-fn brf_corner_path() -> PathBuf { data_dir().join("brf_corner.json") }
-fn load_brf_corner() -> String {
-    fs::read_to_string(brf_corner_path())
-        .ok()
-        .map(|s| s.trim().trim_matches('"').to_string())
-        .filter(|c| matches!(c.as_str(), "tl" | "tr" | "bl" | "br"))
-        .unwrap_or_else(|| "tr".into())
-}
-fn save_brf_corner(corner: &str) {
-    let _ = fs::write(brf_corner_path(), corner);
-}
-fn brf_safe_corners(window: &tao::window::Window, collapsed: bool) -> [(&'static str, i32, i32); 4] {
-    let scale = window.scale_factor();
-    let origin = window.inner_position().unwrap_or_else(|_| PhysicalPosition::new(0, 0));
-    let sz = window.inner_size();
-    let sb = sidebar_px(window, collapsed) as i32;
-    let bw = (BRF_W * scale).round() as i32;
-    let bh = (BRF_H * scale).round() as i32;
-    let pad = (14.0 * scale).round() as i32;
-    let top_safe = (14.0 * scale).round() as i32; // inner_position() is ALREADY below titlebar/close buttons!
-    let left_x = origin.x + sb + pad;
-    let right_x = origin.x + (sz.width as i32) - bw - pad;
-    let top_y = origin.y + top_safe;
-    let bot_y = origin.y + (sz.height as i32) - bh - pad;
-    [
-        ("tl", left_x, top_y),
-        ("tr", right_x.max(left_x), top_y),
-        ("bl", left_x, bot_y.max(top_y)),
-        ("br", right_x.max(left_x), bot_y.max(top_y)),
-    ]
-}
-fn place_brf_at_corner(window: &tao::window::Window, brf_win: &tao::window::Window, collapsed: bool, corner: &str, animate: bool) {
-    let corners = brf_safe_corners(window, collapsed);
-    let (_, tx, ty) = corners.iter().find(|(k, _, _)| *k == corner).copied().unwrap_or(corners[1]);
-    if animate {
-        if let Ok(cur) = brf_win.outer_position() {
-            let steps = 8;
-            for i in 1..=steps {
-                let t = i as f64 / steps as f64;
-                let ease = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t); // ease-out cubic
-                let nx = (cur.x as f64 + (tx - cur.x) as f64 * ease).round() as i32;
-                let ny = (cur.y as f64 + (ty - cur.y) as f64 * ease).round() as i32;
-                brf_win.set_outer_position(PhysicalPosition::new(nx, ny));
-                thread::sleep(Duration::from_millis(8));
-            }
-            return;
-        }
-    }
-    brf_win.set_outer_position(PhysicalPosition::new(tx, ty));
-}
-fn snap_brf_nearest(window: &tao::window::Window, brf_win: &tao::window::Window, collapsed: bool) -> String {
-    let corners = brf_safe_corners(window, collapsed);
-    let cur = brf_win.outer_position().unwrap_or_else(|_| PhysicalPosition::new(corners[1].1, corners[1].2));
-    let mut best = corners[1];
-    let mut best_dist = i64::MAX;
-    for c in corners {
-        let dx = (cur.x - c.1) as i64;
-        let dy = (cur.y - c.2) as i64;
-        let d = dx * dx + dy * dy;
-        if d < best_dist {
-            best_dist = d;
-            best = c;
-        }
-    }
-    place_brf_at_corner(window, brf_win, collapsed, best.0, true);
-    save_brf_corner(best.0);
-    best.0.to_string()
-}
-
 fn load_saved_session() -> Option<SessionData> { fs::read_to_string(session_path()).ok().and_then(|s| serde_json::from_str(&s).ok()) }
 fn save_session(s: &SessionData) { if let Ok(json) = serde_json::to_string_pretty(s) { let _ = fs::write(session_path(), json); } }
 fn clear_session() { let _ = fs::remove_file(session_path()); }
@@ -752,11 +677,11 @@ fn create_tab_webview(
     builder.build_as_child(window).ok()
 }
 
-fn sync_sidebar(sidebar_wv: &WebView, apps: &[AppItem], active_id: &str, tabs: &HashMap<String, WebView>, unread: &HashMap<String, u32>, collapsed: bool, brf_visible: bool, session: &SessionData, viber_attached: bool) {
+fn sync_sidebar(sidebar_wv: &WebView, apps: &[AppItem], active_id: &str, tabs: &HashMap<String, WebView>, unread: &HashMap<String, u32>, collapsed: bool, session: &SessionData, viber_attached: bool) {
     let mut loaded: Vec<String> = tabs.keys().cloned().collect();
     if viber_attached && !loaded.iter().any(|k| k == "viber") { loaded.push("viber".into()); }
     let dname = if session.display_name.is_empty() { session.username.as_str() } else { session.display_name.as_str() };
-    let state = SidebarState { apps, active: active_id, loaded, unread, collapsed, brf_visible, username: &session.username, display_name: dname, role: &session.role };
+    let state = SidebarState { apps, active: active_id, loaded, unread, collapsed, username: &session.username, display_name: dname, role: &session.role };
     if let Ok(json) = serde_json::to_string(&state) {
         if let Ok(escaped) = serde_json::to_string(&json) {
             let _ = sidebar_wv.evaluate_script(&format!("window.__updateSidebar && window.__updateSidebar({});", escaped));
@@ -828,7 +753,6 @@ fn switch_tab(
     active_wv_key: &mut String,
     unread: &mut HashMap<String, u32>,
     collapsed: bool,
-    brf_visible: bool,
     target_item_id: &str,
     session: &SessionData,
     sidebar_wv: &WebView,
@@ -884,7 +808,7 @@ fn switch_tab(
         unread.remove(&app.id);
         *active_item_id = target_item_id.to_string();
         *active_wv_key = key;
-        sync_sidebar(sidebar_wv, apps, active_item_id, tabs, unread, collapsed, brf_visible, session, *viber_hwnd != 0);
+        sync_sidebar(sidebar_wv, apps, active_item_id, tabs, unread, collapsed, session, *viber_hwnd != 0);
     }
 }
 
@@ -900,7 +824,6 @@ fn main() {
     let proxy_viber_ipc = event_loop.create_proxy();
     let proxy_ai_ipc = event_loop.create_proxy();
     let proxy_brf_ipc = event_loop.create_proxy();
-    let proxy_brf_pill = event_loop.create_proxy();
     let proxy_poll = event_loop.create_proxy();
 
     thread::spawn(move || loop {
@@ -910,7 +833,7 @@ fn main() {
 
     let icon = Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok();
     let window = WindowBuilder::new()
-        .with_title("SUN PhuQuoc Airways · WorkHub v15")
+        .with_title("SUN PhuQuoc Airways · WorkHub v16")
         .with_window_icon(icon)
         .with_inner_size(tao::dpi::LogicalSize::new(1400.0, 860.0))
         .with_min_inner_size(tao::dpi::LogicalSize::new(980.0, 620.0))
@@ -928,9 +851,6 @@ fn main() {
     let mut unread: HashMap<String, u32> = HashMap::new();
     let mut downloads: Vec<DownloadedFile> = Vec::new();
     let mut collapsed = false;
-    let mut brf_visible = true;
-    let mut ui_theme = String::from("dark");
-    let mut brf_corner = load_brf_corner();
     let mut tabs: HashMap<String, WebView> = HashMap::new();
     let mut viber_hwnd: isize = 0;
     let mut viber_orig_style: isize = 0;
@@ -983,30 +903,10 @@ fn main() {
         .build(&toast_win)
         .expect("Failed to create toast WebView");
 
-    // Floating always-on-top BRF countdown pill window (stays pinned over all tabs!)
-    let brf_win = WindowBuilder::new()
-        .with_title("WorkHub BRF Countdown")
-        .with_decorations(false)
-        .with_always_on_top(true)
-        .with_resizable(false)
-        .with_visible(current_session.is_some())
-        .with_inner_size(tao::dpi::LogicalSize::new(BRF_W, BRF_H))
-        .build(&event_loop)
-        .expect("Failed to create BRF pill window");
-
-    place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false);
-
-    let brf_wv = WebViewBuilder::with_web_context(&mut web_context)
-        .with_visible(true)
-        .with_url(&format!("http://127.0.0.1:{}/brf_pill.html", port))
-        .with_ipc_handler(move |req| { let _ = proxy_brf_pill.send_event(UserEvent::IpcBrfPill(req.body().clone())); })
-        .build(&brf_win)
-        .expect("Failed to create BRF pill WebView");
-
     let mut last_brf_json = String::new();
 
     if let Some(ref s) = current_session {
-        switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, "dsp_filter", s, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
+        switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, "dsp_filter", s, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
     }
 
     event_loop.run(move |event, _, control_flow| {
@@ -1014,22 +914,13 @@ fn main() {
         match event {
             Event::WindowEvent { window_id, event, .. } => {
                 if window_id == toast_win.id() { return; }
-                if window_id == brf_win.id() { return; }
                 match event {
                 WindowEvent::CloseRequested => {
                     #[cfg(target_os = "windows")]
                     if viber_hwnd != 0 { win_embed::detach_child(viber_hwnd, viber_orig_style); }
                     *control_flow = ControlFlow::Exit;
                 }
-                WindowEvent::Moved(_) => {
-                    if brf_visible && current_session.is_some() {
-                        place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false);
-                    }
-                }
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
-                    if brf_visible && current_session.is_some() {
-                        place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false);
-                    }
                     if current_session.is_none() {
                         let _ = login_wv.set_bounds(full_rect(&window));
                     } else {
@@ -1056,7 +947,7 @@ fn main() {
                         let prev = *unread.get("viber").unwrap_or(&0);
                         if count != prev {
                             if count > 0 { unread.insert("viber".into(), count); } else { unread.remove("viber"); }
-                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, true);
+                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, true);
                             if count > prev {
                                 show_toast(&toast_win, &toast_wv, serde_json::json!({
                                     "icon": "V", "bg": "#7360F2",
@@ -1103,7 +994,7 @@ fn main() {
                         "embed_viber" => {
                             if try_attach_viber(&window, collapsed, &mut viber_hwnd, &mut viber_orig_style) {
                                 if let Some(vh) = tabs.get("viber") { let _ = vh.set_visible(false); }
-                                sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, true);
+                                sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, true);
                             } else if let Some(vh) = tabs.get("viber") {
                                 let _ = vh.evaluate_script("window.__viberStatus && window.__viberStatus('Chưa tìm thấy cửa sổ Viber đang mở. Hãy bật Viber trước.');");
                             }
@@ -1126,9 +1017,7 @@ fn main() {
                             let _ = login_wv.set_visible(false);
                             let _ = sidebar_wv.set_bounds(sidebar_rect(&window, collapsed));
                             let _ = sidebar_wv.set_visible(true);
-                            if brf_visible { place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false); }
-                            brf_win.set_visible(brf_visible);
-                            switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, "dsp_filter", &session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
+                            switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, "dsp_filter", &session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
                         } else {
                             let _ = login_wv.evaluate_script("window.__showLoginError('Sai tài khoản hoặc mật khẩu. Dùng thanhtai/ducloc/thanhnghia/tanphuoc (MK: 123) hoặc admin/admin.');");
                         }
@@ -1182,7 +1071,7 @@ fn main() {
                             let entry = unread.entry(id.to_string()).or_insert(0);
                             *entry += 1;
                             let count = *entry;
-                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
+                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, viber_hwnd != 0);
                             let (icon, label, bg) = match id {
                                 "outlook" => ("M", "Outlook Mail", "#0F6CBD"),
                                 "teams" => ("T", "Microsoft Teams", "#5B5FC7"),
@@ -1207,7 +1096,7 @@ fn main() {
                         let title = v.get("title").and_then(|x| x.as_str()).unwrap_or("");
                         let prev = *unread.get(id).unwrap_or(&0);
                         if count > 0 { unread.insert(id.to_string(), count); } else { unread.remove(id); }
-                        sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
+                        sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, viber_hwnd != 0);
                         if id != active_item_id && count > prev {
                                 let (icon, label, bg) = match id {
                                     "outlook" => ("M", "Outlook Mail · Thư mới", "#0F6CBD"),
@@ -1227,39 +1116,8 @@ fn main() {
                     if v.get("cmd").and_then(|c| c.as_str()) == Some("brf_update") {
                         last_brf_json = body.clone();
                         if let Ok(escaped) = serde_json::to_string(&body) {
-                            let _ = brf_wv.evaluate_script(&format!("window.__setBrf && window.__setBrf({});", escaped));
+                            let _ = sidebar_wv.evaluate_script(&format!("window.__setBrf && window.__setBrf({});", escaped));
                         }
-                    }
-                }
-            }
-            Event::UserEvent(UserEvent::IpcBrfPill(body)) => {
-                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
-                    match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
-                        "ready" => {
-                            let _ = brf_wv.evaluate_script(&format!("window.__setBrfTheme && window.__setBrfTheme('{}');", ui_theme));
-                            if !last_brf_json.is_empty() {
-                                if let Ok(escaped) = serde_json::to_string(&last_brf_json) {
-                                    let _ = brf_wv.evaluate_script(&format!("window.__setBrf && window.__setBrf({});", escaped));
-                                }
-                            }
-                        }
-                        "drag" => {
-                            let _ = brf_win.drag_window();
-                            brf_corner = snap_brf_nearest(&window, &brf_win, collapsed);
-                        }
-                        "hide" => {
-                            brf_visible = false;
-                            brf_win.set_visible(false);
-                            if let Some(ref session) = current_session.clone() {
-                                sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
-                            }
-                        }
-                        "open_filter" => {
-                            if let Some(ref session) = current_session.clone() {
-                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, "dsp_filter", session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
-                            }
-                        }
-                        _ => {}
                     }
                 }
             }
@@ -1271,7 +1129,7 @@ fn main() {
                         "open" => {
                             toast_win.set_visible(false);
                             if let Some(id) = v.get("id").and_then(|x| x.as_str()) {
-                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, id, session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
+                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, id, session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
                             }
                         }
                         "view_file" => {
@@ -1303,17 +1161,13 @@ fn main() {
                 let Some(ref session) = current_session.clone() else { return; };
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
                     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
-                        "ready" => sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0),
-                        "set_theme" => {
-                            let t = v.get("theme").and_then(|x| x.as_str()).unwrap_or("dark");
-                            ui_theme = if t == "light" { "light".into() } else { "dark".into() };
-                            let _ = brf_wv.evaluate_script(&format!("window.__setBrfTheme && window.__setBrfTheme('{}');", ui_theme));
-                        }
-                        "toggle_brf" => {
-                            brf_visible = !brf_visible;
-                            if brf_visible { place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false); }
-                            brf_win.set_visible(brf_visible);
-                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
+                        "ready" => {
+                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, viber_hwnd != 0);
+                            if !last_brf_json.is_empty() {
+                                if let Ok(escaped) = serde_json::to_string(&last_brf_json) {
+                                    let _ = sidebar_wv.evaluate_script(&format!("window.__setBrf && window.__setBrf({});", escaped));
+                                }
+                            }
                         }
                         "toggle_sidebar" => {
                             collapsed = !collapsed;
@@ -1327,12 +1181,11 @@ fn main() {
                             } else if let Some(wv) = tabs.get(&active_wv_key) {
                                 let _ = wv.set_bounds(content_rect(&window, collapsed));
                             }
-                            if brf_visible { place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false); }
-                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
+                            sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, viber_hwnd != 0);
                         }
                         "switch" => {
                             if let Some(id) = v.get("id").and_then(|x| x.as_str()) {
-                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, id, session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
+                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, id, session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
                             }
                         }
                         "back" => { if let Some(wv) = tabs.get(&active_wv_key) { let _ = wv.evaluate_script("history.back()"); } }
@@ -1350,7 +1203,7 @@ fn main() {
                                     kind: "url".into(), dsp_page: None, removable: true,
                                 });
                                 save_custom_apps(&apps);
-                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, &id, session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
+                                switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, &id, session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
                             }
                         }
                         "remove_app" => {
@@ -1359,9 +1212,9 @@ fn main() {
                                 tabs.remove(id);
                                 save_custom_apps(&apps);
                                 if active_item_id == id {
-                                    switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, "dsp_filter", session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
+                                    switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, "dsp_filter", session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
                                 } else {
-                                    sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
+                                    sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, session, viber_hwnd != 0);
                                 }
                             }
                         }
@@ -1371,7 +1224,6 @@ fn main() {
                             current_session = None;
                             tabs.clear(); unread.clear();
                             toast_win.set_visible(false);
-                            brf_win.set_visible(false);
                             let _ = sidebar_wv.set_visible(false);
                             let _ = login_wv.set_bounds(full_rect(&window));
                             let _ = login_wv.set_visible(true);
