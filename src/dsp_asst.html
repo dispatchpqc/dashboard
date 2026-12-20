@@ -9022,5 +9022,109 @@ function openBrfMonitor(){ brfPublish(); window.open('brf-monitor.html','_blank'
 setInterval(brfPublish, 10000);
 (function(){ const i=setInterval(()=>{ if(typeof pibFlights!=='undefined'){ brfPublish(); } }, 3000); setTimeout(()=>clearInterval(i), 30000); })();
 </script>
-<button id="brfOpenBtn" type="button" onclick="openBrfMonitor()">🖥️ Mở tab theo dõi Brief</button></body>
+<button id="brfOpenBtn" type="button" onclick="openBrfMonitor()">🖥️ Mở tab theo dõi Brief</button><script>
+/* __WORKHUB_BRF_SCANNER__ */
+(function(){
+  let lastSig = '';
+  function parseHHMM(txt){
+    const m = String(txt || '').match(/\b(\d{1,2}):(\d{2})\b/);
+    if (!m) return null;
+    const h = parseInt(m[1], 10), min = parseInt(m[2], 10);
+    if (h > 23 || min > 59) return null;
+    return { h, min, str: String(h).padStart(2,'0') + ':' + String(min).padStart(2,'0') };
+  }
+  function scanFromTable(){
+    const nowMs = Date.now();
+    const candidates = [];
+    document.querySelectorAll('#page-filter #resultTable tr.flight-row').forEach(tr => {
+      const brfTd = tr.querySelector('td.c-brf');
+      if (!brfTd) return;
+      const brf = parseHHMM(brfTd.textContent);
+      if (!brf) return;
+      const flt = (tr.querySelector('td.c-flt')?.textContent || '').trim();
+      const dep = (tr.querySelector('td.c-dep .dep-only')?.textContent || '').trim();
+      const arr = (tr.querySelector('td.c-arr')?.textContent || '').trim();
+      const stdTxt = (tr.querySelector('td.c-std')?.textContent || '').trim();
+      const crewLabel = (tr.querySelector('td.c-crew')?.getAttribute('data-label') || '').trim();
+      const route = (dep && arr) ? (dep + '→' + arr) : '';
+
+      let targetMs = 0;
+      const utcAttr = Number(tr.dataset.utc || 0);
+      const std = parseHHMM(stdTxt);
+      if (utcAttr > 0 && std) {
+        // Compute offset between STD and BRF (usually 85 or 100 min before STD)
+        let deltaMin = (std.h * 60 + std.min) - (brf.h * 60 + brf.min);
+        if (deltaMin < 0) deltaMin += 1440;
+        if (deltaMin > 720) deltaMin -= 1440;
+        if (deltaMin >= 0 && deltaMin <= 360) {
+          targetMs = utcAttr - deltaMin * 60000;
+        }
+      }
+      if (!targetMs) {
+        // Fallback: interpret BRF HH:MM in Vietnam local time (UTC+7)
+        const d = new Date(nowMs);
+        const vnMs = nowMs + d.getTimezoneOffset()*60000 + 7*3600000;
+        const vn = new Date(vnMs);
+        const candUtc = Date.UTC(vn.getFullYear(), vn.getMonth(), vn.getDate(), brf.h - 7, brf.min, 0, 0);
+        targetMs = candUtc < nowMs - 10*60000 ? candUtc + 86400000 : candUtc;
+      }
+      if (targetMs >= nowMs - 5*60000) {
+        candidates.push({ flight: flt || 'BRF', route, time: brf.str, targetMs, label: crewLabel || 'Tổ bay' });
+      }
+    });
+    candidates.sort((a,b) => a.targetMs - b.targetMs);
+    return candidates[0] || null;
+  }
+  function scanFromStorage(){
+    try {
+      const raw = localStorage.getItem('sunpq_brf_groups');
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      const groups = (data && Array.isArray(data.groups)) ? data.groups : [];
+      const nowMs = Date.now();
+      let best = null;
+      for (const g of groups) {
+        const ms = Number(g.brfUtcMs || g.brfMs || 0);
+        const brfTime = g.brfVnTime || g.brfDisplay || '';
+        let targetMs = ms;
+        if (!targetMs && brfTime) {
+          const parsed = parseHHMM(brfTime);
+          if (parsed) {
+            const d = new Date(nowMs);
+            const vn = new Date(nowMs + d.getTimezoneOffset()*60000 + 7*3600000);
+            const candUtc = Date.UTC(vn.getFullYear(), vn.getMonth(), vn.getDate(), parsed.h - 7, parsed.min, 0, 0);
+            targetMs = candUtc < nowMs - 10*60000 ? candUtc + 86400000 : candUtc;
+          }
+        }
+        if (targetMs && targetMs >= nowMs - 5*60000) {
+          if (!best || targetMs < best.targetMs) {
+            const first = (g.flights && g.flights[0]) || {};
+            best = {
+              flight: first.flt || g.firstFlt || ('Tổ #' + (g.duty || '')),
+              route: (first.dep && first.arr) ? (first.dep + '→' + first.arr) : (g.route || ''),
+              time: brfTime || '',
+              targetMs,
+              label: g.crewLabel || ('Duty ' + (g.duty || ''))
+            };
+          }
+        }
+      }
+      return best;
+    } catch (e) { return null; }
+  }
+  function sendNextBrf(){
+    const next = scanFromTable() || scanFromStorage();
+    const sig = next ? (next.flight + '|' + next.time + '|' + next.targetMs) : 'none';
+    if (sig !== lastSig) {
+      lastSig = sig;
+      try {
+        window.ipc && window.ipc.postMessage(JSON.stringify({ cmd: 'brf_update', next }));
+      } catch (e) {}
+    }
+  }
+  setInterval(sendNextBrf, 3000);
+  setTimeout(sendNextBrf, 1500);
+})();
+</script>
+</body>
 </html>
