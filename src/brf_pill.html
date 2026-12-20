@@ -4,114 +4,124 @@
 <meta charset="UTF-8">
 <style>
   :root {
-    --bg: #1F2329;
-    --bg2: #262B33;
-    --border: #363C46;
-    --text: #F0F2F5;
-    --muted: #98A2B3;
-    --cd-bg: #2D333D;
-    --cd-fg: #F5A300;
-    --grip: #6E7681;
+    --bg: #1B1F26;
+    --bg-cd: #252A33;
+    --border: #323844;
+    --text: #F2F4F8;
+    --muted: #9AA3B2;
+    --accent: #22C55E;
+    --cd-fg: #FBBF24;
+    --grip: #687280;
+    --div: #2E3440;
   }
   body.light {
     --bg: #FFFFFF;
-    --bg2: #F4F5F7;
-    --border: #D8DDE4;
-    --text: #1F2430;
-    --muted: #667085;
-    --cd-bg: #F2F4F7;
+    --bg-cd: #F3F4F6;
+    --border: #D6DAE1;
+    --text: #181C24;
+    --muted: #647082;
+    --accent: #16A34A;
     --cd-fg: #B45309;
-    --grip: #98A2B3;
+    --grip: #9AA3B2;
+    --div: #E5E7EB;
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body {
     width:100%; height:100%; overflow:hidden;
-    background:transparent;
+    background:var(--bg);
     font-family:'Segoe UI',system-ui,sans-serif;
     user-select:none;
   }
-  .pill {
+  .bar {
     width:100%; height:100%;
-    display:flex; align-items:center; justify-content:space-between; gap:7px;
-    padding:0 10px 0 6px;
+    display:flex; align-items:center; gap:0;
     background:var(--bg);
-    border:1.5px solid var(--border);
-    border-radius:999px;
-    box-shadow:0 4px 16px rgba(0,0,0,0.28);
-    cursor:pointer;
+    border:1px solid var(--border);
+    border-left:3.5px solid var(--accent);
     color:var(--text);
-    transition:border-color .18s, background .18s;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
   }
-  body.light .pill { box-shadow:0 4px 14px rgba(15,23,42,0.14); }
-  .pill.warn { border-color:#D97706; }
-  .pill.urgent {
-    border-color:#E30613;
-    animation:pulse 1.1s ease-in-out infinite;
-  }
-  @keyframes pulse {
-    0%, 100% { box-shadow:0 0 0 0 rgba(227,6,19,0.28); }
-    50% { box-shadow:0 0 0 4px rgba(227,6,19,0.45); }
-  }
+  .bar.warn { --accent:#F59E0B; border-color:rgba(245,158,11,0.55); border-left-color:#F59E0B; }
+  .bar.urgent { --accent:#E30613; border-color:rgba(227,6,19,0.75); border-left-color:#E30613; }
+  .bar.urgent .cd-wrap { background:#E30613; }
+  .bar.urgent .cd { color:#FFFFFF; }
+  .bar.idle { --accent:#64748B; }
+
   .drag {
-    -webkit-app-region:drag;
-    font-size:11px; color:var(--grip); padding:4px 3px; cursor:move; flex-shrink:0;
-    line-height:1;
+    width:16px; height:100%;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--grip); font-size:10px; cursor:move; flex-shrink:0;
+    letter-spacing:-1px;
   }
   .drag:hover { color:var(--text); }
-  .dot {
-    width:7px; height:7px; border-radius:50%;
-    background:#22C55E; flex-shrink:0;
+
+  .main {
+    flex:1; min-width:0;
+    display:flex; align-items:center; gap:6px;
+    padding:0 8px 0 2px;
   }
-  .pill.warn .dot { background:#F59E0B; }
-  .pill.urgent .dot { background:#E30613; }
-  .pill.idle .dot { background:#6E7681; }
-  .info { min-width:0; flex:1; }
-  .top {
-    font-size:10.5px; font-weight:700; color:var(--text);
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    line-height:1.2;
+  .tag {
+    font-size:9px; font-weight:800; letter-spacing:.04em;
+    color:var(--accent); text-transform:uppercase; flex-shrink:0;
   }
-  .sub {
-    font-size:9px; color:var(--muted);
+  .flt {
+    font-size:11.5px; font-weight:700; color:var(--text);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    line-height:1.2;
+  }
+  .route {
+    font-size:10px; font-weight:600; color:var(--muted);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+
+  .cd-wrap {
+    height:100%; display:flex; align-items:center; justify-content:center;
+    padding:0 9px; background:var(--bg-cd);
+    border-left:1px solid var(--div);
+    flex-shrink:0;
   }
   .cd {
     font-family:'Cascadia Mono','Consolas','Segoe UI',monospace;
     font-variant-numeric:tabular-nums;
-    font-size:12px; font-weight:800;
-    color:var(--cd-fg); background:var(--cd-bg); border:1px solid var(--border);
-    padding:2px 8px; border-radius:999px; flex-shrink:0;
+    font-size:11.5px; font-weight:800; color:var(--cd-fg);
+    letter-spacing:.01em;
   }
-  .pill.warn .cd { background:#78350F; border-color:#D97706; color:#FDE68A; }
-  body.light .pill.warn .cd { background:#FEF3C7; border-color:#F59E0B; color:#92400E; }
-  .pill.urgent .cd { background:#E30613; border-color:#B8050F; color:#FFFFFF; }
-  .pill.idle .cd { color:var(--muted); font-size:10.5px; }
+  .bar.idle .cd { color:var(--muted); font-size:10.5px; }
+  .bar.warn .cd { color:#F59E0B; }
+  body.light .bar.warn .cd { color:#B45309; }
+
   .close-btn {
-    width:18px; height:18px; border-radius:50%; border:none;
-    background:transparent; color:var(--muted); font-size:12px;
-    cursor:pointer; display:flex; align-items:center; justify-content:center;
-    flex-shrink:0; padding:0;
+    width:24px; height:100%; border:none;
+    border-left:1px solid var(--div);
+    background:transparent; color:var(--muted);
+    font-size:12px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
   }
-  .close-btn:hover { background:rgba(227,6,19,0.22); color:#FF6B73; }
+  .close-btn:hover { background:rgba(227,6,19,0.18); color:#FF6B73; }
 </style>
 </head>
 <body>
-  <div class="pill idle" id="pill" title="Bấm để mở Lọc chuyến bay">
-    <span class="drag" title="Kéo để di chuyển (tự nhớ vị trí)">⋮⋮</span>
-    <span class="dot"></span>
-    <div class="info">
-      <div class="top" id="top">BRF kế tiếp</div>
-      <div class="sub" id="sub">Mở Lọc CB để đồng bộ</div>
+  <div class="bar idle" id="bar" title="Bấm để mở Lọc chuyến bay">
+    <div class="drag" title="Kéo để di chuyển">⋮⋮</div>
+    <div class="main">
+      <span class="tag" id="tag">BRF</span>
+      <span class="flt" id="flt">--:--</span>
+      <span class="route" id="route">Mở Lọc CB</span>
     </div>
-    <div class="cd" id="cd">--:--</div>
-    <button class="close-btn" id="close-btn" title="Ẩn tạm (bật lại ở sidebar hoặc Ctrl+B)">×</button>
+    <div class="cd-wrap"><span class="cd" id="cd">--:--</span></div>
+    <button class="close-btn" id="close-btn" title="Ẩn tạm (Ctrl+B)">×</button>
   </div>
 <script>
   let state = null;
   const send = obj => window.ipc && window.ipc.postMessage(JSON.stringify(obj));
 
-  document.getElementById('pill').addEventListener('click', (e) => {
+  document.querySelector('.drag').addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    send({ cmd: 'drag' });
+  });
+  document.getElementById('bar').addEventListener('click', (e) => {
     if (e.target.closest('.drag') || e.target.closest('.close-btn')) return;
     send({ cmd: 'open_filter' });
   });
@@ -126,51 +136,53 @@
     const m = Math.floor((sec % 3600) / 60);
     const s = sec % 60;
     const pad = n => String(n).padStart(2,'0');
-    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+    return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
 
   function render() {
-    const pill = document.getElementById('pill');
-    const topEl = document.getElementById('top');
-    const subEl = document.getElementById('sub');
+    const bar = document.getElementById('bar');
+    const tagEl = document.getElementById('tag');
+    const fltEl = document.getElementById('flt');
+    const routeEl = document.getElementById('route');
     const cdEl = document.getElementById('cd');
 
     if (!state || !state.targetMs) {
-      pill.className = 'pill idle';
-      topEl.textContent = 'BRF kế tiếp';
-      subEl.textContent = 'Mở Lọc CB để theo dõi';
+      bar.className = 'bar idle';
+      tagEl.textContent = 'BRF';
+      fltEl.textContent = 'Chờ dữ liệu';
+      routeEl.textContent = '';
       cdEl.textContent = '--:--';
       return;
     }
 
     const diffSec = Math.round((state.targetMs - Date.now()) / 1000);
     if (diffSec < -300) {
-      pill.className = 'pill idle';
-      topEl.textContent = 'BRF kế tiếp';
-      subEl.textContent = 'Chờ chuyến tiếp theo...';
+      bar.className = 'bar idle';
+      tagEl.textContent = 'BRF';
+      fltEl.textContent = 'Chờ chuyến';
+      routeEl.textContent = '';
       cdEl.textContent = '--:--';
       return;
     }
 
     const remMin = diffSec / 60;
     if (diffSec <= 0) {
-      pill.className = 'pill urgent';
+      bar.className = 'bar urgent';
       cdEl.textContent = 'NOW';
     } else if (remMin <= 15) {
-      pill.className = 'pill urgent';
+      bar.className = 'bar urgent';
       cdEl.textContent = fmtRemain(diffSec);
     } else if (remMin <= 30) {
-      pill.className = 'pill warn';
+      bar.className = 'bar warn';
       cdEl.textContent = fmtRemain(diffSec);
     } else {
-      pill.className = 'pill';
+      bar.className = 'bar';
       cdEl.textContent = fmtRemain(diffSec);
     }
 
-    const flt = state.flight || 'Tổ bay';
-    const route = state.route ? ` · ${state.route}` : '';
-    topEl.textContent = `BRF ${state.time || '--:--'} · ${flt}`;
-    subEl.textContent = (route ? route.replace(/^ · /, '') : (state.label || 'Nhấn để mở Lọc CB'));
+    tagEl.textContent = state.time || 'BRF';
+    fltEl.textContent = state.flight || 'Tổ bay';
+    routeEl.textContent = state.route || '';
   }
 
   window.__setBrf = jsonStr => {

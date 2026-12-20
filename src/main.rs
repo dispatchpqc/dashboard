@@ -22,8 +22,8 @@ const SIDEBAR_OPEN_W: f64 = 240.0;
 const SIDEBAR_CLOSED_W: f64 = 64.0;
 const TOAST_W: f64 = 340.0;
 const TOAST_H: f64 = 84.0;
-const BRF_W: f64 = 300.0;
-const BRF_H: f64 = 44.0;
+const BRF_W: f64 = 278.0;
+const BRF_H: f64 = 34.0;
 const EDGE_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
 
 const APP_ICON_RGBA: &[u8] = include_bytes!("app_icon.bin");
@@ -268,14 +268,73 @@ fn downloads_dir() -> PathBuf {
 fn session_path() -> PathBuf { data_dir().join("session.json") }
 fn custom_apps_path() -> PathBuf { data_dir().join("apps.json") }
 fn ai_kb_path() -> PathBuf { data_dir().join("ai_kb.json") }
-fn brf_pos_path() -> PathBuf { data_dir().join("brf_pos.json") }
-fn load_brf_pos() -> Option<(i32, i32)> {
-    fs::read_to_string(brf_pos_path()).ok().and_then(|s| serde_json::from_str::<(i32, i32)>(&s).ok())
+fn brf_corner_path() -> PathBuf { data_dir().join("brf_corner.json") }
+fn load_brf_corner() -> String {
+    fs::read_to_string(brf_corner_path())
+        .ok()
+        .map(|s| s.trim().trim_matches('"').to_string())
+        .filter(|c| matches!(c.as_str(), "tl" | "tr" | "bl" | "br"))
+        .unwrap_or_else(|| "tr".into())
 }
-fn save_brf_pos(x: i32, y: i32) {
-    if let Ok(json) = serde_json::to_string(&(x, y)) {
-        let _ = fs::write(brf_pos_path(), json);
+fn save_brf_corner(corner: &str) {
+    let _ = fs::write(brf_corner_path(), corner);
+}
+fn brf_safe_corners(window: &tao::window::Window, collapsed: bool) -> [(&'static str, i32, i32); 4] {
+    let scale = window.scale_factor();
+    let origin = window.inner_position().unwrap_or_else(|_| PhysicalPosition::new(0, 0));
+    let sz = window.inner_size();
+    let sb = sidebar_px(window, collapsed) as i32;
+    let bw = (BRF_W * scale).round() as i32;
+    let bh = (BRF_H * scale).round() as i32;
+    let pad = (14.0 * scale).round() as i32;
+    let top_safe = (14.0 * scale).round() as i32; // inner_position() is ALREADY below titlebar/close buttons!
+    let left_x = origin.x + sb + pad;
+    let right_x = origin.x + (sz.width as i32) - bw - pad;
+    let top_y = origin.y + top_safe;
+    let bot_y = origin.y + (sz.height as i32) - bh - pad;
+    [
+        ("tl", left_x, top_y),
+        ("tr", right_x.max(left_x), top_y),
+        ("bl", left_x, bot_y.max(top_y)),
+        ("br", right_x.max(left_x), bot_y.max(top_y)),
+    ]
+}
+fn place_brf_at_corner(window: &tao::window::Window, brf_win: &tao::window::Window, collapsed: bool, corner: &str, animate: bool) {
+    let corners = brf_safe_corners(window, collapsed);
+    let (_, tx, ty) = corners.iter().find(|(k, _, _)| *k == corner).copied().unwrap_or(corners[1]);
+    if animate {
+        if let Ok(cur) = brf_win.outer_position() {
+            let steps = 8;
+            for i in 1..=steps {
+                let t = i as f64 / steps as f64;
+                let ease = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t); // ease-out cubic
+                let nx = (cur.x as f64 + (tx - cur.x) as f64 * ease).round() as i32;
+                let ny = (cur.y as f64 + (ty - cur.y) as f64 * ease).round() as i32;
+                brf_win.set_outer_position(PhysicalPosition::new(nx, ny));
+                thread::sleep(Duration::from_millis(8));
+            }
+            return;
+        }
     }
+    brf_win.set_outer_position(PhysicalPosition::new(tx, ty));
+}
+fn snap_brf_nearest(window: &tao::window::Window, brf_win: &tao::window::Window, collapsed: bool) -> String {
+    let corners = brf_safe_corners(window, collapsed);
+    let cur = brf_win.outer_position().unwrap_or_else(|_| PhysicalPosition::new(corners[1].1, corners[1].2));
+    let mut best = corners[1];
+    let mut best_dist = i64::MAX;
+    for c in corners {
+        let dx = (cur.x - c.1) as i64;
+        let dy = (cur.y - c.2) as i64;
+        let d = dx * dx + dy * dy;
+        if d < best_dist {
+            best_dist = d;
+            best = c;
+        }
+    }
+    place_brf_at_corner(window, brf_win, collapsed, best.0, true);
+    save_brf_corner(best.0);
+    best.0.to_string()
 }
 
 fn load_saved_session() -> Option<SessionData> { fs::read_to_string(session_path()).ok().and_then(|s| serde_json::from_str(&s).ok()) }
@@ -871,6 +930,7 @@ fn main() {
     let mut collapsed = false;
     let mut brf_visible = true;
     let mut ui_theme = String::from("dark");
+    let mut brf_corner = load_brf_corner();
     let mut tabs: HashMap<String, WebView> = HashMap::new();
     let mut viber_hwnd: isize = 0;
     let mut viber_orig_style: isize = 0;
@@ -934,22 +994,9 @@ fn main() {
         .build(&event_loop)
         .expect("Failed to create BRF pill window");
 
-    if let Some((bx, by)) = load_brf_pos() {
-        brf_win.set_outer_position(PhysicalPosition::new(bx, by));
-    } else if let Some(mon) = window.current_monitor().or_else(|| brf_win.primary_monitor()) {
-        let mpos = mon.position();
-        let msz = mon.size();
-        let scale = mon.scale_factor();
-        let bw = (BRF_W * scale).round() as i32;
-        let pad = (18.0 * scale).round() as i32;
-        brf_win.set_outer_position(PhysicalPosition::new(
-            mpos.x + msz.width as i32 - bw - pad,
-            mpos.y + (16.0 * scale).round() as i32,
-        ));
-    }
+    place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false);
 
     let brf_wv = WebViewBuilder::with_web_context(&mut web_context)
-        .with_transparent(true)
         .with_visible(true)
         .with_url(&format!("http://127.0.0.1:{}/brf_pill.html", port))
         .with_ipc_handler(move |req| { let _ = proxy_brf_pill.send_event(UserEvent::IpcBrfPill(req.body().clone())); })
@@ -967,19 +1014,22 @@ fn main() {
         match event {
             Event::WindowEvent { window_id, event, .. } => {
                 if window_id == toast_win.id() { return; }
-                if window_id == brf_win.id() {
-                    if let WindowEvent::Moved(pos) = event {
-                        save_brf_pos(pos.x, pos.y);
-                    }
-                    return;
-                }
+                if window_id == brf_win.id() { return; }
                 match event {
                 WindowEvent::CloseRequested => {
                     #[cfg(target_os = "windows")]
                     if viber_hwnd != 0 { win_embed::detach_child(viber_hwnd, viber_orig_style); }
                     *control_flow = ControlFlow::Exit;
                 }
+                WindowEvent::Moved(_) => {
+                    if brf_visible && current_session.is_some() {
+                        place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false);
+                    }
+                }
                 WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => {
+                    if brf_visible && current_session.is_some() {
+                        place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false);
+                    }
                     if current_session.is_none() {
                         let _ = login_wv.set_bounds(full_rect(&window));
                     } else {
@@ -1076,6 +1126,7 @@ fn main() {
                             let _ = login_wv.set_visible(false);
                             let _ = sidebar_wv.set_bounds(sidebar_rect(&window, collapsed));
                             let _ = sidebar_wv.set_visible(true);
+                            if brf_visible { place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false); }
                             brf_win.set_visible(brf_visible);
                             switch_tab(&window, &mut web_context, port, &mut tabs, &apps, &mut active_item_id, &mut active_wv_key, &mut unread, collapsed, brf_visible, "dsp_filter", &session, &sidebar_wv, &proxy_notify, &proxy_dl, &proxy_dl_ipc, &proxy_viber_ipc, &proxy_ai_ipc, &proxy_brf_ipc, &downloads, &mut viber_hwnd, &mut viber_orig_style);
                         } else {
@@ -1192,6 +1243,10 @@ fn main() {
                                 }
                             }
                         }
+                        "drag" => {
+                            let _ = brf_win.drag_window();
+                            brf_corner = snap_brf_nearest(&window, &brf_win, collapsed);
+                        }
                         "hide" => {
                             brf_visible = false;
                             brf_win.set_visible(false);
@@ -1256,6 +1311,7 @@ fn main() {
                         }
                         "toggle_brf" => {
                             brf_visible = !brf_visible;
+                            if brf_visible { place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false); }
                             brf_win.set_visible(brf_visible);
                             sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
                         }
@@ -1271,6 +1327,7 @@ fn main() {
                             } else if let Some(wv) = tabs.get(&active_wv_key) {
                                 let _ = wv.set_bounds(content_rect(&window, collapsed));
                             }
+                            if brf_visible { place_brf_at_corner(&window, &brf_win, collapsed, &brf_corner, false); }
                             sync_sidebar(&sidebar_wv, &apps, &active_item_id, &tabs, &unread, collapsed, brf_visible, session, viber_hwnd != 0);
                         }
                         "switch" => {
