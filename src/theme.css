@@ -1,0 +1,104 @@
+/* WorkHub: lớp giao diện mới cho các trang DSP (bảng màu khớp ui/theme.slint) */
+html:root {
+  --red:#C81E2B; --red-dark:#A8131F; --red-soft:#C81E2B14;
+  --gold:#B45309; --gold-dark:#92400E; --gold-soft:#B4530914;
+  --bg:#F4F5F8; --card:#FFFFFF; --sidebar:#FFFFFF; --border:#E2E5EB;
+  --text:#161B26; --muted:#5F6878; --hover:#F1F3F6; --field:#F1F3F6;
+  --ok:#12804A; --ok-soft:#12804A17; --bad:#B4121F; --bad-soft:#B4121F14;
+  --air:#1D5FD1; --air-soft:#1D5FD117; --shadow:none;
+}
+html.dark:root {
+  --red:#E5333F; --red-dark:#C9222E; --red-soft:#E5333F24;
+  --gold:#FFA63D; --gold-dark:#E08A22; --gold-soft:#FFA63D1A;
+  --bg:#0D1117; --card:#171F2C; --sidebar:#121823; --border:#263042;
+  --text:#E9EDF5; --muted:#8D97AB; --hover:#1C2533; --field:#0F141D;
+  --ok:#3DD68C; --ok-soft:#3DD68C1F; --bad:#FF7A83; --bad-soft:#FF7A831F;
+  --air:#6FA8FF; --air-soft:#6FA8FF21; --shadow:none;
+}
+html { color-scheme: light; } html.dark { color-scheme: dark; }
+html body { font-family:"Segoe UI",system-ui,sans-serif; font-size:14px; }
+::-webkit-scrollbar { width:10px; height:10px; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:8px; border:2px solid var(--bg); }
+
+html .topbar { padding:14px 24px !important; background:var(--bg); border-bottom:1px solid var(--border); }
+html .topbar h2 { font-size:1.15rem; }
+html .topbar h2 span { color:var(--text); }
+html .topbar-user { display:none; }
+html .content { padding:20px 24px 32px; }
+html .card { border-radius:12px; padding:18px; margin-bottom:16px; }
+html .card h3 { font-size:1rem; }
+
+html body .btn {
+  background:var(--card) !important; color:var(--text) !important; border:1px solid var(--border);
+  box-shadow:none !important; border-radius:9px; padding:9px 16px; font-size:.85rem; justify-content:center;
+}
+html body .btn:hover:not(:disabled) { background:var(--hover) !important; border-color:var(--gold); transform:none; }
+html body .upload-area .btn:first-of-type, html body #ofpPrintBtn, html body #pibCheckSpBtn,
+html body #pibActionPrint, html body #pibDuty1PrintBtn, html body #crParseAtcBtn, html body .wh-bar .btn {
+  background:var(--red) !important; border-color:var(--red); color:#fff !important;
+}
+html body .upload-area .btn:first-of-type:hover:not(:disabled), html body #ofpPrintBtn:hover:not(:disabled), html body #pibCheckSpBtn:hover:not(:disabled),
+html body #pibActionPrint:hover:not(:disabled), html body #pibDuty1PrintBtn:hover:not(:disabled), html body #crParseAtcBtn:hover:not(:disabled), html body .wh-bar .btn:hover:not(:disabled) {
+  background:var(--red-dark) !important; border-color:var(--red-dark);
+}
+html body .btn:focus-visible, html body button:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+html body input, html body textarea, html body select {
+  background:var(--field) !important; color:var(--text) !important; border-color:var(--border) !important;
+}
+
+html .upload-area { border:1.5px dashed var(--border); background:var(--field); padding:26px 20px; }
+html .upload-area:hover, html .upload-area.dragover { border-color:var(--gold); background:var(--gold-soft); }
+html .stn-chip.active, html .stn-chip:hover { border-color:var(--gold); }
+html .stn-chip.active { background:var(--gold); color:#111; }
+html .stn-chip.active small { color:#111; }
+html .mode-switch { background:var(--field); border-color:var(--border); }
+html .mode-switch-thumb { background:var(--red); box-shadow:none; }
+
+/* Bảng */
+html th, html #page-filter #resultTable thead th {
+  background:var(--card); color:var(--muted); font-size:.72rem; font-weight:700; letter-spacing:.04em;
+  border-bottom:1px solid var(--border); box-shadow:none;
+}
+html #page-filter #resultTable thead th:first-child, html #page-filter #resultTable thead th:last-child { border-radius:0; }
+html #page-filter #resultTable thead th { padding:10px; white-space:nowrap; }
+html #page-filter #resultTable tr.flight-row td { padding:9px 10px; }
+html #page-filter #resultTable tr.group-header td {
+  background:var(--gold-soft); border-left:3px solid var(--gold); color:var(--text); padding:10px 12px;
+}
+html .first-of-duty { color:var(--gold); }
+html #page-filter #resultTable tr[hidden] { display:none !important; }
+html #page-filter #resultTable .c-date, html #page-filter #resultTable .c-reg { white-space:nowrap; }
+html #page-filter #resultTable td.c-crew { min-width:170px !important; }
+html #page-filter #resultTable .sep-row td { height:10px; padding:0; }
+
+/* Trạng thái, OFP, GD */
+.wh-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.wh-bar .btn { margin-left:auto; }
+.wh-note { color:var(--muted); font-size:.76rem; }
+.wh-seg { display:inline-flex; background:var(--field); border:1px solid var(--border); border-radius:10px; padding:3px; }
+.wh-seg button { border:0; background:transparent; color:var(--muted); font:600 .8rem "Segoe UI",system-ui,sans-serif; padding:6px 12px; border-radius:7px; cursor:pointer; }
+.wh-seg button.on { background:var(--card); color:var(--text); box-shadow:0 1px 3px #0003; }
+.wh-seg b { margin-left:4px; font-variant-numeric:tabular-nums; }
+.wh-status, .wh-doc { font:700 .76rem "Segoe UI",system-ui,sans-serif; border:1px solid transparent; border-radius:7px; padding:5px 9px; cursor:pointer; white-space:nowrap; }
+.wh-status small { display:block; font-size:.64rem; font-weight:500; opacity:.8; }
+.wh-status:disabled { cursor:default; }
+.wh-status:hover:not(:disabled), .wh-doc:hover { border-color:currentColor; }
+.wh-status.air { background:var(--air-soft); color:var(--air); }
+.wh-status.done { background:var(--ok-soft); color:var(--ok); }
+.wh-status.wait { background:var(--gold-soft); color:var(--gold); }
+.wh-status.idle { background:var(--field); color:var(--muted); }
+.wh-status.est { border:1px dashed currentColor; }
+.wh-doc.yes { background:var(--ok-soft); color:var(--ok); }
+.wh-doc.no { background:var(--bad-soft); color:var(--bad); }
+.wh-doc.unknown { background:transparent; color:var(--muted); border-color:var(--border); }
+
+html .status-pill.ok { background:var(--ok-soft); color:var(--ok); }
+html .status-pill.missing { background:var(--bad-soft); color:var(--bad); }
+html .status-pill.pending { background:var(--gold-soft); color:var(--gold); }
+html .pib-modal { background:var(--card); border:1px solid var(--border); border-radius:14px; }
+html .toast { background:var(--card); color:var(--text); border:1px solid var(--border); border-left:4px solid var(--gold); box-shadow:0 8px 24px #0004; }
+html .atc-edit-cell:focus { background:var(--field); }
+
+@media (max-width:680px) {
+  html #page-filter #resultTable .c-status, html #page-filter #resultTable .c-ofp, html #page-filter #resultTable .c-gd { display:inline-block !important; }
+}

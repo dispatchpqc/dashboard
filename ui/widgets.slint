@@ -1,0 +1,99 @@
+import { Theme } from "theme.slint";
+
+export component Icon inherits Image {
+    width: 18px;
+    height: 18px;
+    colorize: Theme.muted;
+    image-fit: contain;
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: Theme.muted;
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: ta.has-hover ? Theme.hover : transparent;
+    Icon { source: root.icon; colorize: ta.has-hover ? Theme.text : root.tint; width: 17px; height: 17px; }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Button inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    callback clicked();
+    min-width: label-text.preferred-width + 28px;
+    height: 36px;
+    border-radius: 9px;
+    background: primary ? (ta.has-hover ? Theme.red-hover : Theme.red) : (ta.has-hover ? Theme.hover : Theme.card);
+    border-width: primary ? 0px : 1px;
+    border-color: Theme.border;
+    label-text := Text {
+        text: root.label;
+        color: root.primary ? white : Theme.text;
+        font-size: 13px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <InputType> input-type: InputType.text;
+    callback accepted();
+    callback edited(string);
+    public function grab-focus() { input.focus(); }
+    height: 40px;
+    border-radius: 9px;
+    background: Theme.field;
+    border-width: input.has-focus ? 2px : 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.border;
+    TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
+    Rectangle {
+        x: 12px;
+        width: parent.width - 24px;
+        clip: true;
+        if input.text == "" : Text {
+            x: 0; width: parent.width; height: parent.height;
+            text: root.placeholder;
+            color: Theme.muted;
+            font-size: 13px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        input := TextInput {
+            width: parent.width;
+            height: parent.height;
+            vertical-alignment: center;
+            single-line: true;
+            color: Theme.text;
+            font-size: 13px;
+            input-type: root.input-type;
+            selection-background-color: Theme.accent;
+            selection-foreground-color: black;
+            accepted => { root.accepted(); }
+            edited => { root.edited(self.text); }
+        }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> label;
+    in property <color> tint: Theme.muted;
+    height: 19px;
+    min-width: t.preferred-width + 14px;
+    border-radius: 5px;
+    background: tint.with-alpha(0.14);
+    t := Text {
+        text: root.label;
+        color: root.tint;
+        font-size: 10px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
