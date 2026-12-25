@@ -1,0 +1,24 @@
+// Hệ màu đồng bộ Sun PhuQuoc Airways (Mặc định Tối trung tính #1F2329, chuyển Sáng #F4F5F7)
+export global Theme {
+    in-out property <bool> light-mode: false;
+
+    out property <color> red: light-mode ? #D2202B : #E30613;
+    out property <color> red-dark: #B8050F;
+    out property <color> gold: light-mode ? #C67E00 : #F5A300;
+    out property <color> green: light-mode ? #15803D : #22C55E;
+    out property <color> amber: light-mode ? #B45309 : #F59E0B;
+
+    out property <color> bg: light-mode ? #F4F5F7 : #1F2329;
+    out property <color> bg-sub: light-mode ? #ECEEF2 : #181B20;
+    out property <color> bg-deep: light-mode ? #E5E8ED : #15181C;
+    out property <color> card: light-mode ? #FFFFFF : #282D35;
+    out property <color> hover: light-mode ? #E9ECF0 : #2E343E;
+    out property <color> active: light-mode ? #E1E5EB : #343A46;
+    out property <color> border: light-mode ? #DCDEE3 : #30363D;
+
+    out property <color> text: light-mode ? #1F2430 : #ECEEF2;
+    out property <color> muted: light-mode ? #667085 : #8B949E;
+    out property <color> kbd-bg: light-mode ? #E5E7EB : #262B33;
+    out property <color> kbd-fg: light-mode ? #4B5563 : #8B949E;
+    out property <color> icon-bg: light-mode ? #E8EBF0 : #2B313B;
+}
