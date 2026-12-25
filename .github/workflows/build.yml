@@ -1,4 +1,4 @@
-name: Build WorkHub Sun PhuQuoc v19 (Slint)
+name: Build WorkHub
 
 on:
   workflow_dispatch:
@@ -25,11 +25,11 @@ jobs:
           key: ${{ runner.os }}-cargo-slint-${{ hashFiles('**/Cargo.lock', 'Cargo.toml', 'ui/*.slint') }}
 
       - name: Build release binary
-        run: cargo build --release
+        run: cargo build --release --locked
 
       - name: Upload workhub.exe
         uses: actions/upload-artifact@v4
         with:
-          name: WorkHub-SunPQ-v19
+          name: WorkHub-SunPQ
           path: target/release/workhub.exe
           retention-days: 30
