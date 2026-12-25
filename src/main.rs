@@ -185,14 +185,14 @@ struct BrfTarget {
     target_ms: i64,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct CrewMember {
     role: String,
     name: String,
     badge_kind: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 struct FlightData {
     date: String,
     flt: String,
@@ -276,6 +276,7 @@ fn with_state<F: FnOnce(&Rc<RefCell<AppState>>)>(f: F) {
     }
 }
 
+#[allow(dead_code)]
 fn sample_flights() -> Vec<FlightData> {
     let default_crew = || vec![
         CrewMember { role: "CP+".into(), name: "NGUYEN MINH TUAN".into(), badge_kind: "cp".into() },
@@ -432,6 +433,18 @@ fn session_path() -> PathBuf { data_dir().join("session.json") }
 fn custom_apps_path() -> PathBuf { data_dir().join("apps.json") }
 fn ai_kb_path() -> PathBuf { data_dir().join("ai_kb.json") }
 fn theme_path() -> PathBuf { data_dir().join("ui_theme.txt") }
+fn last_flights_path() -> PathBuf { data_dir().join("last_flights.json") }
+fn load_last_flights() -> Vec<FlightData> {
+    fs::read_to_string(last_flights_path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+fn save_last_flights(rows: &[FlightData]) {
+    if let Ok(json) = serde_json::to_string(rows) {
+        let _ = fs::write(last_flights_path(), json);
+    }
+}
 
 fn load_saved_session() -> Option<SessionData> {
     fs::read_to_string(session_path()).ok().and_then(|s| serde_json::from_str(&s).ok())
@@ -895,6 +908,19 @@ fn sync_dsp_dashboard(ui: &AppWindow, state: &AppState) {
             })
             .collect();
         ui.set_sel_crew(ModelRc::from(Rc::new(VecModel::from(crew_rows))));
+    } else {
+        ui.set_sel_flt(SharedString::from("--"));
+        ui.set_sel_reg(SharedString::from(""));
+        ui.set_sel_route(SharedString::from("Chưa chọn chuyến bay"));
+        ui.set_sel_aircraft(SharedString::from("—"));
+        ui.set_sel_status_kind(SharedString::from("scheduled"));
+        ui.set_sel_status_label(SharedString::from("WAITING"));
+        ui.set_sel_fr24_headline(SharedString::from("Bấm 'Chọn Crewlist' để nạp Excel"));
+        ui.set_sel_fr24_meta(SharedString::from("Hỗ trợ .xlsx · .xls · .csv"));
+        ui.set_sel_std_pair(SharedString::from("-- / --"));
+        ui.set_sel_brf_pair(SharedString::from("--"));
+        ui.set_sel_crew_title(SharedString::from("DANH SÁCH TỔ BAY (0)"));
+        ui.set_sel_crew(ModelRc::from(Rc::new(VecModel::<CrewRow>::default())));
     }
 }
 
@@ -1156,7 +1182,8 @@ fn create_tab_webview(
             let ui_c = brf_ui.clone();
             let _ = slint::invoke_from_event_loop(move || {
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
-                    if v.get("cmd").and_then(|c| c.as_str()) == Some("brf_update") {
+                    let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("");
+                    if cmd == "brf_update" {
                         let parsed = v.get("next").and_then(|n| {
                             if n.is_null() { return None; }
                             let target_ms = n.get("targetMs").and_then(|x| x.as_i64())
@@ -1174,6 +1201,63 @@ fn create_tab_webview(
                                 update_brf_ui(&ui, &st.brf_target);
                             }
                         });
+                    } else if cmd == "flights_update" {
+                        let mode = v.get("mode").and_then(|x| x.as_str()).unwrap_or("CP+").to_string();
+                        if let Some(arr) = v.get("rows").and_then(|x| x.as_array()) {
+                            let mut parsed_rows = Vec::with_capacity(arr.len());
+                            for r in arr {
+                                let crew_vec: Vec<CrewMember> = r.get("crew").and_then(|x| x.as_array()).map(|ca| {
+                                    ca.iter().map(|c| CrewMember {
+                                        role: c.get("role").and_then(|x| x.as_str()).unwrap_or("CRW").to_string(),
+                                        name: c.get("name").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                        badge_kind: c.get("badge_kind").and_then(|x| x.as_str()).unwrap_or("ca").to_string(),
+                                    }).collect()
+                                }).unwrap_or_default();
+                                parsed_rows.push(FlightData {
+                                    date: r.get("date").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    flt: r.get("flt").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    reg: r.get("reg").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    dep: r.get("dep").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    arr: r.get("arr").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    std_vn: r.get("std_vn").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    std_utc: r.get("std_utc").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    brf_time: r.get("brf_time").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    brf_rule: r.get("brf_rule").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    status_kind: r.get("status_kind").and_then(|x| x.as_str()).unwrap_or("scheduled").to_string(),
+                                    status_label: r.get("status_label").and_then(|x| x.as_str()).unwrap_or("SCHEDULED").to_string(),
+                                    status_detail: r.get("status_detail").and_then(|x| x.as_str()).unwrap_or("").to_string(),
+                                    aircraft: r.get("aircraft").and_then(|x| x.as_str()).unwrap_or("A321neo").to_string(),
+                                    fr24_headline: format!("STD {} · {}", r.get("std_vn").and_then(|x| x.as_str()).unwrap_or(""), r.get("status_detail").and_then(|x| x.as_str()).unwrap_or("")),
+                                    fr24_meta: format!("{} → {} · {}", r.get("dep").and_then(|x| x.as_str()).unwrap_or(""), r.get("arr").and_then(|x| x.as_str()).unwrap_or(""), r.get("reg").and_then(|x| x.as_str()).unwrap_or("")),
+                                    crew: crew_vec,
+                                });
+                            }
+                            if !parsed_rows.is_empty() {
+                                save_last_flights(&parsed_rows);
+                                with_state(|st_c| {
+                                    if let Some(ui) = ui_c.upgrade() {
+                                        let mut st = st_c.borrow_mut();
+                                        let count = parsed_rows.len();
+                                        st.selected_flt = parsed_rows[0].flt.clone();
+                                        st.pib_items = parsed_rows.iter().map(|f| PibData {
+                                            flt: f.flt.clone(),
+                                            std_vn: f.std_vn.clone(),
+                                            date: f.date.clone(),
+                                            dep: f.dep.clone(),
+                                            arr: f.arr.clone(),
+                                            ofp_ok: false, gd_ok: false, pib_ok: false, met_ok: false,
+                                        }).collect();
+                                        st.flights = parsed_rows;
+                                        st.dsp_crew_mode = mode.clone();
+                                        ui.set_dsp_crew_mode(SharedString::from(mode.as_str()));
+                                        ui.set_dsp_using_live_data(true);
+                                        sync_dsp_dashboard(&ui, &st);
+                                        sync_pib_dashboard(&ui, &st);
+                                        show_toast_banner(&ui, &mut st, "FLT", "#15803D", "Đã nạp Excel Crewlist", &format!("{} chuyến bay ({})", count, mode));
+                                    }
+                                });
+                            }
+                        }
                     }
                 }
             });
@@ -1247,6 +1331,32 @@ fn create_tab_webview(
 
     let wh = window.window_handle();
     builder.build_as_child(&wh).ok()
+}
+
+fn ensure_dsp_engine_hidden(ui_weak: slint::Weak<AppWindow>, state_rc: Rc<RefCell<AppState>>) {
+    let Some(ui) = ui_weak.upgrade() else { return; };
+    let (needs_create, username, port, collapsed) = {
+        let st = state_rc.borrow();
+        let Some(ref session) = st.current_session else { return; };
+        (!st.tabs.contains_key("dsp"), session.username.clone(), st.port, st.collapsed)
+    };
+    if needs_create {
+        let app = AppItem {
+            id: "dsp_filter".into(),
+            name: "DSP Engine".into(),
+            subtitle: "Background".into(),
+            color: "#E30613".into(),
+            group: "dsp".into(),
+            url: String::new(),
+            kind: "dsp".into(),
+            dsp_page: Some("filter".into()),
+            removable: false,
+        };
+        if let Some(wv) = create_tab_webview(ui_weak, state_rc.clone(), ui.window(), &app, &username, port, collapsed) {
+            let _ = wv.set_visible(false);
+            state_rc.borrow_mut().tabs.insert("dsp".into(), wv);
+        }
+    }
 }
 
 fn open_dsp_web_engine(ui_weak: slint::Weak<AppWindow>, state_rc: Rc<RefCell<AppState>>, page: &str) {
@@ -1457,8 +1567,8 @@ fn main() {
         toast_hide_at_ms: 0,
         last_bounds: (0, 0, 0, 0),
         last_wv_hidden_for_overlay: false,
-        flights: sample_flights(),
-        selected_flt: "9G808".into(),
+        flights: load_last_flights(),
+        selected_flt: String::new(),
         dsp_station: "ALL".into(),
         dsp_search: String::new(),
         dsp_crew_mode: "CP+".into(),
@@ -1476,7 +1586,11 @@ fn main() {
     update_brf_ui(&ui, &None);
 
     {
-        let st = state.borrow();
+        let mut st = state.borrow_mut();
+        if !st.flights.is_empty() {
+            st.selected_flt = st.flights[0].flt.clone();
+            ui.set_dsp_using_live_data(true);
+        }
         sync_dsp_dashboard(&ui, &st);
         sync_pib_dashboard(&ui, &st);
         sync_ui_lists(&ui, &st);
@@ -1485,6 +1599,7 @@ fn main() {
     if let Some(ref s) = current_session {
         ui.set_logged_in(true);
         ui.set_active_native_view(SharedString::from("dsp_filter"));
+        ensure_dsp_engine_hidden(ui.as_weak(), state.clone());
         trigger_shift_refresh(ui.as_weak(), s.username.clone());
     }
 
@@ -1510,6 +1625,7 @@ fn main() {
                 ui.set_login_error(SharedString::from(""));
                 ui.set_active_native_view(SharedString::from("dsp_filter"));
                 ui.set_logged_in(true);
+                ensure_dsp_engine_hidden(ui_w.clone(), st_c.clone());
                 trigger_shift_refresh(ui_w.clone(), session.username);
             } else {
                 ui.set_login_error(SharedString::from("Sai tài khoản hoặc mật khẩu. Dùng thanhtai/ducloc/thanhnghia/tanphuoc (MK: 123) hoặc admin/admin."));
@@ -1605,8 +1721,14 @@ fn main() {
         let st_c = state.clone();
         ui.on_dsp_set_crew_mode(move |m| {
             if let Some(ui) = ui_w.upgrade() {
-                st_c.borrow_mut().dsp_crew_mode = m.to_string();
+                let mode_str = m.to_string();
+                st_c.borrow_mut().dsp_crew_mode = mode_str.clone();
                 ui.set_dsp_crew_mode(m);
+                ensure_dsp_engine_hidden(ui_w.clone(), st_c.clone());
+                if let Some(wv) = st_c.borrow().tabs.get("dsp") {
+                    let js = format!("window.__workhubSetCrewMode && window.__workhubSetCrewMode('{}');", mode_str);
+                    let _ = wv.evaluate_script(&js);
+                }
             }
         });
     }
@@ -1641,6 +1763,16 @@ fn main() {
                 let mut st = st_c.borrow_mut();
                 st.selected_flt = flt.to_string();
                 sync_dsp_dashboard(&ui, &st);
+            }
+        });
+    }
+    {
+        let ui_w = ui.as_weak();
+        let st_c = state.clone();
+        ui.on_dsp_pick_crewlist(move || {
+            ensure_dsp_engine_hidden(ui_w.clone(), st_c.clone());
+            if let Some(wv) = st_c.borrow().tabs.get("dsp") {
+                let _ = wv.evaluate_script("window.__workhubPickCrewlist && window.__workhubPickCrewlist();");
             }
         });
     }

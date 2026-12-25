@@ -9126,5 +9126,135 @@ setInterval(brfPublish, 10000);
   setTimeout(sendNextBrf, 1500);
 })();
 </script>
+<script>
+/* __WORKHUB_SLINT_SYNC__ */
+(function(){
+  let lastFlightsSig = '';
+  const INTL_APTS = new Set(['ICN','PUS','HKG','TPE','KHH','RMQ','MFM','BKK','DMK','HKT','CNX','SIN','KUL','CAN','PVG','PEK','SZX','CTU','KMG','XIY','NKG','HGH','HND','NRT','KIX','CTS','FUK','NGO','MNL','CEB','RGN','PNH','REP','VTE','LPQ','DEL','BOM','BLR']);
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function vnToUtc(stdVn){
+    const m = /^(\d{1,2}):(\d{2})$/.exec((stdVn||'').trim());
+    if (!m) return '';
+    let h = parseInt(m[1],10) - 7;
+    if (h < 0) h += 24;
+    return pad2(h) + ':' + m[2] + 'Z';
+  }
+  function parseCrewLines(raw){
+    const txt = (raw || '').trim();
+    if (!txt || /tiếp nối|không đổi tổ bay/i.test(txt)) return [];
+    const lines = txt.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const out = [];
+    for (const line of lines){
+      const m = /^([A-Za-z0-9+,/]+)\s+(.+)$/.exec(line);
+      if (m){
+        const roleRaw = m[1].toUpperCase();
+        const roleShort = roleRaw.split(/[+,]/)[0];
+        let kind = 'ca';
+        if (roleRaw.startsWith('CP')) kind = 'cp';
+        else if (roleRaw.startsWith('FO')) kind = 'fo';
+        else if (roleRaw.startsWith('CM') || roleRaw.startsWith('PR')) kind = 'cm';
+        out.push({ role: roleShort.slice(0,4), name: m[2].trim(), badge_kind: kind });
+      } else {
+        out.push({ role: 'CRW', name: line, badge_kind: 'ca' });
+      }
+    }
+    return out;
+  }
+  function collectFlights(){
+    const trs = Array.from(document.querySelectorAll('table tr'));
+    const rows = [];
+    let currentCrew = [];
+    const nowMs = Date.now();
+    for (const tr of trs){
+      const tdDate = tr.querySelector('td.c-date');
+      const tdFlt  = tr.querySelector('td.c-flt');
+      if (!tdDate || !tdFlt) continue;
+      const date = (tdDate.textContent || '').trim();
+      const flt  = (tdFlt.textContent || '').trim();
+      if (!flt) continue;
+      const reg  = (tr.querySelector('td.c-reg')?.textContent || '').trim();
+      const depEl = tr.querySelector('td.c-dep .dep-only') || tr.querySelector('td.c-dep');
+      const dep  = (depEl?.textContent || '').trim();
+      const arr  = (tr.querySelector('td.c-arr')?.textContent || '').trim();
+      const stdVn = (tr.querySelector('td.c-std')?.textContent || '').trim();
+      const brfRaw = (tr.querySelector('td.c-brf')?.textContent || '').trim();
+      const brfMatch = /(\d{1,2}:\d{2})/.exec(brfRaw);
+      const brfTime = brfMatch ? brfMatch[1] : '';
+      const isIntl = INTL_APTS.has(dep.toUpperCase()) || INTL_APTS.has(arr.toUpperCase());
+      const brfRule = brfTime ? (isIntl ? '-1h40' : '-1h25') : '';
+      const crewEl = tr.querySelector('td.c-crew');
+      const crewText = crewEl ? (crewEl.innerText || crewEl.textContent || '') : '';
+      const parsedCrew = parseCrewLines(crewText);
+      const isContinue = parsedCrew.length === 0 && currentCrew.length > 0;
+      if (parsedCrew.length > 0) currentCrew = parsedCrew;
+      const utcMs = Number(tr.dataset.utc || 0);
+      let statusKind = 'scheduled';
+      let statusLabel = 'SCHEDULED';
+      let statusDetail = stdVn ? ('STD ' + stdVn + ' ICT') : '';
+      if (utcMs > 0){
+        const diffMin = Math.round((utcMs - nowMs) / 60000);
+        if (diffMin <= -90){
+          statusKind = 'landed'; statusLabel = 'LANDED'; statusDetail = 'Đã qua giờ bay';
+        } else if (diffMin <= 0){
+          statusKind = 'airborne'; statusLabel = 'AIRBORNE'; statusDetail = 'Đang khai thác';
+        } else if (diffMin <= 45){
+          statusKind = 'approaching'; statusLabel = 'BOARDING'; statusDetail = 'Còn ' + diffMin + 'p STD';
+        }
+      }
+      if (isContinue && !brfTime){
+        statusDetail = (statusDetail ? statusDetail + ' · ' : '') + 'Tiếp nối';
+      }
+      rows.push({
+        date, flt, reg, dep, arr,
+        std_vn: stdVn,
+        std_utc: vnToUtc(stdVn),
+        brf_time: brfTime,
+        brf_rule: brfRule,
+        status_kind: statusKind,
+        status_label: statusLabel,
+        status_detail: statusDetail,
+        aircraft: 'A321neo',
+        crew: currentCrew.slice(0, 10),
+        is_continue: isContinue
+      });
+    }
+    return rows;
+  }
+  function getMode(){
+    const cmBtn = document.getElementById('modeBtnCM');
+    if (cmBtn && cmBtn.classList.contains('active')) return 'CM';
+    return 'CP+';
+  }
+  window.__workhubSyncFlights = function(force){
+    try {
+      const rows = collectFlights();
+      if (rows.length === 0 && !force) return;
+      const mode = getMode();
+      const sig = mode + '|' + rows.length + '|' + (rows[0]?.flt || '') + '|' + (rows[rows.length-1]?.flt || '') + '|' + (rows[0]?.crew?.length || 0);
+      if (sig === lastFlightsSig && !force) return;
+      lastFlightsSig = sig;
+      window.ipc && window.ipc.postMessage(JSON.stringify({ cmd: 'flights_update', mode, rows }));
+    } catch (e) {}
+  };
+  window.__workhubSetCrewMode = function(mode){
+    const btn = document.getElementById(mode === 'CM' ? 'modeBtnCM' : 'modeBtnCP');
+    if (btn) btn.click();
+    setTimeout(function(){ window.__workhubSyncFlights(true); }, 250);
+  };
+  window.__workhubPickCrewlist = function(){
+    const inp = document.getElementById('fileInput');
+    if (inp) { inp.value = ''; inp.click(); }
+  };
+  // Auto-sync after file upload or table re-render
+  document.addEventListener('change', function(ev){
+    if (ev.target && ev.target.id === 'fileInput'){
+      setTimeout(function(){ window.__workhubSyncFlights(true); }, 600);
+      setTimeout(function(){ window.__workhubSyncFlights(true); }, 1500);
+    }
+  });
+  setInterval(function(){ window.__workhubSyncFlights(false); }, 2000);
+  setTimeout(function(){ window.__workhubSyncFlights(false); }, 1200);
+})();
+</script>
 </body>
 </html>
