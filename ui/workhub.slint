@@ -1,6 +1,7 @@
 import { ScrollView, LineEdit } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 export { Theme }
+import { IconBtn, PrimaryBtn, KpiCard, FilterPill, StatusPill, DocCheckPill } from "components.slint";
 
 export struct AppRow {
     id: string,
@@ -24,90 +25,142 @@ export struct DownloadRow {
     is_inline: bool,
 }
 
-export component IconBtn inherits Rectangle {
-    in property <string> label: "";
-    in property <string> tooltip: "";
-    in property <color> fg: Theme.text;
-    in property <length> font-size: 13px;
-    callback clicked();
+export struct FlightRow {
+    date: string,
+    flt: string,
+    reg: string,
+    dep: string,
+    arr: string,
+    std_vn: string,
+    std_utc: string,
+    brf_time: string,
+    brf_rule: string,
+    status_kind: string,   // airborne | landed | approaching | delay | scheduled
+    status_label: string,
+    status_detail: string,
+    aircraft: string,
+    fr24_headline: string,
+    fr24_meta: string,
+    is_selected: bool,
+}
 
-    height: 24px;
-    border-radius: 5px;
-    background: ta.has-hover ? Theme.hover : Theme.card;
-    border-width: 1px;
-    border-color: ta.has-hover ? Theme.gold : Theme.border;
+export struct CrewRow {
+    role: string,
+    name: string,
+    badge_kind: string,    // cp | fo | cm | ca
+}
 
-    Text {
-        text: root.label;
-        color: root.fg;
-        font-size: root.font-size;
-        font-weight: 700;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
+export struct PibRow {
+    flt: string,
+    std_vn: string,
+    date: string,
+    dep: string,
+    arr: string,
+    ofp_ok: bool,
+    gd_ok: bool,
+    pib_ok: bool,
+    met_ok: bool,
+    score_text: string,
+    score_level: string,   // full | warn | bad
+}
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
+export struct ActivityRow {
+    time: string,
+    msg: string,
+    level: string,         // info | warn | ok | bad
 }
 
 export component AppWindow inherits Window {
-    title: "SUN PhuQuoc Airways · WorkHub v17 (Slint)";
+    title: "SUN PhuQuoc Airways · WorkHub v18 (Slint)";
     icon: @image-url("logo.png");
-    preferred-width: 1400px;
-    preferred-height: 860px;
-    min-width: 980px;
-    min-height: 620px;
+    preferred-width: 1440px;
+    preferred-height: 880px;
+    min-width: 1020px;
+    min-height: 640px;
     background: Theme.bg-sub;
 
-    // --- State properties ---
+    // --- Navigation & Layout State ---
     in-out property <bool> logged-in: false;
     in-out property <bool> sidebar-collapsed: false;
-    in-out property <string> active-native-view: "none"; // "none" | "downloads" | "viber"
+    // "none" (WebView2) | "dsp_filter" | "dsp_pib" | "downloads" | "viber"
+    in-out property <string> active-native-view: "dsp_filter";
 
-    // User & Auth
+    // --- User & Auth ---
     in-out property <string> login-user: "";
     in-out property <string> login-pass: "";
     in-out property <bool> login-remember: true;
     in-out property <string> login-error: "";
-    in-out property <string> display-name: "WorkHub v17";
+    in-out property <string> display-name: "WorkHub v18";
+    in-out property <string> user-initial: "D";
+    in-out property <string> user-role: "admin";
     in-out property <string> username: "";
-    in-out property <string> shift-code: ""; // "E", "M", "C9", "HC", "OFF", ""
-    in-out property <string> shift-tooltip: "";
+    in-out property <string> shift-code: "E";
 
-    // Clocks (native 1s timer in Rust)
+    // --- Clocks ---
     in-out property <string> clock-vn: "--:--:--";
     in-out property <string> clock-utc: "--:--:--Z";
 
-    // Embedded zero-lag BRF HUD card
-    in-out property <string> brf-state: "idle"; // "idle" | "ok" | "warn" | "urgent"
-    in-out property <string> brf-label: "BRF kế tiếp";
+    // --- Embedded Sidebar BRF Pill ---
+    in-out property <string> brf-state: "warn"; // idle | ok | warn | urgent
+    in-out property <string> brf-text: "BRF: --:--";
     in-out property <string> brf-countdown: "--:--";
-    in-out property <string> brf-flight: "Mở Lọc CB để đồng bộ";
-    in-out property <string> brf-route: "";
+    in-out property <string> brf-flight: "";
 
-    // App list & Downloads
+    // --- Sidebar Apps & Downloads ---
     in-out property <[AppRow]> apps: [];
     in-out property <[AppRow]> filtered-apps: [];
     in-out property <[DownloadRow]> downloads: [];
-    in-out property <string> viber-status: "Bấm 'Mở Viber' rồi đợi cửa sổ hiện lên, sau đó bấm 'Nhúng ngay'.";
+    in-out property <string> viber-status: "Bấm '1. Mở Viber' rồi đợi cửa sổ hiện lên, sau đó bấm '2. Nhúng ngay'.";
 
-    // Modals
+    // --- Native Flight Dispatch Dashboard (dsp_filter) ---
+    in-out property <string> dsp-crew-mode: "CP+"; // "CP+" | "CM"
+    in-out property <string> dsp-station-filter: "ALL"; // "ALL" | "PQC" | "SGN"
+    in-out property <string> dsp-search: "";
+    in-out property <string> kpi-total-flt: "0";
+    in-out property <string> kpi-airborne: "0";
+    in-out property <string> kpi-landed: "0";
+    in-out property <string> kpi-delay: "0";
+    in-out property <[FlightRow]> flights: [];
+    in-out property <string> sel-flt: "";
+    in-out property <string> sel-reg: "";
+    in-out property <string> sel-route: "";
+    in-out property <string> sel-aircraft: "";
+    in-out property <string> sel-status-kind: "scheduled";
+    in-out property <string> sel-status-label: "";
+    in-out property <string> sel-fr24-headline: "";
+    in-out property <string> sel-fr24-meta: "";
+    in-out property <string> sel-std-pair: "";
+    in-out property <string> sel-brf-pair: "";
+    in-out property <string> sel-crew-title: "DANH SÁCH TỔ BAY (0)";
+    in-out property <[CrewRow]> sel-crew: [];
+    in-out property <bool> dsp-using-live-data: false;
+
+    // --- Native Check PIB / MET Dashboard (dsp_pib) ---
+    in-out property <string> pib-search: "";
+    in-out property <string> pib-filter: "all"; // all | missing | ok | no-ofp | no-gd | no-pib | no-met
+    in-out property <string> pib-kpi-total: "0";
+    in-out property <string> pib-kpi-full: "0";
+    in-out property <string> pib-kpi-no-ofp: "0";
+    in-out property <string> pib-kpi-no-gd: "0";
+    in-out property <string> pib-kpi-no-pib: "0";
+    in-out property <string> pib-kpi-no-met: "0";
+    in-out property <[PibRow]> pib-rows: [];
+    in-out property <[ActivityRow]> pib-activity: [];
+    in-out property <string> bridge-status: "BRIDGE :8765 READY";
+
+    // --- Modals & Toast ---
     in-out property <bool> add-modal-open: false;
     in-out property <string> new-app-name: "";
     in-out property <string> new-app-url: "";
     in-out property <bool> cmd-modal-open: false;
     in-out property <string> cmd-query: "";
-
-    // In-app Toast banner
     in-out property <bool> toast-visible: false;
     in-out property <string> toast-icon: "!";
     in-out property <color> toast-color: #E30613;
     in-out property <string> toast-title: "";
     in-out property <string> toast-msg: "";
 
-    // --- Callbacks to Rust ---
+    // --- Callbacks ---
     callback do-login(string, string, bool);
     callback do-logout();
     callback toggle-sidebar();
@@ -129,7 +182,18 @@ export component AppWindow inherits Window {
     callback open-cmd-palette();
     callback cmd-filter-changed(string);
 
-    // Keyboard shortcuts (Ctrl+K, Ctrl+1..9, Escape)
+    // Dashboard Callbacks
+    callback dsp-set-crew-mode(string);
+    callback dsp-set-station(string);
+    callback dsp-search-changed(string);
+    callback dsp-select-flight(string);
+    callback dsp-open-web-engine(string); // "filter" | "pib"
+    callback dsp-sync-fr24();
+    callback pib-set-filter(string);
+    callback pib-search-changed(string);
+    callback pib-refresh();
+
+    // Keyboard shortcuts
     FocusScope {
         width: 100%;
         height: 100%;
@@ -160,36 +224,34 @@ export component AppWindow inherits Window {
         }
 
         // ============================================================
-        // 1. LOGIN VIEW (unified Theme)
+        // 1. LOGIN VIEW
         // ============================================================
         if !root.logged-in : Rectangle {
             width: 100%;
             height: 100%;
             background: Theme.bg-sub;
 
-            // Top brand bar
             Rectangle {
                 y: 0; width: 100%; height: 3px;
                 background: @linear-gradient(90deg, Theme.red 0%, Theme.gold 100%);
             }
 
-            // Theme toggle top-right
             IconBtn {
-                x: parent.width - 48px;
+                x: parent.width - 52px;
                 y: 16px;
-                width: 32px;
+                width: 36px;
                 height: 32px;
-                label: Theme.light-mode ? "☾" : "☀";
+                label: Theme.light-mode ? "Tối" : "Sáng";
+                font-size: 10.5px;
                 clicked => { root.toggle-theme(); }
             }
 
-            // Login Card
             Rectangle {
-                width: 400px;
-                height: 452px;
+                width: 416px;
+                height: 468px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                border-radius: 14px;
+                border-radius: 16px;
                 background: Theme.bg;
                 border-width: 1px;
                 border-color: Theme.border;
@@ -199,81 +261,69 @@ export component AppWindow inherits Window {
                     padding: 0px;
                     spacing: 0px;
 
-                    Rectangle { height: 3px; background: Theme.red; }
+                    Rectangle { height: 3px; background: @linear-gradient(90deg, Theme.red 0%, Theme.gold 100%); }
 
                     VerticalLayout {
-                        padding: 24px;
-                        spacing: 13px;
+                        padding: 26px;
+                        spacing: 14px;
 
-                        // Brand
                         HorizontalLayout {
                             spacing: 12px;
                             alignment: start;
                             Rectangle {
                                 width: 52px; height: 52px; border-radius: 12px;
-                                background: #FFFFFF; border-width: 1px; border-color: #DCDEE3;
+                                background: #C2410C;
                                 Image {
                                     source: @image-url("logo.png");
                                     image-fit: contain;
-                                    width: 42px; height: 42px;
-                                    x: 5px; y: 5px;
+                                    width: 44px; height: 44px;
+                                    x: 4px; y: 4px;
                                 }
                             }
                             VerticalLayout {
                                 alignment: center;
                                 spacing: 2px;
-                                HorizontalLayout {
-                                    spacing: 4px;
-                                    Text { text: "SUN"; color: Theme.text; font-size: 20px; font-weight: 800; }
-                                    Text { text: "PhuQuoc"; color: Theme.gold; font-size: 20px; font-weight: 800; }
-                                }
-                                Text {
-                                    text: "WORKHUB V17 · RUST + SLINT";
-                                    color: Theme.red;
-                                    font-size: 10px;
-                                    font-weight: 700;
-                                    letter-spacing: 1.1px;
-                                }
+                                Text { text: "WorkHub"; color: Theme.text; font-size: 22px; font-weight: 800; }
+                                Text { text: "SUN PhuQuoc Airways · v18 (Slint)"; color: Theme.gold; font-size: 11px; font-weight: 700; }
                             }
                         }
 
-                        // Dual clocks
                         Rectangle {
-                            height: 46px;
-                            border-radius: 8px;
+                            height: 48px;
+                            border-radius: 10px;
                             background: Theme.bg-deep;
                             border-width: 1px;
                             border-color: Theme.border;
                             HorizontalLayout {
-                                padding-left: 14px; padding-right: 14px;
+                                padding-left: 16px; padding-right: 16px;
                                 VerticalLayout {
                                     alignment: center;
-                                    Text { text: "VN (UTC+7)"; color: Theme.muted; font-size: 8.5px; font-weight: 700; }
-                                    Text { text: root.clock-vn; color: Theme.gold; font-size: 13.5px; font-weight: 700; }
+                                    Text { text: "UTC / ZULU"; color: Theme.muted; font-size: 8.5px; font-weight: 700; }
+                                    Text { text: root.clock-utc; color: Theme.gold; font-size: 14px; font-weight: 800; }
                                 }
                                 Rectangle { horizontal-stretch: 1; }
                                 VerticalLayout {
                                     alignment: center;
-                                    Text { text: "UTC / ZULU"; color: Theme.muted; font-size: 8.5px; font-weight: 700; horizontal-alignment: right; }
-                                    Text { text: root.clock-utc; color: Theme.text; font-size: 13.5px; font-weight: 700; horizontal-alignment: right; }
+                                    Text { text: "ICT (UTC+7)"; color: Theme.muted; font-size: 8.5px; font-weight: 700; horizontal-alignment: right; }
+                                    Text { text: root.clock-vn; color: Theme.text; font-size: 14px; font-weight: 800; horizontal-alignment: right; }
                                 }
                             }
                         }
 
                         if root.login-error != "" : Rectangle {
-                            border-radius: 7px;
-                            background: #4B1D21;
+                            height: 38px;
+                            border-radius: 8px;
+                            background: Theme.red-soft;
                             border-width: 1px;
                             border-color: Theme.red;
                             Text {
                                 text: root.login-error;
-                                color: #FF9EA4;
+                                color: Theme.red;
                                 font-size: 11px;
                                 font-weight: 600;
                                 wrap: word-wrap;
-                                x: 10px; y: 7px; width: parent.width - 20px;
+                                x: 10px; y: 6px; width: parent.width - 20px;
                             }
-                            height: 36px;
                         }
 
                         VerticalLayout {
@@ -282,7 +332,7 @@ export component AppWindow inherits Window {
                             LineEdit {
                                 text <=> root.login-user;
                                 placeholder-text: "thanhtai / ducloc / thanhnghia / tanphuoc";
-                                height: 34px;
+                                height: 36px;
                                 accepted => { root.do-login(root.login-user, root.login-pass, root.login-remember); }
                             }
                         }
@@ -294,7 +344,7 @@ export component AppWindow inherits Window {
                                 text <=> root.login-pass;
                                 placeholder-text: "Nhập mật khẩu";
                                 input-type: password;
-                                height: 34px;
+                                height: 36px;
                                 accepted => { root.do-login(root.login-user, root.login-pass, root.login-remember); }
                             }
                         }
@@ -308,7 +358,7 @@ export component AppWindow inherits Window {
                                     spacing: 6px;
                                     alignment: start;
                                     Rectangle {
-                                        width: 14px; height: 14px; border-radius: 3px;
+                                        width: 15px; height: 15px; border-radius: 4px;
                                         background: root.login-remember ? Theme.red : Theme.bg-deep;
                                         border-width: 1px; border-color: root.login-remember ? Theme.red : Theme.border;
                                         Text {
@@ -321,25 +371,15 @@ export component AppWindow inherits Window {
                                 }
                             }
                             Rectangle { horizontal-stretch: 1; }
-                            Text { text: "VVPQ · PQC"; color: Theme.gold; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                            Text { text: "VVPQ · PQC"; color: Theme.gold; font-size: 11px; font-weight: 800; vertical-alignment: center; }
                         }
 
-                        Rectangle {
-                            height: 38px;
-                            border-radius: 8px;
-                            background: login-ta.has-hover ? Theme.red-dark : Theme.red;
-                            Text {
-                                text: "ĐĂNG NHẬP HỆ THỐNG";
-                                color: #FFFFFF; font-size: 12.5px; font-weight: 800;
-                                horizontal-alignment: center; vertical-alignment: center;
-                            }
-                            login-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.do-login(root.login-user, root.login-pass, root.login-remember); }
-                            }
+                        PrimaryBtn {
+                            height: 40px;
+                            label: "ĐĂNG NHẬP HỆ THỐNG";
+                            font-size: 12.5px;
+                            clicked => { root.do-login(root.login-user, root.login-pass, root.login-remember); }
                         }
-
-                        Rectangle { height: 1px; background: Theme.border; }
 
                         Text {
                             text: "Cá nhân (MK: 123): thanhtai · ducloc · thanhnghia · tanphuoc\nQuản trị: admin/admin · admin1/admin1";
@@ -354,118 +394,56 @@ export component AppWindow inherits Window {
         }
 
         // ============================================================
-        // 2. MAIN WORKSPACE (Slint Sidebar + Right WebView / Native Panel)
+        // 2. MAIN WORKSPACE
         // ============================================================
         if root.logged-in : HorizontalLayout {
             width: 100%;
             height: 100%;
             spacing: 0px;
 
-            // --- LEFT SIDEBAR ---
+            // --- LEFT SIDEBAR (Matches screenshot design) ---
             Rectangle {
                 width: root.sidebar-collapsed ? 64px : 240px;
                 background: Theme.bg;
-                border-width: 0px;
                 clip: true;
 
                 VerticalLayout {
                     spacing: 0px;
                     padding: 0px;
 
-                    // Accent line
+                    // Brand Header
                     Rectangle {
-                        height: 2px;
-                        background: @linear-gradient(90deg, Theme.red 0%, Theme.gold 100%);
-                    }
-
-                    // Brand + User + Shift badge
-                    Rectangle {
-                        height: root.sidebar-collapsed ? 74px : 52px;
-                        border-width: 0px;
+                        height: 60px;
                         HorizontalLayout {
-                            padding-left: 8px; padding-right: 8px;
-                            padding-top: 6px; padding-bottom: 6px;
-                            spacing: 7px;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 9px;
                             alignment: root.sidebar-collapsed ? center : start;
 
-                            HorizontalLayout {
-                                spacing: 8px;
-                                alignment: start;
-                                Rectangle {
-                                    width: 32px; height: 32px; border-radius: 8px;
-                                    background: #FFFFFF; border-width: 1px; border-color: #DCDEE3;
-                                    Image {
-                                        source: @image-url("logo.png");
-                                        image-fit: contain;
-                                        width: 26px; height: 26px;
-                                        x: 3px; y: 3px;
-                                    }
+                            Rectangle {
+                                width: 34px; height: 34px; border-radius: 9px;
+                                background: #C2410C;
+                                Text {
+                                    text: "SPQ";
+                                    color: #FFFFFF;
+                                    font-size: 10px;
+                                    font-weight: 800;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
-                                if !root.sidebar-collapsed : VerticalLayout {
-                                    alignment: center;
-                                    spacing: 1px;
-                                    HorizontalLayout {
-                                        spacing: 3px;
-                                        Text { text: "SUN"; color: Theme.text; font-size: 12.5px; font-weight: 800; }
-                                        Text { text: "PhuQuoc"; color: Theme.gold; font-size: 12.5px; font-weight: 800; }
-                                    }
-                                    HorizontalLayout {
-                                        spacing: 4px;
-                                        alignment: start;
-                                        Text {
-                                            text: root.display-name;
-                                            color: Theme.muted;
-                                            font-size: 10px;
-                                            font-weight: 600;
-                                            overflow: elide;
-                                            max-width: 96px;
-                                        }
-                                        if root.shift-code != "" : Rectangle {
-                                            height: 15px;
-                                            border-radius: 8px;
-                                            background: root.shift-code == "E" ? #4A3512
-                                                : root.shift-code == "M" ? #12364A
-                                                : root.shift-code == "HC" ? #143D24
-                                                : Theme.card;
-                                            border-width: 1px;
-                                            border-color: root.shift-code == "E" ? Theme.amber
-                                                : root.shift-code == "M" ? #38BDF8
-                                                : root.shift-code == "HC" ? Theme.green
-                                                : Theme.border;
-                                            HorizontalLayout {
-                                                padding-left: 5px; padding-right: 5px;
-                                                Text {
-                                                    text: root.shift-code;
-                                                    color: root.shift-code == "E" ? #FCD34D
-                                                        : root.shift-code == "M" ? #7DD3FC
-                                                        : root.shift-code == "HC" ? #86EFAC
-                                                        : Theme.text;
-                                                    font-size: 8.5px;
-                                                    font-weight: 800;
-                                                    vertical-alignment: center;
-                                                }
-                                            }
-                                        }
-                                        if root.username != "admin" && root.username != "admin1" : TouchArea {
-                                            width: 16px; height: 16px;
-                                            mouse-cursor: pointer;
-                                            clicked => { root.refresh-shift(); }
-                                            Text {
-                                                text: "↻";
-                                                color: Theme.muted;
-                                                font-size: 10px;
-                                                horizontal-alignment: center;
-                                                vertical-alignment: center;
-                                            }
-                                        }
-                                    }
-                                }
+                            }
+
+                            if !root.sidebar-collapsed : VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                Text { text: "WorkHub"; color: Theme.text; font-size: 14px; font-weight: 800; }
+                                Text { text: "SUN PhuQuoc · v18"; color: Theme.gold; font-size: 9.5px; font-weight: 700; }
                             }
 
                             if !root.sidebar-collapsed : Rectangle { horizontal-stretch: 1; }
 
                             IconBtn {
-                                width: 22px; height: 22px;
+                                width: 24px; height: 24px;
                                 label: root.sidebar-collapsed ? "›" : "‹";
                                 fg: Theme.muted;
                                 clicked => { root.toggle-sidebar(); }
@@ -473,201 +451,125 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    Rectangle { height: 1px; background: Theme.border; }
-
-                    // Slim VN / UTC Clocks
+                    // UTC + ICT (+7) Clocks + Shift Badge
                     if !root.sidebar-collapsed : Rectangle {
-                        height: 24px;
-                        background: Theme.bg-sub;
+                        height: 36px;
                         HorizontalLayout {
-                            padding-left: 9px; padding-right: 9px;
-                            HorizontalLayout {
-                                spacing: 4px;
-                                Text { text: "VN"; color: Theme.muted; font-size: 7.5px; font-weight: 700; vertical-alignment: center; }
-                                Text { text: root.clock-vn; color: Theme.gold; font-size: 10px; font-weight: 700; vertical-alignment: center; }
+                            padding-left: 10px; padding-right: 10px;
+                            spacing: 8px;
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                Text { text: "UTC"; color: Theme.muted; font-size: 8px; font-weight: 700; }
+                                Text { text: root.clock-utc; color: Theme.gold; font-size: 11px; font-weight: 800; }
+                            }
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 1px;
+                                Text { text: "ICT (+7)"; color: Theme.muted; font-size: 8px; font-weight: 700; }
+                                Text { text: root.clock-vn; color: Theme.text; font-size: 11px; font-weight: 800; }
                             }
                             Rectangle { horizontal-stretch: 1; }
-                            HorizontalLayout {
-                                spacing: 4px;
-                                Text { text: "UTC"; color: Theme.muted; font-size: 7.5px; font-weight: 700; vertical-alignment: center; }
-                                Text { text: root.clock-utc; color: Theme.text; font-size: 10px; font-weight: 700; vertical-alignment: center; }
+                            if root.shift-code != "" : TouchArea {
+                                width: 28px; height: 22px;
+                                mouse-cursor: pointer;
+                                clicked => { root.refresh-shift(); }
+                                Rectangle {
+                                    width: 28px; height: 22px; border-radius: 6px;
+                                    background: Theme.gold-soft;
+                                    border-width: 1px;
+                                    border-color: Theme.gold-border;
+                                    Text {
+                                        text: root.shift-code;
+                                        color: Theme.gold;
+                                        font-size: 10px;
+                                        font-weight: 800;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                    }
+                                }
                             }
                         }
                     }
-                    if !root.sidebar-collapsed : Rectangle { height: 1px; background: Theme.border; }
 
-                    // Embedded zero-lag BRF Countdown HUD Card
-                    Rectangle {
-                        height: root.sidebar-collapsed ? 34px : 52px;
+                    // Embedded BRF Alert Pill
+                    if !root.sidebar-collapsed : Rectangle {
+                        height: 40px;
                         Rectangle {
-                            x: root.sidebar-collapsed ? 6px : 8px;
-                            y: 6px;
-                            width: parent.width - (root.sidebar-collapsed ? 12px : 16px);
-                            height: parent.height - 8px;
+                            x: 10px; y: 6px;
+                            width: parent.width - 20px;
+                            height: 28px;
                             border-radius: 7px;
-                            background: brf-ta.has-hover ? Theme.hover
-                                : root.brf-state == "urgent" ? #3D1A1E
-                                : Theme.bg-sub;
+                            background: root.brf-state == "urgent" ? Theme.red-soft : Theme.gold-soft;
                             border-width: 1px;
-                            border-color: root.brf-state == "urgent" ? Theme.red
-                                : root.brf-state == "warn" ? Theme.amber
-                                : Theme.border;
+                            border-color: root.brf-state == "urgent" ? Theme.red-border : Theme.gold-border;
 
-                            // Left status bar
-                            if !root.sidebar-collapsed : Rectangle {
-                                x: 0; y: 0; width: 3px; height: parent.height;
-                                border-radius: 2px;
-                                background: root.brf-state == "urgent" ? Theme.red
-                                    : root.brf-state == "warn" ? Theme.amber
-                                    : root.brf-state == "ok" ? Theme.green
-                                    : #64748B;
-                            }
-
-                            if !root.sidebar-collapsed : VerticalLayout {
-                                padding-left: 9px; padding-right: 8px;
-                                padding-top: 5px; padding-bottom: 5px;
-                                spacing: 2px;
-                                HorizontalLayout {
-                                    Text {
-                                        text: root.brf-label;
-                                        color: Theme.muted;
-                                        font-size: 8.5px;
-                                        font-weight: 800;
-                                        vertical-alignment: center;
-                                    }
-                                    Rectangle { horizontal-stretch: 1; }
-                                    Text {
-                                        text: root.brf-countdown;
-                                        color: root.brf-state == "urgent" ? #FF5A65
-                                            : root.brf-state == "warn" ? Theme.amber
-                                            : root.brf-state == "ok" ? Theme.gold
-                                            : Theme.muted;
-                                        font-size: 12px;
-                                        font-weight: 800;
-                                        vertical-alignment: center;
-                                    }
+                            HorizontalLayout {
+                                padding-left: 10px; padding-right: 10px;
+                                spacing: 7px;
+                                alignment: start;
+                                Rectangle {
+                                    width: 7px; height: 7px; border-radius: 4px;
+                                    background: root.brf-state == "urgent" ? Theme.red : Theme.gold;
                                 }
-                                HorizontalLayout {
-                                    spacing: 4px;
-                                    Text {
-                                        text: root.brf-flight;
-                                        color: Theme.text;
-                                        font-size: 10.5px;
-                                        font-weight: 700;
-                                        overflow: elide;
-                                    }
-                                    Rectangle { horizontal-stretch: 1; }
-                                    Text {
-                                        text: root.brf-route;
-                                        color: Theme.muted;
-                                        font-size: 9px;
-                                        font-weight: 600;
-                                    }
+                                Text {
+                                    text: root.brf-text;
+                                    color: root.brf-state == "urgent" ? Theme.red : Theme.gold;
+                                    font-size: 10.5px;
+                                    font-weight: 700;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                Text {
+                                    text: root.brf-countdown;
+                                    color: root.brf-state == "urgent" ? Theme.red : Theme.gold;
+                                    font-size: 10px;
+                                    font-weight: 800;
+                                    vertical-alignment: center;
                                 }
                             }
-
-                            if root.sidebar-collapsed : Text {
-                                text: root.brf-countdown;
-                                color: root.brf-state == "urgent" ? #FF5A65
-                                    : root.brf-state == "warn" ? Theme.amber
-                                    : Theme.gold;
-                                font-size: 9px;
-                                font-weight: 800;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-
-                            brf-ta := TouchArea {
+                            TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => { root.switch-app("dsp_filter"); }
                             }
                         }
                     }
 
-                    // Utility strip: Quick switcher + Light/Dark toggle
-                    HorizontalLayout {
-                        padding-left: 8px; padding-right: 8px;
-                        padding-top: 4px; padding-bottom: 5px;
-                        spacing: 4px;
-                        if !root.sidebar-collapsed : IconBtn {
-                            horizontal-stretch: 1;
-                            label: "⌘ Chuyển nhanh · Ctrl+K";
-                            fg: Theme.muted;
-                            font-size: 9.5px;
-                            clicked => {
-                                root.cmd-query = "";
-                                root.cmd-modal-open = true;
-                                root.open-cmd-palette();
-                            }
-                        }
-                        IconBtn {
-                            width: root.sidebar-collapsed ? 48px : 26px;
-                            label: Theme.light-mode ? "☾" : "☀";
-                            clicked => { root.toggle-theme(); }
-                        }
-                    }
+                    Rectangle { height: 4px; }
 
-                    Rectangle { height: 1px; background: Theme.border; }
-
-                    // Nav controls (Back / Forward / Reload / Add)
-                    HorizontalLayout {
-                        padding-left: 8px; padding-right: 8px;
-                        padding-top: 5px; padding-bottom: 5px;
-                        spacing: 4px;
-                        if !root.sidebar-collapsed : IconBtn {
-                            horizontal-stretch: 1; label: "‹"; clicked => { root.nav-back(); }
-                        }
-                        if !root.sidebar-collapsed : IconBtn {
-                            horizontal-stretch: 1; label: "›"; clicked => { root.nav-forward(); }
-                        }
-                        if !root.sidebar-collapsed : IconBtn {
-                            horizontal-stretch: 1; label: "↻"; clicked => { root.nav-reload(); }
-                        }
-                        IconBtn {
-                            horizontal-stretch: 1;
-                            label: "+"; fg: Theme.gold;
-                            clicked => {
-                                root.new-app-name = "";
-                                root.new-app-url = "";
-                                root.add-modal-open = true;
-                            }
-                        }
-                    }
-
-                    Rectangle { height: 1px; background: Theme.border; }
-
-                    // Scrollable App List
+                    // Scrollable App List (Colored square icons!)
                     ScrollView {
                         vertical-stretch: 1;
                         VerticalLayout {
-                            padding-left: 7px; padding-right: 7px;
-                            padding-top: 4px; padding-bottom: 6px;
+                            padding-left: 8px; padding-right: 8px;
+                            padding-top: 2px; padding-bottom: 6px;
                             spacing: 2px;
 
                             for app in root.apps : VerticalLayout {
                                 spacing: 2px;
 
                                 if app.show_group_header && !root.sidebar-collapsed : Rectangle {
-                                    height: 20px;
+                                    height: 22px;
                                     Text {
                                         text: app.group_title;
                                         color: Theme.muted;
                                         font-size: 8.5px;
-                                        font-weight: 700;
+                                        font-weight: 800;
                                         letter-spacing: 0.6px;
-                                        x: 5px; y: 5px;
+                                        x: 6px; y: 7px;
                                     }
                                 }
 
                                 Rectangle {
-                                    height: root.sidebar-collapsed ? 36px : 38px;
-                                    border-radius: 7px;
-                                    background: app.is_active ? Theme.active
-                                        : item-ta.has-hover ? Theme.hover
-                                        : transparent;
+                                    height: 40px;
+                                    border-radius: 9px;
+                                    background: app.is_active ? Theme.red-soft : (item-ta.has-hover ? Theme.hover : transparent);
+                                    border-width: app.is_active ? 1px : 0px;
+                                    border-color: Theme.red-border;
 
                                     if app.is_active : Rectangle {
-                                        x: 0; y: 6px; width: 2.5px; height: parent.height - 12px;
+                                        x: 0; y: 8px; width: 3px; height: parent.height - 16px;
                                         border-radius: 2px;
                                         background: Theme.red;
                                     }
@@ -678,17 +580,20 @@ export component AppWindow inherits Window {
                                     }
 
                                     HorizontalLayout {
-                                        padding-left: 7px; padding-right: 6px;
-                                        spacing: 8px;
+                                        padding-left: root.sidebar-collapsed ? 0px : 9px;
+                                        padding-right: root.sidebar-collapsed ? 0px : 8px;
+                                        spacing: 9px;
                                         alignment: root.sidebar-collapsed ? center : start;
 
+                                        // Always-colored icon badge
                                         Rectangle {
-                                            width: 24px; height: 24px; border-radius: 6px;
-                                            background: app.is_active ? app.accent : Theme.icon-bg;
+                                            width: 26px; height: 26px;
+                                            border-radius: 7px;
+                                            background: app.accent;
                                             Text {
                                                 text: app.glyph;
-                                                color: app.is_active ? #FFFFFF : Theme.text;
-                                                font-size: 11px;
+                                                color: #FFFFFF;
+                                                font-size: 9px;
                                                 font-weight: 800;
                                                 horizontal-alignment: center;
                                                 vertical-alignment: center;
@@ -703,19 +608,19 @@ export component AppWindow inherits Window {
                                                 text: app.name;
                                                 color: Theme.text;
                                                 font-size: 11.5px;
-                                                font-weight: 600;
+                                                font-weight: 700;
                                                 overflow: elide;
                                             }
                                             Text {
                                                 text: app.subtitle;
                                                 color: Theme.muted;
-                                                font-size: 8.8px;
+                                                font-size: 9px;
                                                 overflow: elide;
                                             }
                                         }
 
                                         if !root.sidebar-collapsed && app.unread > 0 : Rectangle {
-                                            width: 18px; height: 17px; border-radius: 9px;
+                                            width: 19px; height: 19px; border-radius: 10px;
                                             background: Theme.red;
                                             Text {
                                                 text: app.unread > 99 ? "99+" : "\{app.unread}";
@@ -724,27 +629,12 @@ export component AppWindow inherits Window {
                                             }
                                         }
 
-                                        if !root.sidebar-collapsed && app.unread == 0 && app.shortcut != "" && !app.removable : Rectangle {
-                                            width: 20px; height: 15px; border-radius: 4px;
-                                            background: Theme.kbd-bg;
-                                            Text {
-                                                text: app.shortcut;
-                                                color: Theme.kbd-fg; font-size: 8px;
-                                                horizontal-alignment: center; vertical-alignment: center;
-                                            }
-                                        }
-
-                                        if !root.sidebar-collapsed && app.is_live && app.unread == 0 : Rectangle {
-                                            width: 5px; height: 5px; border-radius: 3px;
-                                            background: Theme.green;
-                                        }
-
                                         if !root.sidebar-collapsed && app.removable : TouchArea {
                                             width: 16px; height: 16px;
                                             mouse-cursor: pointer;
                                             clicked => { root.remove-app(app.id); }
                                             Text {
-                                                text: "✕"; color: #FF6B73; font-size: 10px;
+                                                text: "✕"; color: Theme.red; font-size: 10px;
                                                 horizontal-alignment: center; vertical-alignment: center;
                                             }
                                         }
@@ -754,33 +644,628 @@ export component AppWindow inherits Window {
                         }
                     }
 
+                    // Bottom Action Strip: + Thêm app | Sáng/Tối
+                    if !root.sidebar-collapsed : Rectangle {
+                        height: 40px;
+                        HorizontalLayout {
+                            padding-left: 8px; padding-right: 8px;
+                            padding-top: 6px; padding-bottom: 6px;
+                            spacing: 6px;
+                            IconBtn {
+                                horizontal-stretch: 1;
+                                height: 28px;
+                                label: "+ Thêm app";
+                                font-size: 11px;
+                                clicked => {
+                                    root.new-app-name = "";
+                                    root.new-app-url = "";
+                                    root.add-modal-open = true;
+                                }
+                            }
+                            IconBtn {
+                                width: 56px;
+                                height: 28px;
+                                label: Theme.light-mode ? "Tối" : "Sáng";
+                                fg: Theme.gold;
+                                font-size: 11px;
+                                clicked => { root.toggle-theme(); }
+                            }
+                        }
+                    }
+
                     Rectangle { height: 1px; background: Theme.border; }
 
-                    // Footer Logout
+                    // User Profile Footer
                     Rectangle {
-                        height: 40px;
-                        background: Theme.bg-sub;
-                        IconBtn {
-                            x: 8px; y: 7px;
-                            width: parent.width - 16px;
-                            height: 26px;
-                            label: root.sidebar-collapsed ? "↪" : "↪  Đăng xuất";
-                            font-size: 11px;
-                            clicked => { root.do-logout(); }
+                        height: 50px;
+                        background: Theme.bg;
+                        HorizontalLayout {
+                            padding-left: 10px; padding-right: 10px;
+                            spacing: 9px;
+                            alignment: root.sidebar-collapsed ? center : start;
+
+                            Rectangle {
+                                width: 32px; height: 32px; border-radius: 16px;
+                                background: Theme.red;
+                                Text {
+                                    text: root.user-initial;
+                                    color: #FFFFFF; font-size: 13px; font-weight: 800;
+                                    horizontal-alignment: center; vertical-alignment: center;
+                                }
+                            }
+
+                            if !root.sidebar-collapsed : VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 1px;
+                                Text { text: root.display-name; color: Theme.text; font-size: 11.5px; font-weight: 800; overflow: elide; }
+                                Text { text: root.user-role; color: Theme.muted; font-size: 9px; }
+                            }
+
+                            if !root.sidebar-collapsed : IconBtn {
+                                width: 48px; height: 26px;
+                                label: "Thoát";
+                                font-size: 10.5px;
+                                clicked => { root.do-logout(); }
+                            }
                         }
                     }
                 }
             }
 
-            // 1px vertical divider
+            // Divider
             Rectangle { width: 1px; background: Theme.border; }
 
-            // --- RIGHT CONTENT AREA (hosted WebView2 covers this when active-native-view == "none") ---
+            // --- RIGHT WORKSPACE AREA ---
             Rectangle {
                 horizontal-stretch: 1;
                 background: Theme.bg-sub;
 
-                // Native Downloads View (replaces downloads.html)
+                // ============================================================
+                // A. NATIVE SLINT: Lọc chuyến bay · Duty Sequences (Image 1 & 3)
+                // ============================================================
+                if root.active-native-view == "dsp_filter" : VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+
+                    // Header row
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: "Lọc chuyến bay · Duty Sequences";
+                                color: Theme.text;
+                                font-size: 20px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: "Công thức TIME BRF gốc: Nội địa = STD (VN) − 1h25 · Quốc tế = STD (VN) − 1h40";
+                                color: Theme.muted;
+                                font-size: 11px;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+
+                        // Segmented CP+ | CM toggle
+                        Rectangle {
+                            width: 116px; height: 34px; border-radius: 8px;
+                            background: Theme.card;
+                            border-width: 1px; border-color: Theme.border;
+                            HorizontalLayout {
+                                padding: 3px; spacing: 2px;
+                                Rectangle {
+                                    horizontal-stretch: 1; border-radius: 6px;
+                                    background: root.dsp-crew-mode == "CP+" ? Theme.red : transparent;
+                                    Text {
+                                        text: "CP+";
+                                        color: root.dsp-crew-mode == "CP+" ? #FFFFFF : Theme.muted;
+                                        font-size: 11px; font-weight: 800;
+                                        horizontal-alignment: center; vertical-alignment: center;
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { root.dsp-set-crew-mode("CP+"); } }
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 1; border-radius: 6px;
+                                    background: root.dsp-crew-mode == "CM" ? Theme.red : transparent;
+                                    Text {
+                                        text: "CM";
+                                        color: root.dsp-crew-mode == "CM" ? #FFFFFF : Theme.muted;
+                                        font-size: 11px; font-weight: 800;
+                                        horizontal-alignment: center; vertical-alignment: center;
+                                    }
+                                    TouchArea { mouse-cursor: pointer; clicked => { root.dsp-set-crew-mode("CM"); } }
+                                }
+                            }
+                        }
+
+                        IconBtn {
+                            width: 116px; height: 34px;
+                            label: "Đồng bộ FR24";
+                            font-size: 11.5px;
+                            clicked => { root.dsp-sync-fr24(); }
+                        }
+
+                        PrimaryBtn {
+                            width: 126px; height: 34px;
+                            label: "Chọn Crewlist";
+                            clicked => { root.dsp-open-web-engine("filter"); }
+                        }
+                    }
+
+                    // 4 KPI Summary Cards
+                    HorizontalLayout {
+                        spacing: 12px;
+                        KpiCard { horizontal-stretch: 1; title: "TỔNG CHUYẾN BAY"; value: root.kpi-total-flt; sub: root.dsp-using-live-data ? "Dữ liệu Crewlist thực" : "Duty list hôm nay"; accent: Theme.blue; }
+                        KpiCard { horizontal-stretch: 1; title: "ĐANG BAY (FR24)"; value: root.kpi-airborne; sub: "Airborne / Approaching"; accent: Theme.gold; }
+                        KpiCard { horizontal-stretch: 1; title: "ĐÃ HẠ CÁNH"; value: root.kpi-landed; sub: "Landed on block"; accent: Theme.green; }
+                        KpiCard { horizontal-stretch: 1; title: "DELAY / CẦN CHÚ Ý"; value: root.kpi-delay; sub: "Theo dõi thời tiết / NOTAM"; accent: Theme.red; }
+                    }
+
+                    // Filter Bar
+                    Rectangle {
+                        height: 46px;
+                        border-radius: 10px;
+                        background: Theme.card;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 12px;
+                            spacing: 10px;
+                            alignment: start;
+                            LineEdit {
+                                width: 250px;
+                                height: 30px;
+                                text <=> root.dsp-search;
+                                placeholder-text: "Tìm FLT, REG (VN-A969), DEP/ARR...";
+                                edited(v) => { root.dsp-search-changed(v); }
+                            }
+                            Text { text: "Station:"; color: Theme.muted; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                            FilterPill { label: "ALL"; active: root.dsp-station-filter == "ALL"; clicked => { root.dsp-set-station("ALL"); } }
+                            FilterPill { label: "PQC"; active: root.dsp-station-filter == "PQC"; clicked => { root.dsp-set-station("PQC"); } }
+                            FilterPill { label: "SGN"; active: root.dsp-station-filter == "SGN"; clicked => { root.dsp-set-station("SGN"); } }
+                            Rectangle { horizontal-stretch: 1; }
+                            IconBtn {
+                                width: 132px; height: 26px;
+                                label: "Mở bảng Excel đầy đủ";
+                                font-size: 10px;
+                                fg: Theme.gold;
+                                clicked => { root.dsp-open-web-engine("filter"); }
+                            }
+                        }
+                    }
+
+                    // Main Content Split: Red-Header Table + Right Detail Panel
+                    HorizontalLayout {
+                        vertical-stretch: 1;
+                        spacing: 14px;
+
+                        // Left: Flight Table
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 11px;
+                            background: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            clip: true;
+
+                            VerticalLayout {
+                                spacing: 0px;
+
+                                // Red Table Header
+                                Rectangle {
+                                    height: 36px;
+                                    background: Theme.red;
+                                    HorizontalLayout {
+                                        padding-left: 14px; padding-right: 14px;
+                                        spacing: 8px;
+                                        Text { width: 80px; text: "DATE"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 64px; text: "FLT"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 72px; text: "REG"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 42px; text: "DEP"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 42px; text: "ARR"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 62px; text: "STD (VN)"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 86px; text: "TIME BRF"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { horizontal-stretch: 1; text: "STATUS (REALTIME)"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                    }
+                                }
+
+                                // Rows
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
+                                        spacing: 0px;
+                                        for f[i] in root.flights : Rectangle {
+                                            height: 44px;
+                                            background: f.is_selected ? Theme.red-soft
+                                                : row-ta.has-hover ? Theme.hover
+                                                : (Math.mod(i, 2) == 0 ? Theme.card : Theme.table-stripe);
+
+                                            Rectangle {
+                                                y: parent.height - 1px; height: 1px;
+                                                background: Theme.border;
+                                            }
+
+                                            row-ta := TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.dsp-select-flight(f.flt); }
+                                            }
+
+                                            HorizontalLayout {
+                                                padding-left: 14px; padding-right: 14px;
+                                                spacing: 8px;
+                                                Text { width: 80px; text: f.date; color: Theme.muted; font-size: 10.5px; vertical-alignment: center; }
+                                                Text { width: 64px; text: f.flt; color: Theme.text; font-size: 11.5px; font-weight: 800; vertical-alignment: center; }
+                                                Text { width: 72px; text: f.reg; color: Theme.blue; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                                                Text { width: 42px; text: f.dep; color: Theme.text; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                                                Text { width: 42px; text: f.arr; color: Theme.gold; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                                                Text { width: 62px; text: f.std_vn; color: Theme.text; font-size: 11.5px; font-weight: 800; vertical-alignment: center; }
+                                                HorizontalLayout {
+                                                    width: 86px; spacing: 4px; alignment: start;
+                                                    Text { text: f.brf_time; color: Theme.gold; font-size: 11.5px; font-weight: 800; vertical-alignment: center; }
+                                                    Text { text: f.brf_rule; color: Theme.muted; font-size: 9px; vertical-alignment: center; }
+                                                }
+                                                HorizontalLayout {
+                                                    horizontal-stretch: 1; spacing: 8px; alignment: start;
+                                                    StatusPill { label: f.status_label; kind: f.status_kind; }
+                                                    Text { text: f.status_detail; color: Theme.muted; font-size: 10px; vertical-alignment: center; overflow: elide; }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Right: Selected Flight Detail & Crewlist Panel
+                        Rectangle {
+                            width: 288px;
+                            border-radius: 11px;
+                            background: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            clip: true;
+
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+
+                                HorizontalLayout {
+                                    spacing: 6px;
+                                    Text {
+                                        text: root.sel-flt + " · " + root.sel-reg;
+                                        color: Theme.text;
+                                        font-size: 16px;
+                                        font-weight: 800;
+                                        vertical-alignment: center;
+                                    }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    StatusPill { label: root.sel-status-label; kind: root.sel-status-kind; }
+                                }
+
+                                Text {
+                                    text: root.sel-route + "  (" + root.sel-aircraft + ")";
+                                    color: Theme.gold;
+                                    font-size: 12px;
+                                    font-weight: 800;
+                                }
+
+                                // Amber FR24 card
+                                Rectangle {
+                                    height: 68px;
+                                    border-radius: 8px;
+                                    background: Theme.gold-soft;
+                                    border-width: 1px;
+                                    border-color: Theme.gold-border;
+                                    VerticalLayout {
+                                        padding: 10px;
+                                        spacing: 2px;
+                                        alignment: center;
+                                        Text { text: "FLIGHTRADAR24 REALTIME"; color: Theme.gold; font-size: 8.5px; font-weight: 800; }
+                                        Text { text: root.sel-fr24-headline; color: Theme.text; font-size: 12px; font-weight: 800; overflow: elide; }
+                                        Text { text: root.sel-fr24-meta; color: Theme.blue; font-size: 9.5px; font-weight: 700; overflow: elide; }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    Text { text: "STD (UTC / VN)"; color: Theme.muted; font-size: 10px; font-weight: 700; }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    Text { text: root.sel-std-pair; color: Theme.text; font-size: 11px; font-weight: 800; }
+                                }
+                                HorizontalLayout {
+                                    Text { text: "TIME BRF"; color: Theme.muted; font-size: 10px; font-weight: 700; }
+                                    Rectangle { horizontal-stretch: 1; }
+                                    Text { text: root.sel-brf-pair; color: Theme.gold; font-size: 11px; font-weight: 800; }
+                                }
+
+                                Rectangle { height: 1px; background: Theme.border; }
+
+                                Text {
+                                    text: root.sel-crew-title;
+                                    color: Theme.muted;
+                                    font-size: 9.5px;
+                                    font-weight: 800;
+                                    letter-spacing: 0.4px;
+                                }
+
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
+                                        spacing: 6px;
+                                        for c in root.sel-crew : Rectangle {
+                                            height: 34px;
+                                            border-radius: 7px;
+                                            background: Theme.card-alt;
+                                            border-width: 1px;
+                                            border-color: Theme.border;
+                                            HorizontalLayout {
+                                                padding-left: 8px; padding-right: 10px;
+                                                spacing: 8px;
+                                                alignment: start;
+                                                Rectangle {
+                                                    width: 34px; height: 20px; border-radius: 5px;
+                                                    background: c.badge_kind == "cp" ? Theme.red-soft
+                                                        : c.badge_kind == "cm" ? Theme.gold-soft
+                                                        : Theme.blue-soft;
+                                                    border-width: 1px;
+                                                    border-color: c.badge_kind == "cp" ? Theme.red-border
+                                                        : c.badge_kind == "cm" ? Theme.gold-border
+                                                        : Theme.blue-border;
+                                                    Text {
+                                                        text: c.role;
+                                                        color: c.badge_kind == "cp" ? Theme.red
+                                                            : c.badge_kind == "cm" ? Theme.gold
+                                                            : Theme.blue;
+                                                        font-size: 8.5px; font-weight: 800;
+                                                        horizontal-alignment: center; vertical-alignment: center;
+                                                    }
+                                                }
+                                                Text {
+                                                    text: c.name;
+                                                    color: Theme.text;
+                                                    font-size: 10.5px;
+                                                    font-weight: 700;
+                                                    vertical-alignment: center;
+                                                    overflow: elide;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                PrimaryBtn {
+                                    height: 36px;
+                                    label: "Mở Flightradar24 (" + root.sel-reg + ")";
+                                    clicked => { root.switch-app("fr24"); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ============================================================
+                // B. NATIVE SLINT: Check PIB & MET · Kiểm tra SharePoint (Image 2)
+                // ============================================================
+                if root.active-native-view == "dsp_pib" : VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+
+                    // Header row
+                    HorizontalLayout {
+                        spacing: 10px;
+                        VerticalLayout {
+                            spacing: 2px;
+                            Text {
+                                text: "Check PIB & MET · Kiểm tra SharePoint";
+                                color: Theme.text;
+                                font-size: 20px;
+                                font-weight: 800;
+                            }
+                            Text {
+                                text: "Cấu trúc & công thức khớp tên file giữ nguyên từ dsp_asst.html (OFP / GD / PIB / MET).";
+                                color: Theme.muted;
+                                font-size: 11px;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+
+                        Rectangle {
+                            height: 28px; border-radius: 6px;
+                            background: Theme.green-soft;
+                            border-width: 1px; border-color: Theme.green-border;
+                            HorizontalLayout {
+                                padding-left: 10px; padding-right: 10px;
+                                Text {
+                                    text: root.bridge-status;
+                                    color: Theme.green;
+                                    font-size: 10px;
+                                    font-weight: 800;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        IconBtn {
+                            width: 82px; height: 34px;
+                            label: "Làm mới";
+                            clicked => { root.pib-refresh(); }
+                        }
+
+                        PrimaryBtn {
+                            width: 152px; height: 34px;
+                            label: "Kiểm tra SharePoint";
+                            clicked => { root.dsp-open-web-engine("pib"); }
+                        }
+                    }
+
+                    // 6 KPI Summary Cards
+                    HorizontalLayout {
+                        spacing: 10px;
+                        KpiCard { horizontal-stretch: 1; title: "TỔNG CHUYẾN"; value: root.pib-kpi-total; sub: "Từ Crewlist"; accent: Theme.blue; }
+                        KpiCard { horizontal-stretch: 1; title: "ĐỦ BỘ (4/4)"; value: root.pib-kpi-full; sub: "OFP·GD·PIB·MET"; accent: Theme.green; }
+                        KpiCard { horizontal-stretch: 1; title: "THIẾU OFP"; value: root.pib-kpi-no-ofp; sub: "Cần bổ sung"; accent: Theme.red; }
+                        KpiCard { horizontal-stretch: 1; title: "THIẾU GD"; value: root.pib-kpi-no-gd; sub: "GENDEC/CREW"; accent: Theme.gold; }
+                        KpiCard { horizontal-stretch: 1; title: "THIẾU PIB"; value: root.pib-kpi-no-pib; sub: "NOTAM/PIB"; accent: Theme.purple; }
+                        KpiCard { horizontal-stretch: 1; title: "THIẾU MET"; value: root.pib-kpi-no-met; sub: "WX/METAR/TAF"; accent: Theme.gold; }
+                    }
+
+                    // Filter Bar
+                    Rectangle {
+                        height: 46px;
+                        border-radius: 10px;
+                        background: Theme.card;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        HorizontalLayout {
+                            padding-left: 12px; padding-right: 12px;
+                            spacing: 7px;
+                            alignment: start;
+                            LineEdit {
+                                width: 220px; height: 30px;
+                                text <=> root.pib-search;
+                                placeholder-text: "Nhiều FLT: 808 452 454 ...";
+                                edited(v) => { root.pib-search-changed(v); }
+                            }
+                            FilterPill { label: "all"; active: root.pib-filter == "all"; clicked => { root.pib-set-filter("all"); } }
+                            FilterPill { label: "missing"; active: root.pib-filter == "missing"; clicked => { root.pib-set-filter("missing"); } }
+                            FilterPill { label: "ok"; active: root.pib-filter == "ok"; clicked => { root.pib-set-filter("ok"); } }
+                            FilterPill { label: "no-ofp"; active: root.pib-filter == "no-ofp"; clicked => { root.pib-set-filter("no-ofp"); } }
+                            FilterPill { label: "no-gd"; active: root.pib-filter == "no-gd"; clicked => { root.pib-set-filter("no-gd"); } }
+                            FilterPill { label: "no-pib"; active: root.pib-filter == "no-pib"; clicked => { root.pib-set-filter("no-pib"); } }
+                            FilterPill { label: "no-met"; active: root.pib-filter == "no-met"; clicked => { root.pib-set-filter("no-met"); } }
+                        }
+                    }
+
+                    // Split Table + Activity Feed
+                    HorizontalLayout {
+                        vertical-stretch: 1;
+                        spacing: 14px;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 11px;
+                            background: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            clip: true;
+
+                            VerticalLayout {
+                                spacing: 0px;
+                                Rectangle {
+                                    height: 36px;
+                                    background: Theme.red;
+                                    HorizontalLayout {
+                                        padding-left: 14px; padding-right: 14px;
+                                        spacing: 8px;
+                                        Text { width: 64px; text: "FLT"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 62px; text: "STD (VN)"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 82px; text: "NGÀY"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 44px; text: "DEP"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { width: 44px; text: "ARR"; color: #FFFFFF; font-size: 10px; font-weight: 800; vertical-alignment: center; }
+                                        Text { horizontal-stretch: 1; text: "OFP"; color: #FFFFFF; font-size: 10px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                                        Text { horizontal-stretch: 1; text: "GD"; color: #FFFFFF; font-size: 10px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                                        Text { horizontal-stretch: 1; text: "PIB"; color: #FFFFFF; font-size: 10px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                                        Text { horizontal-stretch: 1; text: "MET"; color: #FFFFFF; font-size: 10px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                                        Text { width: 58px; text: "TỔNG"; color: #FFFFFF; font-size: 10px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                                    }
+                                }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
+                                        spacing: 0px;
+                                        for r[i] in root.pib-rows : Rectangle {
+                                            height: 44px;
+                                            background: Math.mod(i, 2) == 0 ? Theme.card : Theme.table-stripe;
+                                            Rectangle { y: parent.height - 1px; height: 1px; background: Theme.border; }
+                                            HorizontalLayout {
+                                                padding-left: 14px; padding-right: 14px;
+                                                spacing: 8px;
+                                                Text { width: 64px; text: r.flt; color: Theme.text; font-size: 11.5px; font-weight: 800; vertical-alignment: center; }
+                                                Text { width: 62px; text: r.std_vn; color: Theme.gold; font-size: 11.5px; font-weight: 800; vertical-alignment: center; }
+                                                Text { width: 82px; text: r.date; color: Theme.muted; font-size: 10.5px; vertical-alignment: center; }
+                                                Text { width: 44px; text: r.dep; color: Theme.text; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                                                Text { width: 44px; text: r.arr; color: Theme.blue; font-size: 11px; font-weight: 700; vertical-alignment: center; }
+                                                HorizontalLayout { horizontal-stretch: 1; alignment: center; DocCheckPill { ok: r.ofp_ok; } }
+                                                HorizontalLayout { horizontal-stretch: 1; alignment: center; DocCheckPill { ok: r.gd_ok; } }
+                                                HorizontalLayout { horizontal-stretch: 1; alignment: center; DocCheckPill { ok: r.pib_ok; } }
+                                                HorizontalLayout { horizontal-stretch: 1; alignment: center; DocCheckPill { ok: r.met_ok; } }
+                                                HorizontalLayout {
+                                                    width: 58px; alignment: center;
+                                                    Rectangle {
+                                                        width: 44px; height: 22px; border-radius: 5px;
+                                                        background: r.score_level == "full" ? Theme.green-soft
+                                                            : r.score_level == "warn" ? Theme.gold-soft
+                                                            : Theme.red-soft;
+                                                        border-width: 1px;
+                                                        border-color: r.score_level == "full" ? Theme.green-border
+                                                            : r.score_level == "warn" ? Theme.gold-border
+                                                            : Theme.red-border;
+                                                        Text {
+                                                            text: r.score_text;
+                                                            color: r.score_level == "full" ? Theme.green
+                                                                : r.score_level == "warn" ? Theme.gold
+                                                                : Theme.red;
+                                                            font-size: 9.5px; font-weight: 800;
+                                                            horizontal-alignment: center; vertical-alignment: center;
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Right Activity Feed
+                        Rectangle {
+                            width: 248px;
+                            border-radius: 11px;
+                            background: Theme.card;
+                            border-width: 1px;
+                            border-color: Theme.border;
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+                                Text { text: "Hoạt động gần đây"; color: Theme.text; font-size: 13.5px; font-weight: 800; }
+                                ScrollView {
+                                    vertical-stretch: 1;
+                                    VerticalLayout {
+                                        spacing: 8px;
+                                        for a in root.pib-activity : Rectangle {
+                                            border-radius: 8px;
+                                            background: Theme.card-alt;
+                                            border-width: 1px;
+                                            border-color: Theme.border;
+                                            VerticalLayout {
+                                                padding: 10px;
+                                                spacing: 3px;
+                                                Text {
+                                                    text: a.time;
+                                                    color: a.level == "ok" ? Theme.green
+                                                        : a.level == "warn" ? Theme.gold
+                                                        : a.level == "bad" ? Theme.red
+                                                        : Theme.blue;
+                                                    font-size: 9.5px; font-weight: 800;
+                                                }
+                                                Text {
+                                                    text: a.msg;
+                                                    color: Theme.text;
+                                                    font-size: 10.5px;
+                                                    wrap: word-wrap;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ============================================================
+                // C. NATIVE DOWNLOADS VIEW
+                // ============================================================
                 if root.active-native-view == "downloads" : VerticalLayout {
                     padding: 24px;
                     spacing: 14px;
@@ -788,95 +1273,56 @@ export component AppWindow inherits Window {
                         spacing: 12px;
                         VerticalLayout {
                             spacing: 3px;
-                            Text { text: "Tệp đã tải (Thư mục Downloads)"; color: Theme.gold; font-size: 18px; font-weight: 800; }
+                            Text { text: "Tệp đã tải (Thư mục Downloads)"; color: Theme.gold; font-size: 19px; font-weight: 800; }
                             Text { text: "PDF, ảnh, HTML xem trực tiếp trong app. Excel/Word mở bằng phần mềm trên máy."; color: Theme.muted; font-size: 12px; }
                         }
                         Rectangle { horizontal-stretch: 1; }
-                        IconBtn {
-                            width: 170px; height: 32px;
-                            label: "Mở thư mục Downloads";
-                            font-size: 11.5px;
-                            clicked => { root.open-downloads-folder(); }
-                        }
+                        IconBtn { width: 170px; height: 34px; label: "Mở thư mục Downloads"; clicked => { root.open-downloads-folder(); } }
                     }
                     Rectangle { height: 1px; background: Theme.border; }
                     if root.downloads.length == 0 : Rectangle {
-                        height: 110px;
-                        border-radius: 10px;
-                        background: Theme.bg;
-                        border-width: 1px;
-                        border-color: Theme.border;
-                        Text {
-                            text: "Chưa có tệp nào được tải về trong phiên này.";
-                            color: Theme.muted; font-size: 13px;
-                            horizontal-alignment: center; vertical-alignment: center;
-                        }
+                        height: 110px; border-radius: 10px; background: Theme.card; border-width: 1px; border-color: Theme.border;
+                        Text { text: "Chưa có tệp nào được tải về trong phiên này."; color: Theme.muted; font-size: 13px; horizontal-alignment: center; vertical-alignment: center; }
                     }
                     if root.downloads.length > 0 : ScrollView {
                         vertical-stretch: 1;
                         VerticalLayout {
                             spacing: 8px;
                             for f in root.downloads : Rectangle {
-                                height: 58px;
-                                border-radius: 10px;
-                                background: Theme.bg;
-                                border-width: 1px;
-                                border-color: Theme.border;
+                                height: 58px; border-radius: 10px; background: Theme.card; border-width: 1px; border-color: Theme.border;
                                 HorizontalLayout {
-                                    padding-left: 14px; padding-right: 12px;
-                                    spacing: 10px;
+                                    padding-left: 14px; padding-right: 12px; spacing: 10px;
                                     VerticalLayout {
-                                        horizontal-stretch: 1;
-                                        alignment: center;
-                                        spacing: 2px;
+                                        horizontal-stretch: 1; alignment: center; spacing: 2px;
                                         Text { text: f.name; color: Theme.text; font-size: 13px; font-weight: 700; overflow: elide; }
                                         Text { text: f.path; color: Theme.muted; font-size: 10.5px; overflow: elide; }
                                     }
-                                    if f.is_inline : Rectangle {
-                                        width: 108px; height: 28px; border-radius: 6px;
-                                        background: Theme.red;
-                                        Text { text: "Xem trong app"; color: #FFFFFF; font-size: 11px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                                        TouchArea { mouse-cursor: pointer; clicked => { root.view-download(f.path); } }
-                                    }
-                                    IconBtn {
-                                        width: 102px; height: 28px;
-                                        label: "Mở bằng máy";
-                                        font-size: 11px;
-                                        clicked => { root.open-download-external(f.path); }
-                                    }
+                                    if f.is_inline : PrimaryBtn { width: 112px; height: 28px; label: "Xem trong app"; font-size: 11px; clicked => { root.view-download(f.path); } }
+                                    IconBtn { width: 104px; height: 28px; label: "Mở bằng máy"; font-size: 11px; clicked => { root.open-download-external(f.path); } }
                                 }
                             }
                         }
                     }
                 }
 
-                // Native Viber Host View (replaces viber_host.html)
+                // ============================================================
+                // D. NATIVE VIBER HOST VIEW
+                // ============================================================
                 if root.active-native-view == "viber" : Rectangle {
                     width: 100%; height: 100%;
                     Rectangle {
                         width: 440px; height: 230px;
                         x: (parent.width - self.width) / 2;
                         y: (parent.height - self.height) / 2;
-                        border-radius: 14px;
-                        background: Theme.bg;
-                        border-width: 1px;
-                        border-color: Theme.border;
+                        border-radius: 14px; background: Theme.card; border-width: 1px; border-color: Theme.border;
                         VerticalLayout {
-                            padding: 24px;
-                            spacing: 14px;
-                            alignment: center;
+                            padding: 24px; spacing: 14px; alignment: center;
                             Text { text: "Nhúng Viber Desktop"; color: Theme.text; font-size: 18px; font-weight: 800; horizontal-alignment: center; }
                             Text { text: root.viber-status; color: Theme.muted; font-size: 12px; horizontal-alignment: center; wrap: word-wrap; }
                             HorizontalLayout {
-                                spacing: 10px;
-                                alignment: center;
-                                IconBtn { width: 150px; height: 34px; label: "1. Mở Viber"; font-size: 12px; clicked => { root.launch-viber(); } }
-                                Rectangle {
-                                    width: 150px; height: 34px; border-radius: 6px;
-                                    background: #7360F2;
-                                    Text { text: "2. Nhúng ngay"; color: #FFFFFF; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                                    TouchArea { mouse-cursor: pointer; clicked => { root.embed-viber(); } }
-                                }
+                                spacing: 10px; alignment: center;
+                                IconBtn { width: 150px; height: 34px; label: "1. Mở Viber"; clicked => { root.launch-viber(); } }
+                                PrimaryBtn { width: 150px; height: 34px; bg: #7360F2; bg-hover: #5B48E0; label: "2. Nhúng ngay"; clicked => { root.embed-viber(); } }
                             }
                         }
                     }
@@ -885,39 +1331,31 @@ export component AppWindow inherits Window {
         }
 
         // ============================================================
-        // 3. OVERLAYS: Add App Modal, Ctrl+K Switcher, Toast Banner
+        // 3. OVERLAYS: Add App Modal, Ctrl+K Switcher, Toast
         // ============================================================
         if root.add-modal-open : Rectangle {
             width: 100%; height: 100%;
             background: #00000088;
             TouchArea { clicked => { root.add-modal-open = false; } }
             Rectangle {
-                width: 340px; height: 196px;
+                width: 350px; height: 204px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                border-radius: 12px;
-                background: Theme.card;
-                border-width: 1px;
-                border-color: Theme.gold;
+                border-radius: 12px; background: Theme.card; border-width: 1px; border-color: Theme.gold;
                 TouchArea {}
                 VerticalLayout {
-                    padding: 16px; spacing: 10px;
-                    Text { text: "Thêm ứng dụng web"; color: Theme.gold; font-size: 13.5px; font-weight: 800; }
-                    LineEdit { text <=> root.new-app-name; placeholder-text: "Tên (vd: Eurocontrol)"; height: 32px; }
-                    LineEdit { text <=> root.new-app-url; placeholder-text: "https://..."; height: 32px; }
+                    padding: 18px; spacing: 10px;
+                    Text { text: "Thêm ứng dụng web"; color: Theme.gold; font-size: 14px; font-weight: 800; }
+                    LineEdit { text <=> root.new-app-name; placeholder-text: "Tên (vd: Eurocontrol)"; height: 34px; }
+                    LineEdit { text <=> root.new-app-url; placeholder-text: "https://..."; height: 34px; }
                     HorizontalLayout {
                         spacing: 8px;
-                        IconBtn { horizontal-stretch: 1; height: 30px; label: "Huỷ"; clicked => { root.add-modal-open = false; } }
-                        Rectangle {
-                            horizontal-stretch: 1; height: 30px; border-radius: 6px;
-                            background: Theme.red;
-                            Text { text: "Thêm"; color: #FFFFFF; font-size: 12px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    root.add-app(root.new-app-name, root.new-app-url);
-                                    root.add-modal-open = false;
-                                }
+                        IconBtn { horizontal-stretch: 1; height: 32px; label: "Huỷ"; clicked => { root.add-modal-open = false; } }
+                        PrimaryBtn {
+                            horizontal-stretch: 1; height: 32px; label: "Thêm";
+                            clicked => {
+                                root.add-app(root.new-app-name, root.new-app-url);
+                                root.add-modal-open = false;
                             }
                         }
                     }
@@ -930,18 +1368,15 @@ export component AppWindow inherits Window {
             background: #00000088;
             TouchArea { clicked => { root.cmd-modal-open = false; } }
             Rectangle {
-                width: 380px; height: 330px;
+                width: 390px; height: 340px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                border-radius: 12px;
-                background: Theme.card;
-                border-width: 1px;
-                border-color: Theme.border;
+                border-radius: 12px; background: Theme.card; border-width: 1px; border-color: Theme.border;
                 TouchArea {}
                 VerticalLayout {
                     padding: 14px; spacing: 8px;
                     HorizontalLayout {
-                        Text { text: "Chuyển nhanh (Ctrl+K)"; color: Theme.gold; font-size: 12.5px; font-weight: 800; }
+                        Text { text: "Chuyển nhanh (Ctrl+K)"; color: Theme.gold; font-size: 13px; font-weight: 800; }
                         Rectangle { horizontal-stretch: 1; }
                         Text { text: "Esc để đóng"; color: Theme.muted; font-size: 10px; }
                     }
@@ -956,11 +1391,16 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             spacing: 3px;
                             for app in root.filtered-apps : Rectangle {
-                                height: 32px;
-                                border-radius: 6px;
+                                height: 34px; border-radius: 6px;
                                 background: cta.has-hover ? Theme.hover : transparent;
                                 HorizontalLayout {
                                     padding-left: 10px; padding-right: 10px;
+                                    spacing: 8px;
+                                    Rectangle {
+                                        width: 20px; height: 20px; border-radius: 5px;
+                                        background: app.accent;
+                                        Text { text: app.glyph; color: #FFFFFF; font-size: 8px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                                    }
                                     Text { text: app.name; color: Theme.text; font-size: 12px; font-weight: 600; vertical-alignment: center; }
                                     Rectangle { horizontal-stretch: 1; }
                                     Text { text: app.shortcut; color: Theme.muted; font-size: 10px; vertical-alignment: center; }
@@ -979,41 +1419,28 @@ export component AppWindow inherits Window {
             }
         }
 
-        // Unified Native Toast Notification (bottom-right)
+        // Toast Banner
         if root.toast-visible : Rectangle {
             width: 320px; height: 74px;
             x: parent.width - self.width - 18px;
             y: parent.height - self.height - 18px;
-            border-radius: 10px;
-            background: Theme.card;
-            border-width: 1px;
-            border-color: Theme.gold;
-
+            border-radius: 10px; background: Theme.card; border-width: 1px; border-color: Theme.gold;
             Rectangle { x: 0; y: 0; width: 4px; height: parent.height; background: root.toast-color; border-radius: 2px; }
-
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.toast-click(); }
-            }
-
+            TouchArea { mouse-cursor: pointer; clicked => { root.toast-click(); } }
             HorizontalLayout {
-                padding-left: 12px; padding-right: 10px;
-                spacing: 10px;
+                padding-left: 12px; padding-right: 10px; spacing: 10px;
                 Rectangle {
                     width: 34px; height: 34px; border-radius: 8px;
                     background: root.toast-color;
                     Text { text: root.toast-icon; color: #FFFFFF; font-size: 14px; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
                 }
                 VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: 2px;
+                    horizontal-stretch: 1; alignment: center; spacing: 2px;
                     Text { text: root.toast-title; color: Theme.gold; font-size: 11.5px; font-weight: 800; overflow: elide; }
                     Text { text: root.toast-msg; color: Theme.text; font-size: 10.5px; overflow: elide; }
                 }
                 TouchArea {
-                    width: 20px; height: 20px;
-                    mouse-cursor: pointer;
+                    width: 20px; height: 20px; mouse-cursor: pointer;
                     clicked => { root.toast-dismiss(); }
                     Text { text: "✕"; color: Theme.muted; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
                 }

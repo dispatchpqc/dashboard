@@ -1,0 +1,196 @@
+import { Theme } from "theme.slint";
+
+export component IconBtn inherits Rectangle {
+    in property <string> label: "";
+    in property <color> fg: Theme.text;
+    in property <length> font-size: 12px;
+    in property <int> font-weight: 700;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 28px;
+    border-radius: 7px;
+    background: root.active ? Theme.red-soft : (ta.has-hover ? Theme.hover : Theme.card);
+    border-width: 1px;
+    border-color: root.active ? Theme.red : (ta.has-hover ? Theme.gold : Theme.border);
+
+    Text {
+        text: root.label;
+        color: root.active ? Theme.red : root.fg;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component PrimaryBtn inherits Rectangle {
+    in property <string> label: "";
+    in property <color> bg: Theme.red;
+    in property <color> bg-hover: Theme.red-dark;
+    in property <length> font-size: 12px;
+    callback clicked();
+
+    height: 34px;
+    border-radius: 8px;
+    background: ta.has-hover ? root.bg-hover : root.bg;
+
+    Text {
+        text: root.label;
+        color: #FFFFFF;
+        font-size: root.font-size;
+        font-weight: 800;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component KpiCard inherits Rectangle {
+    in property <string> title: "";
+    in property <string> value: "0";
+    in property <string> sub: "";
+    in property <color> accent: Theme.blue;
+
+    height: 82px;
+    border-radius: 10px;
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.border;
+    clip: true;
+
+    Rectangle {
+        x: 0;
+        y: 12px;
+        width: 3px;
+        height: parent.height - 24px;
+        border-radius: 2px;
+        background: root.accent;
+    }
+
+    VerticalLayout {
+        padding-left: 14px;
+        padding-right: 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        alignment: center;
+        spacing: 2px;
+
+        Text {
+            text: root.title;
+            color: Theme.muted;
+            font-size: 9.5px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            overflow: elide;
+        }
+        Text {
+            text: root.value;
+            color: Theme.text;
+            font-size: 22px;
+            font-weight: 800;
+        }
+        Text {
+            text: root.sub;
+            color: root.accent;
+            font-size: 10px;
+            font-weight: 700;
+            overflow: elide;
+        }
+    }
+}
+
+export component FilterPill inherits Rectangle {
+    in property <string> label: "";
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 26px;
+    border-radius: 6px;
+    background: root.active ? Theme.red-soft : (ta.has-hover ? Theme.hover : Theme.bg-deep);
+    border-width: 1px;
+    border-color: root.active ? Theme.red : Theme.border;
+
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        Text {
+            text: root.label;
+            color: root.active ? Theme.red : Theme.text;
+            font-size: 10.5px;
+            font-weight: 700;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component StatusPill inherits Rectangle {
+    in property <string> label: "";
+    in property <string> kind: "scheduled"; // airborne | landed | approaching | delay | scheduled
+
+    height: 21px;
+    border-radius: 5px;
+    background: root.kind == "airborne" ? Theme.gold-soft
+        : root.kind == "landed" ? Theme.green-soft
+        : root.kind == "approaching" ? Theme.blue-soft
+        : root.kind == "delay" ? Theme.red-soft
+        : Theme.kbd-bg;
+    border-width: 1px;
+    border-color: root.kind == "airborne" ? Theme.gold-border
+        : root.kind == "landed" ? Theme.green-border
+        : root.kind == "approaching" ? Theme.blue-border
+        : root.kind == "delay" ? Theme.red-border
+        : Theme.border;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        Text {
+            text: root.label;
+            color: root.kind == "airborne" ? Theme.gold
+                : root.kind == "landed" ? Theme.green
+                : root.kind == "approaching" ? Theme.blue
+                : root.kind == "delay" ? Theme.red
+                : Theme.muted;
+            font-size: 9px;
+            font-weight: 800;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+export component DocCheckPill inherits Rectangle {
+    in property <bool> ok: true;
+
+    width: 48px;
+    height: 22px;
+    border-radius: 5px;
+    background: root.ok ? Theme.green-soft : Theme.red-soft;
+    border-width: 1px;
+    border-color: root.ok ? Theme.green-border : Theme.red-border;
+
+    Text {
+        text: root.ok ? "OK" : "THIẾU";
+        color: root.ok ? Theme.green : Theme.red;
+        font-size: 9px;
+        font-weight: 800;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
