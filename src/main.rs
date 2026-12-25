@@ -208,6 +208,17 @@ struct AppState {
     last_wv_hidden_for_overlay: bool,
 }
 
+thread_local! {
+    static APP_STATE: RefCell<Option<Rc<RefCell<AppState>>>> = const { RefCell::new(None) };
+}
+
+fn with_state<F: FnOnce(&Rc<RefCell<AppState>>)>(f: F) {
+    let rc_opt = APP_STATE.with(|slot| slot.borrow().clone());
+    if let Some(rc) = rc_opt {
+        f(&rc);
+    }
+}
+
 fn start_local_server() -> u16 {
     let listener = TcpListener::bind("127.0.0.1:0").expect("Failed to bind local server");
     let port = listener.local_addr().unwrap().port();
@@ -926,7 +937,6 @@ fn create_tab_webview(
     };
 
     let dl_ui = ui_weak.clone();
-    let dl_st = state_rc.clone();
 
     let mut st_mut = state_rc.borrow_mut();
     let mut builder = WebViewBuilder::with_web_context(&mut st_mut.web_context)
@@ -948,16 +958,17 @@ fn create_tab_webview(
                         .unwrap_or_else(|| "file".into());
                     let p_str = p.to_string_lossy().to_string();
                     let ui_c = dl_ui.clone();
-                    let st_c = dl_st.clone();
                     let _ = slint::invoke_from_event_loop(move || {
-                        if let Some(ui) = ui_c.upgrade() {
-                            let mut st = st_c.borrow_mut();
-                            st.downloads.insert(0, DownloadedFile { name: name.clone(), path: p_str.clone() });
-                            st.toast_action_app = None;
-                            st.toast_action_file = Some((p_str, is_inline_viewable(&name)));
-                            show_toast_banner(&ui, &mut st, "↓", "#2E7D32", "Đã tải xong tệp", &name);
-                            sync_ui_lists(&ui, &st);
-                        }
+                        with_state(|st_c| {
+                            if let Some(ui) = ui_c.upgrade() {
+                                let mut st = st_c.borrow_mut();
+                                st.downloads.insert(0, DownloadedFile { name: name.clone(), path: p_str.clone() });
+                                st.toast_action_app = None;
+                                st.toast_action_file = Some((p_str, is_inline_viewable(&name)));
+                                show_toast_banner(&ui, &mut st, "↓", "#2E7D32", "Đã tải xong tệp", &name);
+                                sync_ui_lists(&ui, &st);
+                            }
+                        });
                     });
                 }
             }
@@ -965,11 +976,9 @@ fn create_tab_webview(
 
     if app.kind == "dsp" {
         let brf_ui = ui_weak.clone();
-        let brf_st = state_rc.clone();
         builder = builder.with_ipc_handler(move |req| {
             let body = req.body().clone();
             let ui_c = brf_ui.clone();
-            let st_c = brf_st.clone();
             let _ = slint::invoke_from_event_loop(move || {
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
                     if v.get("cmd").and_then(|c| c.as_str()) == Some("brf_update") {
@@ -986,34 +995,36 @@ fn create_tab_webview(
                                 target_ms,
                             })
                         });
-                        if let Some(ui) = ui_c.upgrade() {
-                            let mut st = st_c.borrow_mut();
-                            st.brf_target = parsed;
-                            update_brf_ui(&ui, &st.brf_target);
-                        }
+                        with_state(|st_c| {
+                            if let Some(ui) = ui_c.upgrade() {
+                                let mut st = st_c.borrow_mut();
+                                st.brf_target = parsed;
+                                update_brf_ui(&ui, &st.brf_target);
+                            }
+                        });
                     }
                 }
             });
         });
     } else if app.kind == "ai" {
-        let ai_st = state_rc.clone();
         builder = builder.with_ipc_handler(move |req| {
             let body = req.body().clone();
-            let st_c = ai_st.clone();
             let _ = slint::invoke_from_event_loop(move || {
                 if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
                     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
                         "ready" => {
                             if let Ok(raw) = fs::read_to_string(ai_kb_path()) {
-                                let st = st_c.borrow();
-                                if let Some(wv) = st.tabs.get("ai") {
-                                    if let Ok(esc) = serde_json::to_string(&raw) {
-                                        let _ = wv.evaluate_script(&format!(
-                                            "window.__loadKB && window.__loadKB({});",
-                                            esc
-                                        ));
+                                with_state(|st_c| {
+                                    let st = st_c.borrow();
+                                    if let Some(wv) = st.tabs.get("ai") {
+                                        if let Ok(esc) = serde_json::to_string(&raw) {
+                                            let _ = wv.evaluate_script(&format!(
+                                                "window.__loadKB && window.__loadKB({});",
+                                                esc
+                                            ));
+                                        }
                                     }
-                                }
+                                });
                             }
                         }
                         "save_kb" => {
@@ -1029,17 +1040,16 @@ fn create_tab_webview(
     } else if matches!(app.id.as_str(), "outlook" | "teams") {
         let watcher = unread_watcher_js(&app.id);
         let n_ui = ui_weak.clone();
-        let n_st = state_rc.clone();
         builder = builder
             .with_initialization_script(&watcher)
             .with_ipc_handler(move |req| {
                 let body = req.body().clone();
                 let ui_c = n_ui.clone();
-                let st_c = n_st.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
                         let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("");
                         let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
+                        with_state(|st_c| {
                         if let Some(ui) = ui_c.upgrade() {
                             let mut st = st_c.borrow_mut();
                             if cmd == "unread" {
@@ -1078,6 +1088,7 @@ fn create_tab_webview(
                                 sync_ui_lists(&ui, &st);
                             }
                         }
+                        });
                     }
                 });
             });
@@ -1280,6 +1291,8 @@ fn main() {
         last_bounds: (0, 0, 0, 0),
         last_wv_hidden_for_overlay: false,
     }));
+
+    APP_STATE.with(|slot| { *slot.borrow_mut() = Some(state.clone()); });
 
     // Initial clock values
     let (vn, utc) = format_clocks();
