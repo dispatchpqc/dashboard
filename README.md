@@ -10,7 +10,9 @@
 Máy chạy cần WebView2 Runtime (có sẵn trên Windows 11 và phần lớn Windows 10) và `curl.exe` (có sẵn từ Windows 10).
 
 ## Bảng Lọc chuyến bay
-- **Trạng thái**: lấy tín hiệu ADS-B từ [adsb.lol](https://adsb.lol) (dữ liệu ODbL) theo callsign `SPQ` + số hiệu.
+- **Trạng thái**: lấy tín hiệu ADS-B từ [adsb.lol](https://adsb.lol) (dữ liệu ODbL) theo số đăng ký tàu, dùng callsign SPQ + số hiệu nếu thiếu REG.
+  Từ 3 giờ trước STD, WorkHub tra vị trí theo REG. «Đã ở DEP» cần tín hiệu mặt đất trong 5 km quanh tọa độ [OurAirports](https://ourairports.com/data/) và vị trí không quá 150 giây tuổi. Đây là thông tin tham khảo, không xác nhận tàu đã vào bãi hoặc sẵn sàng khai thác.
+  «Chờ tàu về» cho biết tàu đang ở ngoài vùng sân bay đi, chưa xác nhận hướng bay. «Chờ tàu đáp» cho biết tàu ở gần sân, đang bay với số hiệu khác. Thiếu tín hiệu trước STD sẽ hiện «Chưa rõ vị trí». Bộ lọc Chờ tàu gom hai trạng thái chờ.
   Nhãn «theo lịch» nghĩa là không có tín hiệu, app ước tính theo STD/STA trong crewlist, **không phải xác nhận tàu đã đáp**.
   Bấm vào trạng thái để mở Flightradar24.
 - **OFP / GD**: bấm «Kiểm tra OFP & GD» (cần SharePoint Bridge cổng 8765).

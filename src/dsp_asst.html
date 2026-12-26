@@ -3066,6 +3066,9 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
             tr.className = 'flight-row ' + (isFirst ? 'first' : 'cont');
             if (f.stdDt) tr.dataset.utc = Date.UTC(f.stdDt.getFullYear(), f.stdDt.getMonth(), f.stdDt.getDate(), f.stdDt.getHours(), f.stdDt.getMinutes());
             tr.dataset.flt = f.flt;
+            tr.dataset.reg = String(f.reg||'').trim().toUpperCase();
+            tr.dataset.dep = String(f.dep||'').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
+            tr.dataset.arr = String(f.arr||'').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
             if (f.staDt) tr.dataset.sta = Date.UTC(f.staDt.getFullYear(), f.staDt.getMonth(), f.staDt.getDate(), f.staDt.getHours(), f.staDt.getMinutes());
             if (local.date) {
               tr.dataset.vn = local.date.getTime();

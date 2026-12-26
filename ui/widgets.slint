@@ -15,6 +15,7 @@ export component IconButton inherits Rectangle {
     height: 32px;
     border-radius: 8px;
     background: ta.has-hover ? Theme.hover : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
     Icon { source: root.icon; colorize: ta.has-hover ? Theme.text : root.tint; width: 17px; height: 17px; }
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
@@ -27,6 +28,7 @@ export component Button inherits Rectangle {
     height: 36px;
     border-radius: 9px;
     background: primary ? (ta.has-hover ? Theme.red-hover : Theme.red) : (ta.has-hover ? Theme.hover : Theme.card);
+    animate background { duration: 120ms; easing: ease-out; }
     border-width: primary ? 0px : 1px;
     border-color: Theme.border;
     label-text := Text {
@@ -51,6 +53,7 @@ export component Field inherits Rectangle {
     border-radius: 9px;
     background: Theme.field;
     border-width: input.has-focus ? 2px : 1px;
+    animate border-color { duration: 120ms; easing: ease-out; }
     border-color: input.has-focus ? Theme.accent : Theme.border;
     TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }
     Rectangle {

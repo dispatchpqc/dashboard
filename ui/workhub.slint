@@ -359,6 +359,7 @@ export component AppWindow inherits Window {
                                     height: 38px;
                                     border-radius: 9px;
                                     background: app.is_active ? Theme.active : item-ta.has-hover ? Theme.hover : transparent;
+                                    animate background { duration: 135ms; easing: ease-out; }
                                     item-ta := TouchArea { mouse-cursor: pointer; clicked => { root.switch-app(app.id); } }
                                     if app.is_active : Rectangle { x: 0; y: (parent.height - 20px) / 2; width: 3px; height: 20px; border-radius: 2px; background: Theme.accent; }
                                     HorizontalLayout {

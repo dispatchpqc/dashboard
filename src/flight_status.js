@@ -3,11 +3,8 @@
 (function () {
   'use strict';
   const MIN = 60000;
-  const SEEN_KEY = 'wh_airborne_v1';
   const docState = new Map();   // folderPath -> { ofp, gd }
-  const liveState = new Map();  // key chuyến -> { at, ac }
-  let seen = {};
-  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); } catch (e) {}
+  const liveState = new Map();  // REG hoặc callsign -> { at, delay, ac }
   let filter = 'all';
   let polling = false;
   let checking = false;
@@ -22,9 +19,10 @@
     '<div class="wh-seg" role="group" aria-label="Lọc theo trạng thái">' +
       '<button type="button" data-f="all" class="on">Tất cả <b></b></button>' +
       '<button type="button" data-f="open">Chưa đáp <b></b></button>' +
+      '<button type="button" data-f="waiting">Chờ tàu <b></b></button>' +
       '<button type="button" data-f="landed">Đã đáp <b></b></button>' +
     '</div>' +
-    '<span class="wh-note">Vị trí: adsb.lol · «theo lịch» = chưa có tín hiệu, ước tính theo giờ crewlist</span>' +
+    '<span class="wh-note">Vị trí tàu · ADS-B (adsb.lol) · «theo lịch» là ước tính</span>' +
     '<button type="button" class="btn wh-check">Kiểm tra OFP &amp; GD</button>';
   card.insertBefore(bar, card.firstChild);
 
@@ -34,30 +32,94 @@
     return { callsign: 'SPQ' + num, number: num };
   };
   const rows = () => Array.from(body.querySelectorAll('tr.flight-row'));
-  const keyOf = tr => tr.dataset.flt + '|' + tr.dataset.utc;
+  // OurAirports airport reference points (public domain). Proximity is not gate readiness.
+  const airports = {
+    BKK: [13.6811,100.747002],
+    BMV: [12.668299675,108.120002747],
+    CAH: [9.177667,105.177778],
+    CGK: [-6.12557,106.655998],
+    CXR: [11.9982,109.219002],
+    DAD: [16.0439,108.198997],
+    DIN: [21.3974990845,103.008003235],
+    DLI: [11.750556,108.366997],
+    DMK: [13.9126,100.607002],
+    HAN: [21.221201,105.806999],
+    HKG: [22.31184,113.914862],
+    HPH: [20.817428,106.724315],
+    HUI: [16.400581,107.704094],
+    ICN: [37.469101,126.450996],
+    KIX: [34.427299,135.244003],
+    KUL: [2.74558,101.709999],
+    NRT: [35.76858,140.388714],
+    PQC: [10.169783,103.99353],
+    PXU: [14.004500389099121,108.01699829101562],
+    SGN: [10.8188,106.652],
+    SIN: [1.35019,103.994003],
+    TBB: [13.0496,109.334],
+    THD: [19.901667,105.467778],
+    TPE: [25.0777,121.233002],
+    UIH: [13.955,109.042],
+    VCA: [10.083397,105.709371],
+    VCL: [15.4033,108.706001],
+    VDH: [17.515,106.590556],
+    VDO: [21.120693,107.41539],
+    VII: [18.7376003265,105.67099762],
+    VKG: [9.95802997234,105.132379532]
+  };
+  const normalize = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const registration = tr => {
+    const s = tr.dataset.reg || '';
+    if (/^VNA[0-9]{3}$/.test(s)) return 'VN-'+s.slice(2);
+    return /^(?=.{4,10}$)[A-Z0-9]{1,3}-?[A-Z0-9]{2,6}$/.test(s) ? s : '';
+  };
+  const queryOf = tr => registration(tr) ? 'reg/' + registration(tr) : callsignOf(tr.dataset.flt).callsign;
+  const distance = (ac, code) => {
+    const point = airports[code];
+    if (!point || !Number.isFinite(ac.lat) || !Number.isFinite(ac.lon) ||
+        Math.abs(ac.lat)>90 || Math.abs(ac.lon)>180) return NaN;
+    const [lat,lon] = point;
+    return 111.2 * Math.hypot(ac.lat-lat, (ac.lon-lon)*Math.cos(lat*Math.PI/180));
+  };
+  const current = (rec, now, field) => rec && rec.ac && Number.isFinite(rec.ac[field]) &&
+    rec.ac[field]>=0 && now-rec.at+rec.delay+rec.ac[field]*1000 <= 150000;
 
-  /** Trả về { cls, text, landed, live, estimate, title } */
   function statusOf(tr, now) {
-    const dep = Number(tr.dataset.utc || 0);
-    if (!dep) return { cls: 'idle', text: 'Không rõ giờ', landed: false, estimate: true };
-    const sta = Number(tr.dataset.sta || 0);
-    const arr = sta || dep + 120 * MIN;
-    const key = keyOf(tr);
-    const rec = liveState.get(key);
-    const ac = rec && now - rec.at < 4 * MIN ? rec.ac : null;
-    const inWindow = now >= dep - 45 * MIN && now <= arr + 240 * MIN;
-    if (ac && inWindow) {
-      const ground = ac.alt_baro === 'ground';
-      if (!ground) return { cls: 'air', text: 'Đang bay', landed: false, live: true,
-        title: 'Tín hiệu ADS-B: ' + (ac.alt_baro || '?') + ' ft · ' + Math.round(ac.gs || 0) + ' kt' };
-      if (seen[key] || now >= arr - 10 * MIN) return { cls: 'done', text: 'Đã đáp', landed: true, title: 'ADS-B: trên mặt đất' };
-      return { cls: 'wait', text: 'Dưới đất', landed: false, title: 'ADS-B: đang ở mặt đất, chưa thấy cất cánh' };
+    const dep = Number(tr.dataset.utc);
+    const sta = Number(tr.dataset.sta);
+    const arr = sta || dep + 120*MIN;
+    const depCode = tr.dataset.dep, arrCode = tr.dataset.arr;
+    const rec = liveState.get(queryOf(tr));
+    const ac = current(rec,now,'seen') ? rec.ac : null;
+    const reg = registration(tr);
+    const prep = now >= dep-180*MIN && now < dep;
+    const unknown = {cls:'idle',text:'Chưa rõ vị trí',detail:'Trước STD',title:'Chưa xác nhận được vị trí tàu tại sân bay đi'};
+    if (!dep) return {cls:'idle',text:'Không rõ giờ'};
+    if (ac && now>=dep-180*MIN && now<=arr+180*MIN) {
+      const ground = ac.alt_baro==='ground';
+      const airborne = Number.isFinite(ac.alt_baro);
+      const flight = normalize(ac.flight);
+      const same = flight===callsignOf(tr.dataset.flt).callsign;
+      const freshPos = current(rec,now,'seen_pos');
+      const km = freshPos ? distance(ac,depCode) : NaN;
+      const info = 'ADS-B · '+normalize(ac.r)+' · '+(flight||'chưa có số hiệu');
+      if (same && airborne && now>=dep-45*MIN)
+        return {cls:'air',text:'Đang bay',live:true,title:info+' · '+ac.alt_baro+' ft'};
+      if (same && ground && now>=dep && freshPos && distance(ac,arrCode)<=5)
+        return {cls:'done',text:'Đã đáp',landed:true,title:info+' · Trên mặt đất gần sân bay đến'};
+      if (ground && km<=5 && now<arr)
+        return {cls:'ready',text:'Đã ở '+depCode,detail:'Trên mặt đất',title:info+' · Trong bán kính 5 km, chưa xác nhận sẵn sàng khai thác'};
+      if (reg && (prep || (now>=dep && now<arr && flight && !same && distance(ac,arrCode)>5)) && km>5 && (ground || (airborne && flight && !same)))
+        return {cls:'wait',waiting:true,text:'Chờ tàu về',detail:depCode+' · '+Math.round(km)+' km',title:info+' · Cách sân bay đi '+Math.round(km)+' km. Chưa xác nhận điểm đến của chặng trước.'};
+      if (reg && (prep || (now>=dep && now<arr)) && airborne && flight && !same && km<=5)
+        return {cls:'wait',waiting:true,text:'Chờ tàu đáp',detail:depCode+' · gần sân',title:info+' · Chưa có tín hiệu trên mặt đất'};
+      if (now>=dep && ground && same)
+        return {cls:'idle',text:'Dưới đất',title:info+' · Chưa xác nhận sân bay'};
     }
-    if (seen[key] && now >= arr) return { cls: 'done', text: 'Đã đáp', landed: true, title: 'Đã thấy bay, nay hết tín hiệu sau giờ đến' };
-    const noSta = sta ? '' : ' (file không có STA, tạm tính 2 giờ bay)';
-    if (now < dep) return { cls: 'wait', text: 'Chưa bay', landed: false, title: 'Chưa đến STD' };
-    if (now < arr + 15 * MIN) return { cls: 'air', text: 'Đang bay', landed: false, estimate: true, title: 'Ước tính theo lịch' + noSta };
-    return { cls: 'done', text: 'Đã đáp', landed: true, estimate: true, title: 'Ước tính theo lịch, bấm để xem trên Flightradar24' + noSta };
+    if (prep) return unknown;
+    if (now<dep) return {cls:'wait',text:'Chưa bay',title:'Kiểm tra vị trí từ 3 giờ trước STD'};
+    const title='Ước tính theo crewlist, chưa xác nhận bằng ADS-B'+(sta?'':' · tạm tính 2 giờ bay');
+    return now<arr+15*MIN ? {cls:'air',text:'Đang bay',estimate:true,title}
+      : {cls:'done',text:'Đã đáp',landed:true,estimate:true,title};
   }
 
   function docCell(td, value) {
@@ -71,71 +133,81 @@
 
   function paint() {
     const now = Date.now();
-    let landed = 0, total = 0;
+    let landed = 0, total = 0, waiting = 0;
     for (const tr of rows()) {
       const st = statusOf(tr, now);
       total++;
       if (st.landed) landed++;
+      if (st.waiting) waiting++;
       const td = tr.querySelector('td.c-status');
       if (td) {
         const clickable = !st.landed || st.estimate;
         const html = '<button type="button" class="wh-status ' + st.cls + (st.estimate ? ' est' : '') + '"' +
           (clickable ? '' : ' disabled') + ' data-live="' + (st.live ? 1 : 0) + '" title="' + (st.title || '') +
           (clickable ? ' · Mở Flightradar24' : '') + '">' + st.text +
-          (st.estimate ? '<small>theo lịch</small>' : st.live ? '<small>trực tiếp</small>' : '') + '</button>';
+          (st.detail ? '<small>'+st.detail+'</small>' : st.estimate ? '<small>theo lịch</small>' : st.live ? '<small>trực tiếp</small>' : '') + '</button>';
         if (td._html !== html) { td.innerHTML = html; td._html = html; }
       }
       const doc = docState.get(tr.dataset.folder) || {};
       const o = tr.querySelector('td.c-ofp'), g = tr.querySelector('td.c-gd');
       if (o) docCell(o, doc.ofp);
       if (g) docCell(g, doc.gd);
-      tr.hidden = (filter === 'open' && st.landed) || (filter === 'landed' && !st.landed);
+      const hidden = (filter === 'waiting' && !st.waiting) || (filter === 'open' && st.landed) || (filter === 'landed' && !st.landed);
+      if (tr.hidden !== hidden) tr.hidden = hidden;
     }
     // Ẩn tiêu đề nhóm khi mọi chuyến trong nhóm đã bị lọc
     for (const head of body.querySelectorAll('tr.group-header')) {
       let el = head.nextElementSibling, visible = false;
       while (el && !el.classList.contains('group-header')) {
         if (el.classList.contains('flight-row') && !el.hidden) visible = true;
-        if (el.classList.contains('sep-row')) { el.hidden = !visible; break; }
+        if (el.classList.contains('sep-row')) { if (el.hidden === visible) el.hidden = !visible; break; }
         el = el.nextElementSibling;
       }
-      head.hidden = !visible;
+      if (head.hidden === visible) head.hidden = !visible;
     }
-    const counts = { all: total, open: total - landed, landed };
-    bar.querySelectorAll('.wh-seg button').forEach(b => { b.querySelector('b').textContent = counts[b.dataset.f]; });
+    const counts = { all: total, open: total - landed, waiting, landed };
+    bar.querySelectorAll('.wh-seg button').forEach(b => { const count = b.querySelector('b'), value = String(counts[b.dataset.f]); if (count.textContent !== value) count.textContent = value; });
   }
 
+  let retryAfter=0;
+  const active = () => !document.hidden && card.getClientRects().length>0;
   async function poll() {
-    if (polling) return;
-    polling = true;
+    if (polling || !active() || Date.now()<retryAfter) return;
+    polling=true;
     try {
-      const now = Date.now();
-      const due = rows().filter(tr => {
-        const dep = Number(tr.dataset.utc || 0);
-        const arr = Number(tr.dataset.sta || 0) || dep + 120 * MIN;
-        const rec = liveState.get(keyOf(tr));
-        return dep && now >= dep - 30 * MIN && now <= arr + 180 * MIN && (!rec || now - rec.at > 55000);
-      }).slice(0, 20);
-      for (const tr of due) {
-        const key = keyOf(tr);
-        try {
-          const r = await fetch('/api/live/' + callsignOf(tr.dataset.flt).callsign, { cache: 'no-store' });
-          if (!r.ok) continue;
-          const data = await r.json();
-          const ac = (data.ac || [])[0] || null;
-          liveState.set(key, { at: Date.now(), ac });
-          if (ac && ac.alt_baro !== 'ground' && Date.now() >= Number(tr.dataset.utc) - 20 * MIN) {
-            seen[key] = Date.now();
-          }
-        } catch (e) { /* mất mạng: dùng ước tính theo lịch */ }
-        paint();
-        await new Promise(res => setTimeout(res, 1100));
+      const now=Date.now(), due=new Set();
+      for (const [q,rec] of liveState) if(now-rec.at>6*60*MIN) liveState.delete(q);
+      for (const tr of rows()) {
+        const dep=Number(tr.dataset.utc), arr=Number(tr.dataset.sta)||dep+120*MIN;
+        const q=queryOf(tr), rec=liveState.get(q);
+        if (dep && now>=dep-180*MIN && now<=arr+180*MIN && (!rec || now-rec.at>=120000)) due.add(q);
       }
-      for (const k of Object.keys(seen)) if (Date.now() - seen[k] > 3 * 86400000) delete seen[k];
-      try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch (e) {}
-    } finally {
-      polling = false;
-    }
+      for (const q of Array.from(due).slice(0,20)) {
+        if (!active()) break;
+        try {
+          const r=await fetch('/api/live/'+q,{cache:'no-store'});
+          if (!r.ok) throw Error('ADS-B unavailable');
+          const data=await r.json();
+          const matches=(data.ac||[]).filter(a=>q.startsWith('reg/')
+            ? normalize(a.r)===normalize(q.slice(4)) : normalize(a.flight)===q);
+          const ac=matches.length===1 ? matches[0] : null;
+          const timestamp=data.now>1e12 ? data.now : data.now*1000;
+          const at=Date.now();
+          liveState.set(q,{at,delay:Math.max(0,at-timestamp)||0,ac:Number.isFinite(timestamp) && Math.abs(at-timestamp)>150000 ? null : ac});
+          bar.querySelector('.wh-note').textContent='ADS-B · adsb.lol · «theo lịch» là ước tính';
+          schedulePaint();
+        } catch {
+          retryAfter=Date.now()+5*MIN;
+          bar.querySelector('.wh-note').textContent='ADS-B tạm gián đoạn · «theo lịch» là ước tính';
+          break;
+        }
+        await new Promise(resolve=>setTimeout(resolve,1200));
+      }
+    } finally { polling=false; }
+  }
+  let frame=0;
+  function schedulePaint(){
+    if (!frame) frame=requestAnimationFrame(()=>{frame=0;if(active()) paint();});
   }
 
   /* ---------- OFP / GD ---------- */
@@ -234,8 +306,10 @@
     }
   });
 
-  new MutationObserver(() => { paint(); poll(); }).observe(body, { childList: true });
-  setInterval(paint, 20000);
+  new MutationObserver(() => { schedulePaint(); poll(); }).observe(body, { childList: true });
+  document.addEventListener('visibilitychange',()=>{schedulePaint();poll();});
+  new IntersectionObserver(()=>{schedulePaint();poll();}).observe(card);
+  setInterval(schedulePaint, 20000);
   setInterval(poll, 30000);
 
   window.__whSetTheme = theme => applyTheme(theme === 'dark');

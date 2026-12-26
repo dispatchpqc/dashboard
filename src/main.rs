@@ -290,12 +290,16 @@ fn quiet_command(program: &str) -> Command {
     cmd
 }
 
-/// Vị trí ADS-B hiện tại theo callsign (adsb.lol, dữ liệu mở ODbL).
-fn fetch_live(callsign: &str) -> Option<Vec<u8>> {
-    if callsign.len() < 3 || callsign.len() > 8 || !callsign.chars().all(|c| c.is_ascii_alphanumeric()) {
+/// Only allow a callsign or registration on the fixed ADS-B host.
+fn fetch_live(query: &str) -> Option<Vec<u8>> {
+    let (kind, id) = match query.strip_prefix("reg/") {
+        Some(reg) => ("reg", reg),
+        None => ("callsign", query),
+    };
+    if !(3..=10).contains(&id.len()) || !id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
         return None;
     }
-    let url = format!("https://api.adsb.lol/v2/callsign/{}", callsign);
+    let url = format!("https://api.adsb.lol/v2/{}/{}", kind, id);
     let out = quiet_command("curl").args(["-s", "-f", "-m", "8", &url]).output().ok()?;
     out.status.success().then_some(out.stdout)
 }

@@ -1119,7 +1119,7 @@ body{background:#FBF8F2}
 
 </style>
 <style>
-html:root{--cream:#F1F5FA;--paper:#fff;--ink:#161B26;--ink-soft:#53637A;--line:#D9E1EB;--line-soft:#E8EDF4;--red:#C81E2B;--gold-deep:#A64D08}
+html:root{--cream:#DFE5ED;--paper:#EEF2F6;--ink:#161B26;--ink-soft:#53637A;--line:#C4CFDC;--line-soft:#D6DFE9;--red:#C81E2B;--gold-deep:#A64D08}
 html:root[data-theme="dark"]{--cream:#0C1422;--paper:#16253A;--ink:#E9EDF5;--ink-soft:#ACBBD0;--line:#30425B;--line-soft:#25364B;--gold-deep:#FFA63D;color-scheme:dark}
 body,button,select,input{font-family:"Segoe UI",system-ui,sans-serif}
 html body .sun-field,html body .controls{background:var(--paper);box-shadow:none}
@@ -1134,6 +1134,18 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--gold-deep);out
 #registration{width:min(900px,96vw);height:94vh;max-height:96vh;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
 #registration::backdrop{background:#061123aa}
 #registration iframe{display:block;margin-top:10px;width:100%;height:calc(100% - 52px);border:0}
+
+html body .overlay.show{backdrop-filter:none}
+html body .overlay{transition:opacity 150ms ease-out}
+html body :is(.personcard,.dutyitem,.kpi,.empty-state .icon-wrap,.btn-action.primary:hover,.dutysec h3 span){animation:none!important;transition:background-color 130ms,border-color 130ms}
+html body :is(.personcard,.dutyitem,.kpi):hover{transform:none;box-shadow:none;border-color:var(--gold-deep)}
+html body .sun-field :is(h1,.brandrow,.lede),html body .kpirow,html body .controls{animation:fadeIn 170ms ease-out both}
+html body .modal{animation:pop 165ms ease-out}
+
+button {transition:background-color 130ms ease-out,border-color 130ms ease-out,color 130ms ease-out}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>

@@ -2,8 +2,8 @@
 html:root {
   --red:#C81E2B; --red-dark:#A8131F; --red-soft:#C81E2B14;
   --gold:#B45309; --gold-dark:#92400E; --gold-soft:#B4530914;
-  --bg:#F1F5FA; --card:#FFFFFF; --sidebar:#FFFFFF; --border:#D9E1EB;
-  --text:#161B26; --muted:#5F6878; --hover:#F1F3F6; --field:#F1F3F6;
+  --bg:#DFE5ED; --card:#EEF2F6; --sidebar:#EEF2F6; --border:#C4CFDC;
+  --text:#161B26; --muted:#4E5C70; --hover:#E3E9F0; --field:#E3E9F0;
   --ok:#12804A; --ok-soft:#12804A17; --bad:#B4121F; --bad-soft:#B4121F14;
   --air:#1D5FD1; --air-soft:#1D5FD117; --shadow:none;
 }
@@ -114,3 +114,24 @@ html body .upload-area::before { content:""; display:block; width:40px; height:4
 html body #page-ofp .upload-area::before { transform:rotate(180deg); }
 html body .upload-area p:first-of-type { font-weight:700 !important; font-size:18px !important; }
 html body .btn:focus-visible { outline:2px solid var(--air); outline-offset:3px; }
+
+/* Chỉ chuyển động phần được thao tác, giữ cố định các dòng bảng. */
+html body .page.active{animation:wh-enter 165ms cubic-bezier(.2,.7,.3,1)}
+@keyframes wh-enter{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+html body :is(.group-header,.export-btn,.fade-in){animation:none!important}
+html body .card,html body #resultTable tbody tr{transition:none}
+html body .upload-area{transition:background-color 150ms ease-out,border-color 150ms ease-out}
+html body .upload-area:hover,html body .btn:hover{transform:none}
+html body .mode-switch-thumb{transition:transform 175ms cubic-bezier(.2,.75,.25,1)}
+html body .btn,html body .wh-seg button{transition:background-color 130ms ease-out,border-color 130ms ease-out,transform 110ms ease-out}
+html body .btn:active:not(:disabled){transform:translateY(1px)}
+.wh-status.ready{color:var(--ok);background:var(--ok-soft)}
+.wh-status small{line-height:1.35;margin-top:2px;font-size:11px}
+.wh-seg{flex-wrap:wrap}
+.wh-seg button[data-f=waiting].on{color:var(--gold);background:var(--gold-soft)}
+html:not(.dark) .stn-chip.active,html:not(.dark) .stn-chip.active small{color:white}
+
+button {transition:background-color 130ms ease-out,border-color 130ms ease-out,color 130ms ease-out}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}
+}
