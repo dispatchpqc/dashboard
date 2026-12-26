@@ -740,6 +740,37 @@ fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
+#[derive(Deserialize)]
+struct Festival {
+    start: u64, end: u64, title: String, key: String, stamp: String,
+    deep: u32, ink: u32, light: u32,
+}
+
+fn update_festival(ui: &AppWindow) {
+    static CALENDAR: std::sync::OnceLock<Vec<Festival>> = std::sync::OnceLock::new();
+    let seconds = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
+    let today = (seconds + 7 * 3600) / 86400;
+    let theme = ui.global::<Theme>();
+    let events = CALENDAR.get_or_init(|| serde_json::from_str(include_str!("../ui/seasons/seasons.json")).expect("season calendar"));
+    let next = events.partition_point(|f| f.end < today);
+    let event = events.get(next).filter(|f| f.start <= today);
+    let key = event.map_or("", |f| f.key.as_str());
+    if !key.is_empty() && seconds % 3 == 0 {
+        theme.set_drift(seconds % 6 == 0);
+    }
+    let label = event.map_or_else(String::new, |f| if f.end == today {
+        format!("HÔM NAY  ·  {}", f.stamp)
+    } else { format!("{}  ·  CÒN {} NGÀY", f.stamp, f.end-today) });
+    if theme.get_festival().as_str() == key && theme.get_date_label().as_str() == label.as_str() { return; }
+    let color = |n: u32| slint::Color::from_argb_encoded(0xff000000 | n);
+    theme.set_festival(key.into());
+    theme.set_occasion(event.map_or("", |f| f.title.as_str()).into());
+    theme.set_date_label(label.into());
+    theme.set_deep(color(event.map_or(0x152E4A, |f| f.deep)));
+    theme.set_ink(color(event.map_or(0xFFA63D, |f| f.ink)));
+    theme.set_day_ink(color(event.map_or(0xB45309, |f| f.light)));
+}
+
 fn format_clocks() -> (String, String) {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -1524,6 +1555,7 @@ fn main() {
         last_wv_hidden_for_overlay: false,
     }));
 
+    update_festival(&ui);
     // Initial clock values
     let (vn, utc) = format_clocks();
     ui.set_clock_vn(SharedString::from(vn));
@@ -1875,6 +1907,7 @@ fn main() {
         let st_c = state.clone();
         clock_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
             let Some(ui) = ui_w.upgrade() else { return; };
+            update_festival(&ui);
             let (vn, utc) = format_clocks();
             ui.set_clock_vn(SharedString::from(vn));
             ui.set_clock_utc(SharedString::from(utc));

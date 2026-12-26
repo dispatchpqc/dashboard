@@ -2,8 +2,15 @@
 export global Theme {
     in-out property <bool> light-mode: false;
 
-    out property <color> accent: light-mode ? #B45309 : #FFA63D;
-    out property <color> accent-soft: light-mode ? #B4530918 : #FFA63D1F;
+    in-out property <string> festival;
+    in-out property <string> occasion;
+    in-out property <string> date-label;
+    in-out property <color> deep: #152E4A;
+    in-out property <color> ink: #FFA63D;
+    in-out property <color> day-ink: #B45309;
+    in-out property <bool> drift;
+    out property <color> accent: light-mode ? day-ink : ink;
+    out property <color> accent-soft: accent.with-alpha(0.12);
     out property <color> red: light-mode ? #C81E2B : #CB2638;
     out property <color> red-hover: light-mode ? #A8131F : #C9222E;
     out property <color> green: light-mode ? #12804A : #3DD68C;
@@ -15,7 +22,7 @@ export global Theme {
     out property <color> card: light-mode ? #EEF2F6 : #16253A;
     out property <color> field: light-mode ? #E3E9F0 : #0F141D;
     out property <color> hover: light-mode ? #D9E2EC : #1C2533;
-    out property <color> active: light-mode ? #F4E4CE : #283B53;
+    out property <color> active: festival != "" ? (light-mode ? day-ink.mix(#FFFFFF, 88%) : deep.mix(#101D30, 55%)) : (light-mode ? #F4E4CE : #283B53);
     out property <color> border: light-mode ? #C4CFDC : #30425B;
 
     out property <color> text: light-mode ? #161B26 : #E9EDF5;

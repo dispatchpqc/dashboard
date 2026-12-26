@@ -22,6 +22,44 @@ export struct DownloadRow {
     is_inline: bool,
 }
 
+component FestivalCard inherits Rectangle {
+    in property <bool> large: false;
+    height: large ? 96px : 60px;
+    border-radius: 13px;
+    clip: true;
+    background: @linear-gradient(112deg, Theme.deep 0%, Theme.deep.darker(0.23) 100%);
+    Image {
+        source: Theme.festival == "balloon" ? @image-url("seasons/balloon.png") :
+            Theme.festival == "book" ? @image-url("seasons/book.png") :
+            Theme.festival == "culture" ? @image-url("seasons/culture.png") :
+            Theme.festival == "fireworks" ? @image-url("seasons/fireworks.png") :
+            Theme.festival == "flag" ? @image-url("seasons/flag.png") :
+            Theme.festival == "labour" ? @image-url("seasons/labour.png") :
+            Theme.festival == "lotus" ? @image-url("seasons/lotus.png") :
+            Theme.festival == "moon" ? @image-url("seasons/moon.png") :
+            Theme.festival == "national" ? @image-url("seasons/national.png") :
+            Theme.festival == "pink" ? @image-url("seasons/pink.png") :
+            Theme.festival == "rose" ? @image-url("seasons/rose.png") :
+            Theme.festival == "snow" ? @image-url("seasons/snow.png") :
+            Theme.festival == "temple" ? @image-url("seasons/temple.png") :
+            Theme.festival == "tet" ? @image-url("seasons/tet.png") :
+            @image-url("logo.png");
+        width: parent.height * 1.4;
+        height: parent.height;
+        x: parent.width - self.width;
+        y: Theme.drift ? -2px : 2px;
+        animate y { duration: 2800ms; easing: ease-in-out; }
+    }
+    VerticalLayout {
+        x: root.large ? 20px : 11px;
+        width: parent.width - parent.height * 1.28 - self.x;
+        alignment: center;
+        spacing: 3px;
+        Text { text: Theme.date-label; color: Theme.ink; font-weight: 700; font-size: root.large ? 12px : 9px; }
+        Text { text: Theme.occasion; color: white; font-weight: 700; font-size: root.large ? 21px : 13px; wrap: word-wrap; }
+    }
+}
+
 export component AppWindow inherits Window {
     title: "SUN PhuQuoc Airways · WorkHub";
     icon: @image-url("logo.png");
@@ -131,7 +169,7 @@ export component AppWindow inherits Window {
             // Mảng thương hiệu
             Rectangle {
                 horizontal-stretch: 1;
-                background: @linear-gradient(155deg, #0C1422 0%, #152E4A 65%, #264866 100%);
+                background: @linear-gradient(155deg, #0C1422 0%, Theme.deep 65%, #264866 100%);
                 VerticalLayout {
                     padding: 48px;
                     alignment: space-between;
@@ -156,6 +194,7 @@ export component AppWindow inherits Window {
                             color: #C3CADB; font-size: 15px; wrap: word-wrap;
                         }
                     }
+                    if Theme.festival != "" : FestivalCard { large: true; }
                     HorizontalLayout {
                         spacing: 36px;
                         alignment: start;
@@ -275,6 +314,7 @@ export component AppWindow inherits Window {
                         }
                     }
 
+                    if Theme.festival != "" && !root.sidebar-collapsed : FestivalCard { }
                     // Thẻ briefing
                     Rectangle {
                         height: root.sidebar-collapsed ? 40px : 92px;
