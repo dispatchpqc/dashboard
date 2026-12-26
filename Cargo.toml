@@ -1,9 +1,10 @@
 [package]
 name = "workhub"
-version = "20.2.1"
+version = "20.3.0"
 edition = "2021"
 
 [dependencies]
+base64 = "0.22"
 slint = { version = "1.9", features = ["raw-window-handle-06"] }
 raw-window-handle = "0.6"
 wry = "0.47"

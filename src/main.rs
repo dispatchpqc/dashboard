@@ -264,6 +264,7 @@ struct AppState {
     active_wv_key: String,
     unread: HashMap<String, u32>,
     downloads: Vec<DownloadedFile>,
+    crew_import_id: u64,
     collapsed: bool,
     light_mode: bool,
     tabs: HashMap<String, WebView>,
@@ -998,12 +999,74 @@ fn defer(f: impl FnOnce() + 'static) {
     Timer::single_shot(Duration::ZERO, f);
 }
 
+fn is_crew_attachment(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    let compact: String = lower.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    compact.contains("crewlist") && [".xlsx", ".xls", ".csv"].iter().any(|ext| lower.ends_with(*ext))
+}
+
+// Never publish attachments on the loopback HTTP server. Only inject into the local DSP tab.
+fn import_outlook_file(ui_w: slint::Weak<AppWindow>, state: Rc<RefCell<AppState>>,
+                       path: PathBuf, name: String, id: u64) {
+    use base64::Engine;
+    let (tx, rx) = std::sync::mpsc::channel();
+    thread::spawn(move || {
+        const MAX: u64 = 4 * 1024 * 1024;
+        let file = (|| -> Option<String> {
+            let mut bytes = Vec::new();
+            fs::File::open(path).ok()?.take(MAX + 1).read_to_end(&mut bytes).ok()?;
+            if bytes.is_empty() || bytes.len() as u64 > MAX { return None; }
+            let encoded = base64::engine::general_purpose::STANDARD.encode(bytes);
+            Some(serde_json::json!({"id":id, "name":name, "data":encoded}).to_string())
+        })();
+        let _ = tx.send(file);
+    });
+    fn deliver(ui_w: slint::Weak<AppWindow>, state: Rc<RefCell<AppState>>,
+               rx: std::sync::mpsc::Receiver<Option<String>>, id: u64) {
+        let Some(ui) = ui_w.upgrade() else { return; };
+        if state.borrow().crew_import_id != id { return; }
+        match rx.try_recv() {
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                Timer::single_shot(Duration::from_millis(35), move || deliver(ui_w, state, rx, id));
+                return;
+            }
+            Ok(Some(payload)) => {
+                let st = state.borrow();
+                let script = format!(
+                    "if (location.href.startsWith('http://127.0.0.1:{}/dsp_asst.html?') && window.__whImportOutlook) window.__whImportOutlook({});",
+                    st.port, payload
+                );
+                if let Some(tab) = st.tabs.get("dsp") {
+                    if tab.evaluate_script(&script).is_ok() { return; }
+                }
+            }
+            _ => {}
+        }
+        let mut st = state.borrow_mut();
+        st.toast_action_app = Some("downloads".into());
+        st.toast_action_file = None;
+        show_toast_banner(&ui, &mut st, "#D97706", "Chưa nạp được CREWLIST", "Mở Tệp đã tải. Tự nạp tối đa 4 MB.");
+    }
+    deliver(ui_w, state, rx, id);
+}
+
 fn handle_dsp_message(ui_weak: &slint::Weak<AppWindow>, state_rc: &Rc<RefCell<AppState>>, body: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else { return; };
     let text = |val: &serde_json::Value, key: &str| {
         val.get(key).and_then(|x| x.as_str()).unwrap_or("").to_string()
     };
     match v.get("cmd").and_then(|c| c.as_str()).unwrap_or("") {
+        "crew_import_result" => {
+            let Some(ui) = ui_weak.upgrade() else { return; };
+            let mut st = state_rc.borrow_mut();
+            if v["id"].as_u64() != Some(st.crew_import_id) || st.current_session.is_none() { return; }
+            let ok = v["ok"].as_bool() == Some(true);
+            st.toast_action_file = None;
+            st.toast_action_app = Some("dsp_filter".into());
+            let (tint, title) = if ok { ("#2FBF71", "Đã nạp CREWLIST từ Outlook") }
+                else { ("#D97706", "Không nạp được CREWLIST") };
+            show_toast_banner(&ui, &mut st, tint, title, &text(&v, "message"));
+        }
         "brf_update" => {
             let parsed = v.get("next").filter(|n| !n.is_null()).and_then(|n| {
                 let target_ms = n.get("targetMs").and_then(|x| x.as_f64())? as i64;
@@ -1193,6 +1256,7 @@ fn create_tab_webview(
         _ => app.url.clone(),
     });
 
+    let outlook_tab = app.id == "outlook";
     let dl_ui = ui_weak.clone();
     let dl_st = state_rc.clone();
 
@@ -1220,6 +1284,14 @@ fn create_tab_webview(
                 let Some(ui) = ui_c.upgrade() else { return; };
                 let mut st = st_c.borrow_mut();
                 st.downloads.insert(0, DownloadedFile { name: name.clone(), path: p_str.clone() });
+                if outlook_tab && is_crew_attachment(&name) && st.current_session.is_some() {
+                    st.crew_import_id += 1;
+                    let id = st.crew_import_id;
+                    sync_ui_lists(&ui, &st);
+                    drop(st);
+                    import_outlook_file(ui_c, st_c, p, name, id);
+                    return;
+                }
                 st.toast_action_app = None;
                 st.toast_action_file = Some((p_str, is_inline_viewable(&name)));
                 show_toast_banner(&ui, &mut st, "#2FBF71", "Đã tải xong tệp", &name);
@@ -1285,8 +1357,11 @@ fn switch_app(
     // Hide previous active view
     {
         let st = state_rc.borrow();
-        if let Some(old) = st.tabs.get(&st.active_wv_key) {
-            let _ = old.set_visible(false);
+        // DSP tools share one WebView. Hiding and showing it on every click causes a white flash.
+        if key != st.active_wv_key {
+            if let Some(old) = st.tabs.get(&st.active_wv_key) {
+                let _ = old.set_visible(false);
+            }
         }
     }
 
@@ -1433,6 +1508,7 @@ fn main() {
         active_wv_key: "dsp".into(),
         unread: HashMap::new(),
         downloads: Vec::new(),
+        crew_import_id: 0,
         collapsed: false,
         light_mode,
         tabs: HashMap::new(),
@@ -1510,6 +1586,7 @@ fn main() {
                 st.brf_target = None;
                 st.pending_url.clear();
                 st.downloads.clear();
+                st.crew_import_id += 1;
                 st.toast_action_app = None;
                 st.toast_action_file = None;
             }

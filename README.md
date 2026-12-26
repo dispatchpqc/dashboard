@@ -18,6 +18,12 @@ Máy chạy cần WebView2 Runtime (có sẵn trên Windows 11 và phần lớn 
   Bấm vào trạng thái để mở Flightradar24.
 - **OFP / GD**: bấm «Kiểm tra OFP & GD» (cần SharePoint Bridge cổng 8765).
 
+### Làm mới trạng thái
+Khi bảng hiển thị, WorkHub tính lại nhãn mỗi 20 giây và kiểm tra hàng đợi mỗi 30 giây. Mỗi tàu thường được tra sau tối thiểu 2 phút, hoặc 15 phút cho chuyến chưa có chặng nối và còn hơn 3 giờ tới STD. Lỗi dịch vụ sẽ tạm dừng truy vấn 5 phút. Giờ trên thanh công cụ là lần tra gần nhất của bảng. Rê chuột lên từng trạng thái để xem giờ tra riêng.
+
+### Nạp từ Outlook
+Trong Outlook của WorkHub, bấm tải tệp có tên chứa CREWLIST, CREW LIST hoặc CREW_LIST (XLSX, XLS, CSV, tối đa 4 MB). WorkHub lưu bản tải xuống, kiểm tra trang tính đầu tiên và nạp vào Lọc chuyến bay. Bấm thông báo để mở bảng. Không cần cấp quyền quét hộp thư. Tải từ trình duyệt ngoài vẫn cần chọn tệp thủ công. Chỉ tải từ người gửi tin cậy và kiểm tra đúng ngày, phiên bản trước khi dùng.
+
 ## Lịch trực và đăng ký nghỉ
 Giao diện ở src/schedule được đóng gói trong WorkHub. Mở Lịch trực → Đăng ký off để chọn tháng và tên. Đăng ký trực tiếp dùng Google Apps Script trong config.js. Admin cần nhập token GitHub để lưu lịch.
 

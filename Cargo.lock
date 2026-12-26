@@ -7299,8 +7299,9 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "workhub"
-version = "20.2.1"
+version = "20.3.0"
 dependencies = [
+ "base64",
  "dirs",
  "raw-window-handle",
  "serde",

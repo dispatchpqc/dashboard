@@ -1468,7 +1468,7 @@
             <p style="color:var(--muted); font-size:0.85rem; line-height:1.4;">Kéo tệp CREWLIST vào đây · XLSX, XLS hoặc CSV</p>
             <button class="btn" style="margin-top:14px;" onclick="document.getElementById('fileInput').click()">Chọn CREWLIST</button>
           </div>
-          <div id="fileInfo"></div>
+          <div id="fileInfo" role="status">Tải tệp CREWLIST trong Outlook của WorkHub để tự nạp vào đây.</div>
           <div id="exportBar" style="display:none; margin-top:14px; gap:10px; justify-content:flex-end; flex-wrap:wrap;">
             <button class="btn capture-btn" id="captureBtn">📷 Chụp kết quả</button>
             <button class="btn export-btn" id="exportBtn">⬇ Export Excel</button>
@@ -2299,7 +2299,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         }
       }
     }
-    setInterval(refreshBridgeStatus, 4000);
+    setInterval(()=>{ if (!document.hidden && document.getElementById('page-ofp')?.classList.contains('active')) refreshBridgeStatus(); }, 4000);
     setTimeout(refreshBridgeStatus, 400);
 
     document.getElementById('printBridgeStartBtn')?.addEventListener('click', async () => {
@@ -2352,31 +2352,62 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
 
         document.getElementById('exportBtn').addEventListener('click', exportExcel);
 
-    function handleFile(file) {
-      document.getElementById('fileInfo').textContent = `Đang đọc: ${file.name} (${(file.size/1024).toFixed(1)} KB)...`;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = new Uint8Array(e.target.result);
-          const wb = XLSX.read(data, { type: 'array', cellDates: true });
-          const ws = wb.Sheets[wb.SheetNames[0]];
-          // raw: true → nhận Date/number thật từ SheetJS (cellDates: true),
-          // để nhánh hoán đổi DD↔MM trong parseDate chạy đúng (file nguồn bị đảo ngày/tháng).
-          const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
-          parseCrewlist(rows);
-          document.getElementById('fileInfo').textContent = `✓ Đã load: ${file.name} · ${rawFlights.length} chuyến bay`;
-          /* controls removed */
-          processData(filterMode);
-        } catch (err) {
-          console.error(err);
-          document.getElementById('fileInfo').textContent = 'Lỗi đọc file: ' + err.message;
-        }
-      };
-      reader.readAsArrayBuffer(file);
+    let importSequence=0;
+    function readFlightSheet(data,name,outlook=false) {
+      const wb=XLSX.read(data,{type:'array',cellDates:true,cellHTML:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      if (!ws || !ws['!ref']) throw Error('Không có bảng dữ liệu');
+      const range=XLSX.utils.decode_range(ws['!ref']);
+      if (outlook && (range.e.r>30000 || range.e.c>120)) throw Error('Bảng quá lớn để tự nạp');
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
+      // Crew and station text is displayed in HTML. Never accept markup from an attachment.
+      if (rows.some(row=>row.some(x=>typeof x==='string' && x.includes('<'))))
+        throw Error('Ô dữ liệu có ký tự không hỗ trợ');
+      const old=rawFlights, station=filterStation;
+      try {
+        parseCrewlist(rows);
+        if (!rawFlights.some(f=>f.stdDt && f.dep && f.arr && f.flt && (!outlook || f.crewMembers?.length)))
+          throw Error('Thiếu cột hoặc dữ liệu tổ bay');
+        if (outlook && rawFlights.some(f=> !/^[A-Z0-9 -]{1,14}$/i.test(f.flt) ||
+            !/^[A-Z0-9 -]{0,14}$/i.test(f.reg) || !/^[A-Z]{3}$/.test(f.dep) || !/^[A-Z]{3}$/.test(f.arr)))
+          throw Error('Kiểm tra lại cột FLT, REG, DEP và ARR');
+        processData(filterMode);
+      } catch(err) {
+        rawFlights=old;
+        filterStation=station;
+        throw err;
+      }
+      const summary=rawFlights.length+' chuyến · '+name;
+      document.getElementById('fileInfo').textContent=(outlook?'Outlook · ':'')+summary;
+      return summary;
     }
+    async function handleFile(file) {
+      const seq=++importSequence;
+      try {
+        const data=await file.arrayBuffer();
+        if(seq===importSequence) readFlightSheet(new Uint8Array(data),file.name);
+      } catch(e) {
+        if(seq===importSequence) document.getElementById('fileInfo').textContent='Không nạp được '+file.name+' · '+e.message;
+      }
+    }
+    window.__whImportOutlook=({id,name,data})=>{
+      const info=document.getElementById('fileInfo'), previous=info.textContent;
+      let ok=false,message;
+      try {
+        ++importSequence;
+        const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+        message=readFlightSheet(bytes,name,true);
+        ok=true;
+      } catch(e) {
+        info.textContent=previous;
+        message='Giữ nguyên bảng · '+e.message;
+      }
+      window.ipc?.postMessage(JSON.stringify({cmd:'crew_import_result',id,ok,message}));
+      return ok;
+    };
 
     function parseTime(val) {
-      if (!val) return null;
+      if (val == null || val === '') return null;
       if (val instanceof Date) return val;
       if (typeof val === 'number') {
         const totalSeconds = Math.round(val * 86400);
@@ -2715,15 +2746,22 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
       const b = ev.target.closest('.stn-chip');
       if (!b || b.dataset.stn === filterStation) return;
       filterStation = b.dataset.stn;
-      const card = document.getElementById('resultCard');
-      card.classList.remove('switching'); void card.offsetWidth; card.classList.add('switching');
-      buildStationChips();
-      setTimeout(() => processData(filterMode), 170);
+      queueFilter();
       showToast('Lọc theo station ' + filterStation, 'info');
     });
 
     let filterMode = 'CP'; // 'CP' = lọc theo CP+ (cơ trưởng), 'CM' = lọc theo CM (tiếp viên trưởng)
 
+    let filterFrame=0;
+    function queueFilter(){
+      if (filterFrame) return;
+      filterFrame=requestAnimationFrame(()=>{
+        filterFrame=0;
+        processData(filterMode);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          document.getElementById('resultCard').animate([{opacity:.8},{opacity:1}],{duration:135,easing:'ease-out'});
+      });
+    }
     function setFilterMode(mode) {
       if (mode === filterMode) return;
       filterMode = mode;
@@ -2734,14 +2772,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
       document.getElementById('modeBtnCM').classList.toggle('active', mode === 'CM');
       document.getElementById('resultRoleHeader').textContent = mode === 'CM' ? 'Tổ bay (CM/CA/BA…)' : 'CP+ / FO';
 
-      const card = document.getElementById('resultCard');
-      if (rawFlights.length) {
-        // Animation: mờ dần -> đổi dữ liệu ở giữa lúc mờ hẳn -> hiện lại
-        card.classList.remove('switching');
-        void card.offsetWidth; // ép reflow để restart animation
-        card.classList.add('switching');
-        setTimeout(() => processData(filterMode), 170);
-      }
+      if (rawFlights.length) queueFilter();
       showToast('Đã chuyển sang lọc theo ' + (mode === 'CM' ? 'CM/CA/BA' : 'CP+/FO'), 'info');
     }
 
@@ -4155,7 +4186,7 @@ function exportExcel() {
     }
 
     // Poll định kỳ + khi vào trang PIB
-    setInterval(checkPibBridgeHealth, 4000);
+    setInterval(()=>{ if (!document.hidden && document.getElementById('page-pib')?.classList.contains('active')) checkPibBridgeHealth(); }, 4000);
     setTimeout(checkPibBridgeHealth, 400);
 
     async function onPibStartBridgeClick() {

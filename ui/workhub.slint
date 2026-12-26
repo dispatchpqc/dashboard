@@ -30,6 +30,7 @@ export component AppWindow inherits Window {
     min-width: 1024px;
     min-height: 640px;
     background: Theme.bg;
+    animate background { duration: 160ms; easing: ease-out; }
     default-font-family: "Segoe UI";
 
     in-out property <bool> logged-in: false;
@@ -173,6 +174,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 width: 460px;
                 background: Theme.sidebar;
+                animate background { duration: 155ms; easing: ease-out; }
                 IconButton {
                     x: parent.width - 48px; y: 16px;
                     icon: Theme.light-mode ? @image-url("icons/moon.svg") : @image-url("icons/sun.svg");
@@ -244,6 +246,7 @@ export component AppWindow inherits Window {
             Rectangle {
                 width: root.sidebar-collapsed ? 68px : 248px;
                 background: Theme.sidebar;
+                animate background { duration: 155ms; easing: ease-out; }
                 clip: true;
 
                 VerticalLayout {
@@ -324,6 +327,7 @@ export component AppWindow inherits Window {
                         height: 32px;
                         border-radius: 8px;
                         background: search-ta.has-hover ? Theme.hover : Theme.field;
+                        animate background { duration: 125ms; easing: ease-out; }
                         HorizontalLayout {
                             padding-left: 10px; padding-right: 10px;
                             spacing: 8px;
@@ -361,21 +365,33 @@ export component AppWindow inherits Window {
                                     background: app.is_active ? Theme.active : item-ta.has-hover ? Theme.hover : transparent;
                                     animate background { duration: 135ms; easing: ease-out; }
                                     item-ta := TouchArea { mouse-cursor: pointer; clicked => { root.switch-app(app.id); } }
-                                    if app.is_active : Rectangle { x: 0; y: (parent.height - 20px) / 2; width: 3px; height: 20px; border-radius: 2px; background: Theme.accent; }
+                                    Rectangle {
+                                        x: 2px; y: (parent.height - self.height) / 2;
+                                        width: 3px;
+                                        height: app.is_active ? (item-ta.pressed ? 12px : 22px) : 0px;
+                                        border-radius: 1.5px;
+                                        background: Theme.accent;
+                                        animate height { duration: 175ms; easing: cubic-bezier(0.2, 0, 0, 1); }
+                                    }
                                     HorizontalLayout {
                                         padding-left: 12px; padding-right: 8px;
                                         spacing: 11px;
                                         alignment: root.sidebar-collapsed ? center : stretch;
                                         VerticalLayout {
                                             alignment: center;
-                                            Icon { source: app.icon; colorize: app.is_active ? Theme.accent : Theme.muted; }
+                                            Icon {
+                                                source: app.icon;
+                                                colorize: app.is_active ? Theme.accent : item-ta.has-hover ? Theme.text : Theme.muted;
+                                                animate colorize { duration: 130ms; easing: ease-out; }
+                                            }
                                         }
                                         if !root.sidebar-collapsed : Text {
                                             horizontal-stretch: 1;
                                             text: app.name;
                                             color: app.is_active ? Theme.text : Theme.text.with-alpha(0.94);
                                             font-size: 13px;
-                                            font-weight: app.is_active ? 700 : 500;
+                                            font-weight: 600;
+                                            animate color { duration: 130ms; easing: ease-out; }
                                             vertical-alignment: center;
                                             overflow: elide;
                                         }

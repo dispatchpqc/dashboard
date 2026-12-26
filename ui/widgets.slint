@@ -16,7 +16,7 @@ export component IconButton inherits Rectangle {
     border-radius: 8px;
     background: ta.has-hover ? Theme.hover : transparent;
     animate background { duration: 120ms; easing: ease-out; }
-    Icon { source: root.icon; colorize: ta.has-hover ? Theme.text : root.tint; width: 17px; height: 17px; }
+    Icon { source: root.icon; colorize: ta.has-hover ? Theme.text : root.tint; width: ta.pressed ? 15px : 17px; height: self.width; animate width { duration: 95ms; easing: ease-out; } }
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -52,7 +52,14 @@ export component Field inherits Rectangle {
     height: 40px;
     border-radius: 9px;
     background: Theme.field;
-    border-width: input.has-focus ? 2px : 1px;
+    border-width: 1px;
+    Rectangle {
+        height: 2px; y: parent.height - 2px;
+        width: input.has-focus ? parent.width - 16px : 0px;
+        x: (parent.width - self.width) / 2;
+        border-radius: 1px; background: Theme.accent;
+        animate width { duration: 165ms; easing: ease-out; }
+    }
     animate border-color { duration: 120ms; easing: ease-out; }
     border-color: input.has-focus ? Theme.accent : Theme.border;
     TouchArea { mouse-cursor: MouseCursor.text; clicked => { input.focus(); } }

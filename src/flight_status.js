@@ -22,10 +22,13 @@
       '<button type="button" data-f="waiting">Chờ tàu <b></b></button>' +
       '<button type="button" data-f="landed">Đã đáp <b></b></button>' +
     '</div>' +
-    '<span class="wh-note">Vị trí tàu · ADS-B (adsb.lol) · «theo lịch» là ước tính</span>' +
+    '<span class="wh-note">ADS-B · Chưa kiểm tra</span>' +
     '<button type="button" class="btn wh-check">Kiểm tra OFP &amp; GD</button>';
   card.insertBefore(bar, card.firstChild);
 
+  const note=bar.querySelector('.wh-note');
+  note.title='Nguồn adsb.lol · Thời điểm truy vấn gần nhất (giờ Việt Nam). Nhãn theo lịch là ước tính.';
+  const vnClock=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
   const callsignOf = flt => {
     const s = String(flt || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const num = s.replace(/^(SPQ|9G)(?=\d)/, '');
@@ -231,11 +234,28 @@
       const td = tr.querySelector('td.c-status');
       if (td) {
         const clickable = !st.landed || st.estimate;
-        const html = '<button type="button" class="wh-status ' + st.cls + (st.estimate ? ' est' : '') + '"' +
-          (clickable ? '' : ' disabled') + ' data-target="' + (st.target || '') + '" data-live="' + (st.live ? 1 : 0) + '" title="' + (st.title || '') +
-          (clickable ? ' · Mở Flightradar24' : '') + '">' + st.text +
-          (st.detail ? '<small>'+st.detail+'</small>' : st.estimate ? '<small>theo lịch</small>' : st.live ? '<small>trực tiếp</small>' : '') + '</button>';
-        if (td._html !== html) { td.innerHTML = html; td._html = html; }
+        const detail=st.detail || (st.estimate?(st.landed?'Tại ':'Đến ')+tr.dataset.arr+' · theo lịch':st.live?'Đến '+tr.dataset.arr+' · ADS-B':st.landed?'Tại '+tr.dataset.arr+' · ADS-B':'Chưa xác nhận');
+        const cls='wh-status '+st.cls+(st.estimate?' est':'');
+        const time=liveState.get(queryOf(tr))?.at;
+        const title=(st.title||'')+(time?' · Tra ADS-B lúc '+vnClock.format(time):'')+(clickable?' · Mở Flightradar24':'');
+        const signature=[cls,st.text,detail,title,st.target,st.live,clickable].join('|');
+        if (td._signature!==signature) {
+          let btn=td.querySelector('button.wh-status');
+          if (!btn) {
+            btn=document.createElement('button');
+            btn.type='button';
+            btn.innerHTML='<span></span><small></small>';
+            td.replaceChildren(btn);
+          }
+          btn.className=cls;
+          btn.disabled=!clickable;
+          btn.dataset.target=st.target||'';
+          btn.dataset.live=st.live?'1':'0';
+          btn.title=title;
+          btn.firstElementChild.textContent=st.text;
+          btn.lastElementChild.textContent=detail;
+          td._signature=signature;
+        }
       }
       const doc = docState.get(tr.dataset.folder) || {};
       const o = tr.querySelector('td.c-ofp'), g = tr.querySelector('td.c-gd');
@@ -274,7 +294,8 @@
         const refresh=!prior && now<dep-180*MIN ? 15*MIN : 2*MIN;
         if (dep && now>=from && now<=arr+180*MIN && (!rec || now-rec.at>=refresh)) due.add(q);
       }
-      for (const q of Array.from(due).slice(0,20)) {
+      const queue=Array.from(due).sort((a,b)=>(liveState.get(a)?.at||0)-(liveState.get(b)?.at||0)).slice(0,20);
+      for (const q of queue) {
         if (!active()) break;
         try {
           const r=await fetch('/api/live/'+q,{cache:'no-store'});
@@ -286,14 +307,14 @@
           const timestamp=data.now>1e12 ? data.now : data.now*1000;
           const at=Date.now();
           liveState.set(q,{at,delay:Math.max(0,at-timestamp)||0,ac:Number.isFinite(timestamp) && Math.abs(at-timestamp)>150000 ? null : ac});
-          bar.querySelector('.wh-note').textContent='ADS-B · adsb.lol · «theo lịch» là ước tính';
+          note.textContent='ADS-B · Đã kiểm tra '+vnClock.format(at);
           schedulePaint();
         } catch {
           retryAfter=Date.now()+5*MIN;
-          bar.querySelector('.wh-note').textContent='ADS-B tạm gián đoạn · «theo lịch» là ước tính';
+          note.textContent='ADS-B gián đoạn · Thử lại '+vnClock.format(retryAfter);
           break;
         }
-        await new Promise(resolve=>setTimeout(resolve,1200));
+        if (q!==queue[queue.length-1]) await new Promise(resolve=>setTimeout(resolve,1200));
       }
     } finally { polling=false; }
   }
@@ -398,7 +419,16 @@
     }
   });
 
-  new MutationObserver(() => { schedulePaint(); poll(); }).observe(body, { childList: true });
+  let lastSheet;
+  new MutationObserver(() => {
+    if (typeof rawFlights!=='undefined' && lastSheet!==rawFlights) {
+      lastSheet=rawFlights;
+      filter='all';
+      bar.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f==='all'));
+    }
+    schedulePaint();
+    poll();
+  }).observe(body, { childList: true });
   document.addEventListener('visibilitychange',()=>{schedulePaint();poll();});
   new IntersectionObserver(()=>{schedulePaint();poll();}).observe(card);
   setInterval(schedulePaint, 20000);
