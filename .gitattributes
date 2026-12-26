@@ -1,0 +1,5 @@
+# GitHub chỉ dùng file này để thống kê ngôn ngữ, không ảnh hưởng tới việc build.
+src/*.html linguist-vendored
+src/schedule/** linguist-vendored
+src/*.js linguist-vendored
+src/theme.css linguist-vendored

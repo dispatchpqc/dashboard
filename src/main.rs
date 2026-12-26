@@ -29,6 +29,13 @@ const WINDY_HTML: &str = include_str!("windy.html");
 const AI_HTML: &str = include_str!("ai_assistant.html");
 const THEME_CSS: &str = include_str!("theme.css");
 const FLIGHT_JS: &str = include_str!("flight_status.js");
+const SCHEDULE_HTML: &str = include_str!("schedule/schedule.html");
+const SCHEDULE_CONFIG_JS: &str = include_str!("schedule/config.js");
+const EXCELJS: &str = include_str!("schedule/exceljs.min.js");
+const WATCHER_JS: &str = include_str!("unread_watcher.js");
+
+#[cfg(target_os = "windows")]
+mod win_notify;
 
 #[cfg(target_os = "windows")]
 mod win_embed {
@@ -61,6 +68,61 @@ mod win_embed {
         fn MoveWindow(hwnd: isize, x: i32, y: i32, w: i32, h: i32, repaint: i32) -> i32;
         fn ShowWindow(hwnd: isize, cmd: i32) -> i32;
         fn SetWindowPos(hwnd: isize, insert_after: isize, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+        fn GetWindowThreadProcessId(hwnd: isize, pid: *mut u32) -> u32;
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn OpenProcess(access: u32, inherit: i32, pid: u32) -> isize;
+        fn QueryFullProcessImageNameW(process: isize, flags: u32, name: *mut u16, size: *mut u32) -> i32;
+        fn CloseHandle(handle: isize) -> i32;
+    }
+
+    fn is_viber_process(pid: u32) -> bool {
+        unsafe {
+            let process = OpenProcess(0x1000, 0, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+            if process == 0 {
+                return false;
+            }
+            let mut buf = [0u16; 512];
+            let mut len = buf.len() as u32;
+            let ok = QueryFullProcessImageNameW(process, 0, buf.as_mut_ptr(), &mut len);
+            CloseHandle(process);
+            ok != 0 && String::from_utf16_lossy(&buf[..len as usize]).to_lowercase().ends_with("\\viber.exe")
+        }
+    }
+
+    struct ViberCtx {
+        title: Option<String>,
+    }
+
+    extern "system" fn viber_title_cb(hwnd: isize, lparam: isize) -> i32 {
+        let ctx = unsafe { &mut *(lparam as *mut ViberCtx) };
+        let title = window_title(hwnd);
+        let low = title.to_lowercase();
+        // Chỉ hỏi tiến trình cho các cửa sổ có tên liên quan tới Viber.
+        if !low.contains("viber") {
+            return 1;
+        }
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(hwnd, &mut pid) };
+        if !is_viber_process(pid) {
+            return 1;
+        }
+        let has_count = super::parse_title_count(&title) > 0;
+        if has_count || ctx.title.is_none() {
+            ctx.title = Some(title);
+        }
+        if has_count { 0 } else { 1 }
+    }
+
+    /// Tiêu đề cửa sổ chính của Viber Desktop, kể cả khi đang ẩn.
+    pub fn viber_process_title() -> Option<String> {
+        let mut ctx = ViberCtx { title: None };
+        unsafe {
+            EnumWindows(viber_title_cb, (&mut ctx as *mut ViberCtx) as isize);
+        }
+        ctx.title
     }
 
     struct SearchCtx {
@@ -207,6 +269,7 @@ struct AppState {
     tabs: HashMap<String, WebView>,
     viber_hwnd: isize,
     viber_orig_style: isize,
+    notified: HashMap<String, (i64, String)>,
     brf_target: Option<BrfTarget>,
     toast_action_app: Option<String>,
     toast_action_file: Option<(String, bool)>, // (path, is_inline)
@@ -266,6 +329,9 @@ fn start_local_server() -> u16 {
                     "/windy.html" => ("200 OK", HTML, WINDY_HTML.as_bytes()),
                     "/ai_assistant.html" => ("200 OK", HTML, AI_HTML.as_bytes()),
                     "/theme.css" => ("200 OK", "text/css; charset=utf-8", THEME_CSS.as_bytes()),
+                    "/schedule.html" => ("200 OK", HTML, SCHEDULE_HTML.as_bytes()),
+                    "/config.js" => ("200 OK", "text/javascript; charset=utf-8", SCHEDULE_CONFIG_JS.as_bytes()),
+                    "/exceljs.min.js" => ("200 OK", "text/javascript; charset=utf-8", EXCELJS.as_bytes()),
                     "/flight_status.js" => ("200 OK", "text/javascript; charset=utf-8", FLIGHT_JS.as_bytes()),
                     p if p.starts_with("/api/live/") => match fetch_live(&p["/api/live/".len()..]) {
                         Some(data) => {
@@ -385,8 +451,8 @@ fn builtin_apps(role: &str) -> Vec<AppItem> {
             subtitle: "Web lịch & Đăng ký off".into(),
             color: "#D97706".into(),
             group: "dsp".into(),
-            url: "https://dispatchpqc.github.io/crewlist-dsp-asst/schedule.html".into(),
-            kind: "url".into(),
+            url: String::new(),
+            kind: "sched".into(),
             dsp_page: None,
             removable: false,
         },
@@ -613,7 +679,13 @@ fn group_title(group: &str) -> &'static str {
     }
 }
 
+/// Icon được giải mã một lần rồi dùng lại (trước đây giải mã SVG mỗi lần vẽ lại thanh bên).
 fn app_icon(app: &AppItem) -> Image {
+    thread_local!(static CACHE: RefCell<HashMap<String, Image>> = RefCell::new(HashMap::new()));
+    CACHE.with(|c| c.borrow_mut().entry(app.id.clone()).or_insert_with(|| load_app_icon(app)).clone())
+}
+
+fn load_app_icon(app: &AppItem) -> Image {
     macro_rules! svg {
         ($name:literal) => {
             include_bytes!(concat!("../ui/icons/", $name, ".svg")).as_slice()
@@ -721,100 +793,7 @@ fn content_rect(window: &slint::Window, collapsed: bool) -> Rect {
 }
 
 fn unread_watcher_js(app_id: &str) -> String {
-    format!(
-        r#"(function() {{
-            if (window.__whWatchInstalled) return;
-            window.__whWatchInstalled = true;
-            let appBadgeCount = null;
-            let lastCount = -1;
-            let lastTitle = '';
-
-            function emit(count, title) {{
-                const c = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
-                if (c !== lastCount || (c > 0 && title !== lastTitle)) {{
-                    lastCount = c;
-                    lastTitle = title || '';
-                    try {{
-                        if (window.ipc) {{
-                            window.ipc.postMessage(JSON.stringify({{
-                                cmd: 'unread',
-                                id: '{app_id}',
-                                count: c,
-                                title: lastTitle
-                            }}));
-                        }}
-                    }} catch (e) {{}}
-                }}
-            }}
-
-            try {{
-                if (typeof window.Notification === 'function') {{
-                    const OrigNotif = window.Notification;
-                    function WrappedNotif(title, options) {{
-                        try {{
-                            if (window.ipc) {{
-                                window.ipc.postMessage(JSON.stringify({{
-                                    cmd: 'notif_popup',
-                                    id: '{app_id}',
-                                    title: String(title || ''),
-                                    body: String((options && options.body) || '')
-                                }}));
-                            }}
-                        }} catch (e) {{}}
-                        return new OrigNotif(title, options);
-                    }}
-                    WrappedNotif.permission = OrigNotif.permission;
-                    WrappedNotif.requestPermission = OrigNotif.requestPermission ? OrigNotif.requestPermission.bind(OrigNotif) : undefined;
-                    WrappedNotif.prototype = OrigNotif.prototype;
-                    window.Notification = WrappedNotif;
-                }}
-            }} catch (e) {{}}
-
-            try {{
-                if (navigator && typeof navigator.setAppBadge === 'function') {{
-                    const origSet = navigator.setAppBadge.bind(navigator);
-                    navigator.setAppBadge = function(n) {{
-                        appBadgeCount = (typeof n === 'number' && n > 0) ? n : 1;
-                        emit(appBadgeCount, document.title || '');
-                        return origSet(n);
-                    }};
-                }}
-                if (navigator && typeof navigator.clearAppBadge === 'function') {{
-                    const origClear = navigator.clearAppBadge.bind(navigator);
-                    navigator.clearAppBadge = function() {{
-                        appBadgeCount = 0;
-                        emit(0, document.title || '');
-                        return origClear();
-                    }};
-                }}
-            }} catch (e) {{}}
-
-            function readCount() {{
-                const t = document.title || '';
-                const m1 = t.match(/[\(\[]\s*(\d+)\s*[\)\]]/);
-                if (m1) return parseInt(m1[1], 10);
-                if (typeof appBadgeCount === 'number' && appBadgeCount >= 0) return appBadgeCount;
-                try {{
-                    const treeItems = document.querySelectorAll('[role="treeitem"]');
-                    for (const el of treeItems) {{
-                        const txt = (el.textContent || '').trim();
-                        if (/^(Hộp thư|Hộp thư đến|Inbox)\b/i.test(txt)) {{
-                            const mNum = txt.match(/(\d{{1,5}})\s*$/);
-                            if (mNum) return parseInt(mNum[1], 10);
-                        }}
-                    }}
-                }} catch (e) {{}}
-                return 0;
-            }}
-
-            function check() {{
-                try {{ emit(readCount(), document.title || ''); }} catch (e) {{}}
-            }}
-            setInterval(check, 2500);
-            setTimeout(check, 2000);
-        }})();"#,
-        app_id = app_id
-    )
+    WATCHER_JS.replace("__APP_ID__", app_id)
 }
 
 fn build_app_rows(state: &AppState, filter: &str) -> Vec<AppRow> {
@@ -848,12 +827,25 @@ fn build_app_rows(state: &AppState, filter: &str) -> Vec<AppRow> {
     rows
 }
 
+/// Chỉ cập nhật những dòng thật sự thay đổi để Slint không dựng lại cả danh sách.
+fn sync_model<T: Clone + PartialEq + 'static>(current: ModelRc<T>, rows: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+    if let Some(model) = current.as_any().downcast_ref::<VecModel<T>>() {
+        if model.row_count() == rows.len() {
+            for (i, row) in rows.into_iter().enumerate() {
+                if model.row_data(i).as_ref() != Some(&row) {
+                    model.set_row_data(i, row);
+                }
+            }
+            return;
+        }
+    }
+    set(ModelRc::from(Rc::new(VecModel::from(rows))));
+}
+
 fn sync_ui_lists(ui: &AppWindow, state: &AppState) {
-    let rows = build_app_rows(state, "");
-    ui.set_apps(ModelRc::from(Rc::new(VecModel::from(rows))));
+    sync_model(ui.get_apps(), build_app_rows(state, ""), |m| ui.set_apps(m));
     let q = ui.get_cmd_query();
-    let filtered = build_app_rows(state, q.as_str());
-    ui.set_filtered_apps(ModelRc::from(Rc::new(VecModel::from(filtered))));
+    sync_model(ui.get_filtered_apps(), build_app_rows(state, q.as_str()), |m| ui.set_filtered_apps(m));
 
     let dls: Vec<DownloadRow> = state
         .downloads
@@ -864,7 +856,7 @@ fn sync_ui_lists(ui: &AppWindow, state: &AppState) {
             is_inline: is_inline_viewable(&d.name),
         })
         .collect();
-    ui.set_downloads(ModelRc::from(Rc::new(VecModel::from(dls))));
+    sync_model(ui.get_downloads(), dls, |m| ui.set_downloads(m));
 
     if let Some(ref s) = state.current_session {
         let dname = if s.display_name.is_empty() {
@@ -1063,38 +1055,93 @@ fn handle_ai_message(state_rc: &Rc<RefCell<AppState>>, body: &str) {
     }
 }
 
+/// Popup của Windows (góc phải dưới) + nhấp nháy thanh tác vụ.
+fn desktop_popup(ui: &AppWindow, app_id: &str, title: &str, body: &str) {
+    #[cfg(target_os = "windows")]
+    win_notify::show(get_hwnd(ui.window()), app_id, title, body);
+    #[cfg(not(target_os = "windows"))]
+    let _ = (ui, app_id, title, body);
+}
+
+fn app_in_foreground(ui: &AppWindow) -> bool {
+    #[cfg(target_os = "windows")]
+    return win_notify::is_foreground(get_hwnd(ui.window()));
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = ui;
+        true
+    }
+}
+
 fn handle_unread_message(ui_weak: &slint::Weak<AppWindow>, state_rc: &Rc<RefCell<AppState>>, body: &str) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else { return; };
     let Some(ui) = ui_weak.upgrade() else { return; };
-    let cmd = v.get("cmd").and_then(|c| c.as_str()).unwrap_or("");
-    let id = v.get("id").and_then(|x| x.as_str()).unwrap_or("");
-    let title = v.get("title").and_then(|x| x.as_str()).unwrap_or("");
-    let (label, color) = match id {
+    let text = |key: &str| v.get(key).and_then(|x| x.as_str()).unwrap_or("").to_string();
+    let id = text("id");
+    let (label, color) = match id.as_str() {
         "outlook" => ("Outlook Mail", "#3B9BE8"),
         "teams" => ("Microsoft Teams", "#8B8FE8"),
         _ => return,
     };
+    let foreground = app_in_foreground(&ui);
     let mut st = state_rc.borrow_mut();
-    let prev = *st.unread.get(id).unwrap_or(&0);
-    let (count, notify) = match cmd {
+    let watching = foreground && id == st.active_item_id;
+    let prev = *st.unread.get(&id).unwrap_or(&0);
+    let now = now_ms();
+    let (last_at, last_key) = st.notified.get(&id).cloned().unwrap_or_default();
+
+    let (count, popup) = match text("cmd").as_str() {
         "unread" => {
             let count = v.get("count").and_then(|x| x.as_u64()).unwrap_or(0) as u32;
-            (count, count > prev && id != st.active_item_id)
+            // Nếu trang vừa gửi thông báo có nội dung thì không báo lặp bằng con số.
+            let fresh = count > prev && !watching && now - last_at > 8000;
+            let msg = (format!("{} ({} chưa đọc)", label, count), "Bấm để mở".to_string());
+            (count, fresh.then_some(msg))
         }
-        "notif_popup" if id != st.active_item_id => (prev + 1, true),
+        "notif_popup" => {
+            let (title, msg) = (text("title"), text("body"));
+            let key = format!("{}|{}", title, msg);
+            if watching || (key == last_key && now - last_at < 5000) {
+                return;
+            }
+            let head = if title.is_empty() { label.to_string() } else { format!("{} · {}", label, title) };
+            st.notified.insert(id.clone(), (now, key));
+            (prev.max(1), Some((head, msg)))
+        }
         _ => return,
     };
     if count > 0 {
-        st.unread.insert(id.to_string(), count);
+        st.unread.insert(id.clone(), count);
     } else {
-        st.unread.remove(id);
+        st.unread.remove(&id);
     }
-    if notify {
-        st.toast_action_app = Some(id.to_string());
+    if let Some((head, msg)) = popup {
+        st.toast_action_app = Some(id.clone());
         st.toast_action_file = None;
-        show_toast_banner(&ui, &mut st, color, &format!("{} ({})", label, count), title);
+        show_toast_banner(&ui, &mut st, color, &head, &msg);
+        desktop_popup(&ui, &id, &head, &msg);
     }
     sync_ui_lists(&ui, &st);
+}
+
+/// Mở sẵn Outlook/Teams ở chế độ ẩn để nhận thông báo mà không cần bấm vào tab trước.
+fn preload_messaging_tabs(ui_weak: slint::Weak<AppWindow>, state_rc: Rc<RefCell<AppState>>) {
+    for (id, delay) in [("outlook", 5u64), ("teams", 12u64)] {
+        let (ui_w, st_c) = (ui_weak.clone(), state_rc.clone());
+        Timer::single_shot(Duration::from_secs(delay), move || {
+            let Some(ui) = ui_w.upgrade() else { return; };
+            let (app, username) = {
+                let st = st_c.borrow();
+                let Some(ref session) = st.current_session else { return; };
+                if st.tabs.contains_key(id) { return; }
+                let Some(app) = st.apps.iter().find(|a| a.id == id).cloned() else { return; };
+                (app, session.username.clone())
+            };
+            if let Some(wv) = create_tab_webview(ui_w.clone(), st_c.clone(), ui.window(), &app, &username, true) {
+                st_c.borrow_mut().tabs.entry(app.id).or_insert(wv);
+            }
+        });
+    }
 }
 
 fn create_tab_webview(
@@ -1103,6 +1150,7 @@ fn create_tab_webview(
     window: &slint::Window,
     app: &AppItem,
     username: &str,
+    hidden: bool,
 ) -> Option<WebView> {
     let (port, collapsed, light, pending, context) = {
         let st = state_rc.borrow_mut();
@@ -1120,6 +1168,7 @@ fn create_tab_webview(
             theme_name(light)
         ),
         "windy" => format!("http://127.0.0.1:{}/windy.html?theme={}", port, theme_name(light)),
+        "sched" => format!("http://127.0.0.1:{}/schedule.html?theme={}", port, theme_name(light)),
         "ai" => format!("http://127.0.0.1:{}/ai_assistant.html?theme={}", port, theme_name(light)),
         _ => app.url.clone(),
     });
@@ -1129,7 +1178,8 @@ fn create_tab_webview(
 
     let mut builder = WebViewBuilder::with_web_context(&mut context)
         .with_bounds(content_rect(window, collapsed))
-        .with_visible(true)
+        .with_visible(!hidden)
+        .with_focused(!hidden)
         .with_user_agent(EDGE_UA)
         .with_url(&target_url)
         .with_download_started_handler(|_url, path| {
@@ -1246,7 +1296,7 @@ fn switch_app(
         !st.tabs.contains_key(&key)
     };
     if needs_create {
-        if let Some(wv) = create_tab_webview(ui_weak.clone(), state_rc.clone(), ui.window(), &app, &username) {
+        if let Some(wv) = create_tab_webview(ui_weak.clone(), state_rc.clone(), ui.window(), &app, &username, false) {
             state_rc.borrow_mut().tabs.insert(key.clone(), wv);
         }
     }
@@ -1368,6 +1418,7 @@ fn main() {
         tabs: HashMap::new(),
         viber_hwnd: 0,
         viber_orig_style: 0,
+        notified: HashMap::new(),
         brf_target: None,
         toast_action_app: None,
         toast_action_file: None,
@@ -1391,6 +1442,7 @@ fn main() {
         Timer::single_shot(Duration::from_millis(200), move || {
             switch_app(ui_w, st_c, "dsp_filter");
         });
+        preload_messaging_tabs(ui.as_weak(), state.clone());
         trigger_shift_refresh(ui.as_weak(), s.username.clone());
     }
 
@@ -1413,6 +1465,7 @@ fn main() {
                 ui.set_login_error(SharedString::from(""));
                 ui.set_logged_in(true);
                 switch_app(ui_w.clone(), st_c.clone(), "dsp_filter");
+                preload_messaging_tabs(ui_w.clone(), st_c.clone());
                 trigger_shift_refresh(ui_w.clone(), session.username);
             } else {
                 ui.set_login_error(SharedString::from(
@@ -1742,6 +1795,14 @@ fn main() {
         let st_c = state.clone();
         layout_timer.start(TimerMode::Repeated, Duration::from_millis(150), move || {
             let Some(ui) = ui_w.upgrade() else { return; };
+            // Người dùng bấm vào popup của Windows: đưa app lên trước và mở đúng tab.
+            #[cfg(target_os = "windows")]
+            if let Some(app_id) = win_notify::take_click() {
+                win_notify::bring_to_front(get_hwnd(ui.window()));
+                if st_c.borrow().current_session.is_some() {
+                    switch_app(ui_w.clone(), st_c.clone(), &app_id);
+                }
+            }
             let mut st = st_c.borrow_mut();
             if st.current_session.is_none() {
                 return;
@@ -1795,33 +1856,31 @@ fn main() {
             {
                 let Some(ui) = ui_w.upgrade() else { return; };
                 let mut st = st_c.borrow_mut();
-                if st.current_session.is_some()
-                    && st.viber_hwnd != 0
-                    && win_embed::is_valid(st.viber_hwnd)
-                    && st.active_item_id != "viber"
-                {
-                    let title = win_embed::window_title(st.viber_hwnd);
-                    let count = parse_title_count(&title);
-                    let prev = *st.unread.get("viber").unwrap_or(&0);
-                    if count != prev {
-                        if count > 0 {
-                            st.unread.insert("viber".into(), count);
-                        } else {
-                            st.unread.remove("viber");
-                        }
-                        if count > prev {
-                            st.toast_action_app = Some("viber".into());
-                            st.toast_action_file = None;
-                            show_toast_banner(
-                                &ui,
-                                &mut st,
-                                "#9B8CFF",
-                                &format!("Viber · Tin mới ({})", count),
-                                &title,
-                            );
-                        }
-                        sync_ui_lists(&ui, &st);
+                if st.current_session.is_none() {
+                    return;
+                }
+                // Đọc số tin chưa đọc kể cả khi Viber không được nhúng (chạy nền / thu xuống khay).
+                let embedded = (st.viber_hwnd != 0 && win_embed::is_valid(st.viber_hwnd))
+                    .then(|| win_embed::window_title(st.viber_hwnd));
+                let Some(title) = embedded.or_else(win_embed::viber_process_title) else { return; };
+                ui.set_viber_status(SharedString::from(format!("Đang theo dõi Viber. Tiêu đề cửa sổ: “{}”", title)));
+                let count = parse_title_count(&title);
+                let prev = *st.unread.get("viber").unwrap_or(&0);
+                let watching = st.active_item_id == "viber" && st.viber_hwnd != 0 && app_in_foreground(&ui);
+                if count != prev {
+                    if count > 0 && !watching {
+                        st.unread.insert("viber".into(), count);
+                    } else {
+                        st.unread.remove("viber");
                     }
+                    if count > prev && !watching {
+                        let head = format!("Viber · {} tin chưa đọc", count);
+                        st.toast_action_app = Some("viber".into());
+                        st.toast_action_file = None;
+                        show_toast_banner(&ui, &mut st, "#9B8CFF", &head, "Bấm để mở");
+                        desktop_popup(&ui, "viber", &head, "Bấm để mở");
+                    }
+                    sync_ui_lists(&ui, &st);
                 }
             }
             #[cfg(not(target_os = "windows"))]
@@ -1832,6 +1891,10 @@ fn main() {
     }
 
     let _ = ui.run();
+
+    #[cfg(target_os = "windows")]
+
+    win_notify::remove();
 
     // Cleanly detach Viber when main window closes
     #[cfg(target_os = "windows")]

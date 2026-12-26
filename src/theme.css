@@ -15,6 +15,8 @@ html.dark:root {
   --ok:#3DD68C; --ok-soft:#3DD68C1F; --bad:#FF7A83; --bad-soft:#FF7A831F;
   --air:#6FA8FF; --air-soft:#6FA8FF21; --shadow:none;
 }
+/* Tắt hiệu ứng tốn GPU trong WebView2 */
+html *, html *::before, html *::after { backdrop-filter:none !important; }
 html { color-scheme: light; } html.dark { color-scheme: dark; }
 html body { font-family:"Segoe UI",system-ui,sans-serif; font-size:14px; }
 ::-webkit-scrollbar { width:10px; height:10px; }
