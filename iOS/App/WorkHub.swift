@@ -197,7 +197,7 @@ struct Dashboard: View {
                         }.font(.subheadline).panel()
                     }
                 }.padding(16)
-            }.modifier(SeasonalScreen())
+            }.modifier(SeasonalScreen()).toolbar(.hidden,for:.navigationBar)
         }
     }
 }

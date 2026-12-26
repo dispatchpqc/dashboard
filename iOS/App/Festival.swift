@@ -166,8 +166,10 @@ struct HolidayGallery: View {
         }
         let current = items.first { $0.key == selected } ?? items.first
         NavigationStack {
+            ScrollViewReader { reader in
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
+                    Color.clear.frame(height:1).id("gallery-top")
                     if let event = current {
                         PaintedSky(event:event,motion:true)
                             .aspectRatio(2.4,contentMode:.fit)
@@ -181,6 +183,9 @@ struct HolidayGallery: View {
                         ForEach(items,id:\.key) { event in
                             Button {
                                 selected = event.key
+                                withAnimation(reduced ? nil : .easeInOut(duration:0.26)) {
+                                    reader.scrollTo("gallery-top",anchor:.top)
+                                }
                             } label: {
                                 VStack(alignment:.leading,spacing:3) {
                                     Text(event.stamp).font(.caption.bold()).foregroundStyle(event.highlight)
@@ -194,6 +199,7 @@ struct HolidayGallery: View {
                 }.padding(16)
             }.modifier(SeasonalScreen()).navigationTitle("Lịch chủ đề").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Xong") { dismiss() } }
+            }
         }.onAppear { selected = Festival.active(day)?.key ?? "" }
     }
 }
