@@ -24,6 +24,9 @@ Khi bảng hiển thị, WorkHub tính lại nhãn mỗi 20 giây và kiểm tra
 ### Nạp từ Outlook
 Trong Outlook của WorkHub, bấm tải tệp có tên chứa CREWLIST, CREW LIST hoặc CREW_LIST (XLSX, XLS, CSV, tối đa 4 MB). WorkHub lưu bản tải xuống, kiểm tra trang tính đầu tiên và nạp vào Lọc chuyến bay. Bấm thông báo để mở bảng. Không cần cấp quyền quét hộp thư. Tải từ trình duyệt ngoài vẫn cần chọn tệp thủ công. Chỉ tải từ người gửi tin cậy và kiểm tra đúng ngày, phiên bản trước khi dùng.
 
+### DATE, STD và STA
+Nếu có hai bộ Local và Zulu, WorkHub bỏ các cột Zulu khỏi dữ liệu nạp, giữ nguyên file gốc và hiện số cột đã bỏ. Với tiêu đề trùng tên, app so sánh chênh lệch giờ trên các chặng phía đông UTC và đối chiếu ngày qua nửa đêm. Khi chỉ có một DATE không nhãn đi cùng hai bộ giờ, app hiểu DATE là ngày Local. File một bộ giờ không nhãn vẫn dùng quy ước UTC cũ. Bảng lọc, ảnh chụp và Excel xuất dùng giờ Local đã chọn. WorkHub tính thời điểm UTC nội bộ để theo dõi chuyến và nối chặng.
+
 ## Lịch trực và đăng ký nghỉ
 Giao diện ở src/schedule được đóng gói trong WorkHub. Mở Lịch trực → Đăng ký off để chọn tháng và tên. Đăng ký trực tiếp dùng Google Apps Script trong config.js. Admin cần nhập token GitHub để lưu lịch.
 

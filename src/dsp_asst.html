@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
   <title>SUN PhuQuoc · CREWLIST</title>
   <script src="/vendor/xlsx.full.min.js"></script>
+  <script src="/crew_time.js"></script>
   <script defer src="/vendor/html2canvas.min.js"></script>
   <script src="/vendor/pdf.min.js"></script>
   <script src="/vendor/pdf-lib.min.js"></script>
@@ -2364,8 +2365,9 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
       if (rows.some(row=>row.some(x=>typeof x==='string' && x.includes('<'))))
         throw Error('Ô dữ liệu có ký tự không hỗ trợ');
       const old=rawFlights, station=filterStation;
+      let removed=0;
       try {
-        parseCrewlist(rows);
+        removed=parseCrewlist(rows);
         if (!rawFlights.some(f=>f.stdDt && f.dep && f.arr && f.flt && (!outlook || f.crewMembers?.length)))
           throw Error('Thiếu cột hoặc dữ liệu tổ bay');
         if (outlook && rawFlights.some(f=> !/^[A-Z0-9 -]{1,14}$/i.test(f.flt) ||
@@ -2377,7 +2379,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         filterStation=station;
         throw err;
       }
-      const summary=rawFlights.length+' chuyến · '+name;
+      const summary=rawFlights.length+' chuyến · '+(removed?'Đã bỏ '+removed+' cột Zulu · ':'')+name;
       document.getElementById('fileInfo').textContent=(outlook?'Outlook · ':'')+summary;
       return summary;
     }
@@ -2507,8 +2509,14 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
       return { date: local, timeStr: formatTime(local), dt: local };
     }
 
-    function parseCrewlist(rows) {
-      rawFlights = [];
+    function departureClock(f) {
+      if (!f.localDeparture) return toLocal(f.stdDt);
+      return {date:f.localDeparture,dt:f.localDeparture,timeStr:formatTime(f.localDeparture)};
+    }
+
+    function parseCrewlist(input) {
+      const {rows,offsets,removed}=prepareCrewTimes(input);
+      const parsed=[];
       let current = null;
 
       // ---- Dò dòng tiêu đề & map cột THEO TÊN (không đoán vị trí cố định) ----
@@ -2539,13 +2547,8 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         }
       }
 
-      console.log('[Map cột crewlist]', { headerRowIdx, colIdx, headerRow: headerRowIdx >= 0 ? rows[headerRowIdx] : null });
-
-      if (headerRowIdx < 0 || colIdx.date < 0 || colIdx.flt < 0 || colIdx.dep < 0 || colIdx.arr < 0 || colIdx.std < 0) {
-        document.getElementById('fileInfo').textContent =
-          '✗ Không tìm thấy đủ cột bắt buộc (DATE/FLT/DEP/ARR/STD) trong file. Mở Console (F12) xem "[Map cột crewlist]" để kiểm tra.';
-        return;
-      }
+      if (headerRowIdx<0 || [colIdx.date,colIdx.flt,colIdx.dep,colIdx.arr,colIdx.std].includes(-1))
+        throw Error('Thiếu cột DATE, FLT, DEP, ARR hoặc STD');
 
       let startRow = headerRowIdx + 1;
       // Bỏ qua dòng phụ đề "name" ngay dưới header (nếu có), nằm ở cột kế crew.
@@ -2555,16 +2558,17 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
       for (let i = startRow; i < rows.length; i++) {
         const row = rows[i];
         if (!row || !row.length) continue;
-        const dateVal = row[colIdx.date], flt = row[colIdx.flt];
+        const flt = row[colIdx.flt];
         const typ = colIdx.type >= 0 ? row[colIdx.type] : '';
         const reg = colIdx.reg >= 0 ? row[colIdx.reg] : '';
         const dep = row[colIdx.dep], arr = row[colIdx.arr];
         const std = row[colIdx.std], sta = colIdx.sta >= 0 ? row[colIdx.sta] : null;
         const crew = colIdx.crew >= 0 ? row[colIdx.crew] : null;
-        if (dateVal != null && flt != null && String(flt).trim() !== '') {
-          if (current) rawFlights.push(current);
+        if (offsets.has(i)) {
+          if (current) parsed.push(current);
           current = {
-            date: parseDate(dateVal),
+            timing: offsets.get(i),
+            date: offsets.get(i).date,
             flt: String(flt).trim(),
             type: typ,
             reg: reg ? String(reg).trim() : '',
@@ -2587,7 +2591,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
           current.crewLines.push(String(crew));
         }
       }
-      if (current) rawFlights.push(current);
+      if (current) parsed.push(current);
 
       const extractNameBeforeRole = (line, roleRegexSrc) => {
         const re = new RegExp('-?\\s*(.+?)\\(\\s*(?:' + roleRegexSrc + ')\\s*[,)]', 'i');
@@ -2596,7 +2600,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
         return m[1].trim().replace(/\s*\d+$/, '').trim();
       };
 
-      for (const f of rawFlights) {
+      for (const f of parsed) {
         for (const line of f.crewLines) {
           if (!line) continue;
           const matches = [...line.matchAll(/\(([^)]+)\)\s*(\d+)/g)];
@@ -2652,18 +2656,25 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
             }
           }
         }
-        if (isValidDate(f.date) && isValidDate(f.std)) {
-          f.stdDt = new Date(f.date.getFullYear(), f.date.getMonth(), f.date.getDate(),
-            f.std.getHours(), f.std.getMinutes(), f.std.getSeconds());
-          if (!isValidDate(f.stdDt)) f.stdDt = null;
-        } else f.stdDt = null;
-        if (isValidDate(f.date) && isValidDate(f.sta)) {
-          f.staDt = new Date(f.date.getFullYear(), f.date.getMonth(), f.date.getDate(),
-            f.sta.getHours(), f.sta.getMinutes(), f.sta.getSeconds());
-          if (f.stdDt && f.staDt < f.stdDt) f.staDt = new Date(f.staDt.getTime() + 86400000);
-          if (!isValidDate(f.staDt)) f.staDt = null;
-        } else f.staDt = null;
+        // stdDt/staDt are UTC wall clocks for ADS-B, duty sequencing and SharePoint.
+        // The table uses the selected departure clock without a second UTC+7 shift.
+        const t=f.timing;
+        const midnight=isValidDate(f.date)?f.date.getTime():NaN;
+        const timeMs=d=>isValidDate(d)?((d.getHours()*60+d.getMinutes())*60+d.getSeconds())*1000:NaN;
+        const day=86400000;
+        const utcClock=(timeMs(f.std)-t.dep*60000+day)%day;
+        const start=midnight+(t.localDate ? (utcClock+t.dep*60000)%day-t.dep*60000 : utcClock);
+        f.stdDt=Number.isFinite(start)?new Date(start):null;
+        if (f.stdDt) {
+          if (t.localStd) f.localDeparture=new Date(start+t.dep*60000);
+          f.date=new Date(f.stdDt.getFullYear(),f.stdDt.getMonth(),f.stdDt.getDate());
+        }
+        const duration=(timeMs(f.sta)-t.arr*60000-utcClock+2*day)%day;
+        f.staDt=f.stdDt && Number.isFinite(duration)?new Date(start+duration):null;
       }
+      if (!parsed.length) throw Error('Không có chuyến bay trong CREWLIST');
+      rawFlights=parsed;
+      return removed;
     }
 
 
@@ -3018,7 +3029,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
           tbody.appendChild(hr);
           r.seq.forEach((f, idx) => {
             const tr = document.createElement('tr');
-            const local = toLocal(f.stdDt);
+            const local = departureClock(f);
             let brf = '';
             if (local.dt) {
               const brfDt = new Date(local.dt.getTime() - brfOffsetMinFor(f.arr) * 60000);
@@ -3101,9 +3112,10 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
             tr.dataset.dep = String(f.dep||'').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
             tr.dataset.arr = String(f.arr||'').trim().toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
             if (f.staDt) tr.dataset.sta = Date.UTC(f.staDt.getFullYear(), f.staDt.getMonth(), f.staDt.getDate(), f.staDt.getHours(), f.staDt.getMinutes());
-            if (local.date) {
-              tr.dataset.vn = local.date.getTime();
-              tr.dataset.folder = spFolderPath(local.date, f.flt);
+            const vn=toLocal(f.stdDt);
+            if (vn.date) {
+              tr.dataset.vn = vn.date.getTime();
+              tr.dataset.folder = spFolderPath(vn.date, f.flt);
             }
             tr.innerHTML = `
               <td class="c-date" data-label="Ngày">${formatDate(local.date)}</td>
@@ -3211,7 +3223,7 @@ CODE/88820F PER/C RMK/TCAS EQUIPPED)"></textarea>
           + r.cp + ' (' + r.cpId + ') · ' + lastRoleLabel + ' · ' + r.seq.length + ' chuyến · bắt đầu ' + filterStation + ' FLT ' + r.seq[0].flt + '</td></tr>';
 
         r.seq.forEach((f, idx) => {
-          const local = toLocal(f.stdDt);
+          const local = departureClock(f);
           let brf = '';
           if (idx === 0 && local.dt) {
             brf = formatTime(new Date(local.dt.getTime() - brfOffsetMinFor(f.arr) * 60000));
@@ -3266,7 +3278,7 @@ function exportExcel() {
       const aoa = [header];
       for (const r of lastResults) {
         r.seq.forEach((f, idx) => {
-          const local = toLocal(f.stdDt);
+          const local = departureClock(f);
           let brf = '';
           if (idx === 0 && local.dt) {
             brf = formatTime(new Date(local.dt.getTime() - brfOffsetMinFor(f.arr) * 60000));

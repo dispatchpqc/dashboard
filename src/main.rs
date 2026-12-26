@@ -353,6 +353,7 @@ fn start_local_server() -> u16 {
                     "/schedule.html" => ("200 OK", HTML, SCHEDULE_HTML.as_bytes()),
                     "/config.js" => ("200 OK", "text/javascript; charset=utf-8", SCHEDULE_CONFIG_JS.as_bytes()),
                     "/exceljs.min.js" => ("200 OK", "text/javascript; charset=utf-8", EXCELJS.as_bytes()),
+                    "/crew_time.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("crew_time.js")),
                     "/flight_status.js" => ("200 OK", "text/javascript; charset=utf-8", FLIGHT_JS.as_bytes()),
                     p if p.starts_with("/api/live/") => match fetch_live(&p["/api/live/".len()..]) {
                         Some(data) => {
