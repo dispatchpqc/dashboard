@@ -162,6 +162,13 @@ struct Dashboard: View {
                         Label(hub.role=="ALL" ? "Chọn CP+ hoặc CM để xem briefing." : "Không còn briefing sắp tới trong bảng này.",systemImage:"clock").panel()
                     }
                     if let sheet=hub.sheet {
+                        #if targetEnvironment(simulator)
+                        if hub.demo {
+                            Color.clear.frame(height:0).onAppear {
+                                try? Data((festival?.key ?? "normal").utf8).write(to:FileManager.default.temporaryDirectory.appendingPathComponent("dashboard-ready"))
+                            }
+                        }
+                        #endif
                         VStack(alignment:.leading,spacing:6) {
                             Text(hub.filename).font(.subheadline.bold()).lineLimit(2)
                             Text("\(sheet.count) chuyến trong tệp · \(hub.flights.count) đang xem").font(.caption).foregroundStyle(.secondary)
