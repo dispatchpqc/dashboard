@@ -2,16 +2,16 @@
 html:root {
   --red:#C81E2B; --red-dark:#A8131F; --red-soft:#C81E2B14;
   --gold:#B45309; --gold-dark:#92400E; --gold-soft:#B4530914;
-  --bg:#F4F5F8; --card:#FFFFFF; --sidebar:#FFFFFF; --border:#E2E5EB;
+  --bg:#F1F5FA; --card:#FFFFFF; --sidebar:#FFFFFF; --border:#D9E1EB;
   --text:#161B26; --muted:#5F6878; --hover:#F1F3F6; --field:#F1F3F6;
   --ok:#12804A; --ok-soft:#12804A17; --bad:#B4121F; --bad-soft:#B4121F14;
   --air:#1D5FD1; --air-soft:#1D5FD117; --shadow:none;
 }
 html.dark:root {
-  --red:#E5333F; --red-dark:#C9222E; --red-soft:#E5333F24;
+  --red:#CB2638; --red-dark:#C9222E; --red-soft:#CB263824;
   --gold:#FFA63D; --gold-dark:#E08A22; --gold-soft:#FFA63D1A;
-  --bg:#0D1117; --card:#171F2C; --sidebar:#121823; --border:#263042;
-  --text:#E9EDF5; --muted:#8D97AB; --hover:#1C2533; --field:#0F141D;
+  --bg:#0C1422; --card:#16253A; --sidebar:#101D30; --border:#30425B;
+  --text:#E9EDF5; --muted:#ACBBD0; --hover:#1C2533; --field:#0F141D;
   --ok:#3DD68C; --ok-soft:#3DD68C1F; --bad:#FF7A83; --bad-soft:#FF7A831F;
   --air:#6FA8FF; --air-soft:#6FA8FF21; --shadow:none;
 }
@@ -104,3 +104,13 @@ html .atc-edit-cell:focus { background:var(--field); }
 @media (max-width:680px) {
   html #page-filter #resultTable .c-status, html #page-filter #resultTable .c-ofp, html #page-filter #resultTable .c-gd { display:inline-block !important; }
 }
+
+html body .topbar { background:var(--card); padding:16px 24px !important; }
+html body .topbar h2 { font-size:20px; font-weight:700; }
+html body .content { padding:clamp(12px,2vw,28px); }
+html body .page > .card { border:1px solid var(--border); border-radius:16px; box-shadow:0 3px 10px #07182c08; }
+html body .page .upload-area { border-radius:12px; padding:clamp(24px,5vh,54px) 18px; line-height:1.5; }
+html body .upload-area::before { content:""; display:block; width:40px; height:40px; margin:0 auto 14px; background:var(--gold); mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4M12 15V3m-5 5 5-5 5 5'/%3E%3C/svg%3E"); }
+html body #page-ofp .upload-area::before { transform:rotate(180deg); }
+html body .upload-area p:first-of-type { font-weight:700 !important; font-size:18px !important; }
+html body .btn:focus-visible { outline:2px solid var(--air); outline-offset:3px; }

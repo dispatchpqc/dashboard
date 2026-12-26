@@ -15,10 +15,15 @@ Máy chạy cần WebView2 Runtime (có sẵn trên Windows 11 và phần lớn 
   Bấm vào trạng thái để mở Flightradar24.
 - **OFP / GD**: bấm «Kiểm tra OFP & GD» (cần SharePoint Bridge cổng 8765).
 
-## Lịch trực (chạy trong app)
-Trang nằm ở `src/schedule/` (schedule.html, config.js, exceljs.min.js). Dữ liệu lịch vẫn đọc/ghi trên repo `dispatchpqc/crewlist-dsp-asst`.
-Sửa giao diện lịch thì sửa file ở đây rồi build lại. Link đăng ký off gửi nhân viên vẫn trỏ về trang GitHub Pages, nên **đừng tắt Pages**
-và nhớ cập nhật cả hai nơi khi đổi trang lịch. Admin cần nhập lại token GitHub một lần trong app.
+## Lịch trực và đăng ký nghỉ
+Giao diện ở src/schedule được đóng gói trong WorkHub. Mở Lịch trực → Đăng ký off để chọn tháng và tên. Đăng ký trực tiếp dùng Google Apps Script trong config.js. Admin cần nhập token GitHub để lưu lịch.
+
+Giữ kho dispatchpqc/crewlist-dsp-asst cùng dữ liệu và cấu hình truy cập. Lịch và chỉ báo ca vẫn đọc dữ liệu từ kho này. WorkHub không cần GitHub Pages. Trước khi tắt Pages, hãy chuyển người dùng các liên kết đăng ký cũ sang app. Không xóa kho dữ liệu.
+
+## Nghiệp vụ trong app
+Lọc chuyến bay, kiểm tra đường bay, in OFP/GD và kiểm tra PIB/MET chạy trong WebView2 cục bộ. Các thư viện trong src/vendor gồm SheetJS 0.20.3, PDF.js 3.11.174, pdf-lib 1.17.1, html2canvas 1.4.1, Tesseract.js và core 5.1.1, dữ liệu eng 4.0.0_best_int và Leaflet 1.9.4. Giữ thư mục này khi build, kèm giấy phép trong src/vendor/licenses khi phân phối.
+
+Dữ liệu trực tuyến, bản đồ, SharePoint và dịch vụ in vẫn cần kết nối tương ứng. Kiểm tra với tệp nghiệp vụ và máy in thử trước khi chuyển ca sang bản mới.
 
 ## Thông báo mail / Teams / Viber
 - Outlook và Teams được mở ẩn sau khi đăng nhập app. Cần đăng nhập mỗi tab một lần và bật thông báo trên màn hình trong cài đặt của Outlook/Teams.

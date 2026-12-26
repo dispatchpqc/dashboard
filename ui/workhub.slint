@@ -130,7 +130,7 @@ export component AppWindow inherits Window {
             // Mảng thương hiệu
             Rectangle {
                 horizontal-stretch: 1;
-                background: @linear-gradient(155deg, #101A30 0%, #1B1530 55%, #5A1320 100%);
+                background: @linear-gradient(155deg, #0C1422 0%, #152E4A 65%, #264866 100%);
                 VerticalLayout {
                     padding: 48px;
                     alignment: space-between;
@@ -144,14 +144,14 @@ export component AppWindow inherits Window {
                         VerticalLayout {
                             alignment: center;
                             Text { text: "SUN PhuQuoc Airways"; color: white; font-size: 17px; font-weight: 700; }
-                            Text { text: "PQC · VVPQ"; color: #FFB866; font-size: 12px; font-weight: 600; }
+                            Text { text: "ĐIỀU PHỐI BAY   /   PQC"; color: #FFB866; font-size: 12px; font-weight: 600; }
                         }
                     }
                     VerticalLayout {
                         spacing: 10px;
                         Text { text: "WorkHub"; color: white; font-size: 52px; font-weight: 800; }
                         Text {
-                            text: "Điều phối bay, briefing, OFP/GD và liên lạc trong một cửa sổ.";
+                            text: "Lịch trực, chuyến bay và tài liệu điều phối.";
                             color: #C3CADB; font-size: 15px; wrap: word-wrap;
                         }
                     }
@@ -159,11 +159,11 @@ export component AppWindow inherits Window {
                         spacing: 36px;
                         alignment: start;
                         VerticalLayout {
-                            Text { text: "GIỜ VIỆT NAM"; color: #8E97AE; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+                            Text { text: "GIỜ VIỆT NAM"; color: #BCCADF; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
                             Text { text: root.clock-vn; color: #FFB866; font-size: 26px; font-weight: 700; }
                         }
                         VerticalLayout {
-                            Text { text: "UTC"; color: #8E97AE; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
+                            Text { text: "UTC"; color: #BCCADF; font-size: 10px; font-weight: 700; letter-spacing: 1px; }
                             Text { text: root.clock-utc; color: white; font-size: 26px; font-weight: 700; }
                         }
                     }
@@ -179,11 +179,11 @@ export component AppWindow inherits Window {
                     clicked => { root.toggle-theme(); }
                 }
                 VerticalLayout {
-                    padding-left: 60px; padding-right: 60px;
+                    padding-left: 52px; padding-right: 52px;
                     alignment: center;
                     spacing: 14px;
                     Text { text: "Đăng nhập"; color: Theme.text; font-size: 26px; font-weight: 700; }
-                    Text { text: "Dùng tài khoản được cấp của bạn."; color: Theme.muted; font-size: 13px; }
+                    Text { text: "Nhập tài khoản WorkHub để mở ca làm việc."; color: Theme.muted; font-size: 13px; }
                     if root.login-error != "" : Rectangle {
                         height: 40px; border-radius: 9px;
                         background: Theme.red.with-alpha(0.14);
@@ -229,7 +229,7 @@ export component AppWindow inherits Window {
                         }
                     }
                     Button {
-                        label: "Đăng nhập"; primary: true; height: 42px;
+                        label: "Đăng nhập"; primary: true; height: 46px;
                         clicked => { root.do-login(root.login-user, root.login-pass, root.login-remember); }
                     }
                 }
@@ -344,9 +344,9 @@ export component AppWindow inherits Window {
                             spacing: 1px;
                             for app in root.apps : VerticalLayout {
                                 if app.show_group_header && !root.sidebar-collapsed : Rectangle {
-                                    height: 24px;
+                                    height: 30px;
                                     Text {
-                                        x: 10px; y: 9px;
+                                        x: 10px; y: 12px;
                                         text: app.group_title; color: Theme.muted;
                                         font-size: 10px; font-weight: 700; letter-spacing: 0.8px;
                                     }
@@ -356,11 +356,11 @@ export component AppWindow inherits Window {
                                     Rectangle { height: 1px; width: 24px; background: Theme.border; }
                                 }
                                 Rectangle {
-                                    height: 32px;
-                                    border-radius: 8px;
+                                    height: 38px;
+                                    border-radius: 9px;
                                     background: app.is_active ? Theme.active : item-ta.has-hover ? Theme.hover : transparent;
                                     item-ta := TouchArea { mouse-cursor: pointer; clicked => { root.switch-app(app.id); } }
-                                    if app.is_active : Rectangle { x: 0; y: 8px; width: 3px; height: 16px; border-radius: 2px; background: Theme.accent; }
+                                    if app.is_active : Rectangle { x: 0; y: (parent.height - 20px) / 2; width: 3px; height: 20px; border-radius: 2px; background: Theme.accent; }
                                     HorizontalLayout {
                                         padding-left: 12px; padding-right: 8px;
                                         spacing: 11px;
@@ -372,8 +372,8 @@ export component AppWindow inherits Window {
                                         if !root.sidebar-collapsed : Text {
                                             horizontal-stretch: 1;
                                             text: app.name;
-                                            color: app.is_active ? Theme.text : Theme.text.with-alpha(0.85);
-                                            font-size: 12.5px;
+                                            color: app.is_active ? Theme.text : Theme.text.with-alpha(0.94);
+                                            font-size: 13px;
                                             font-weight: app.is_active ? 700 : 500;
                                             vertical-alignment: center;
                                             overflow: elide;
@@ -495,7 +495,7 @@ export component AppWindow inherits Window {
                             horizontal-stretch: 1;
                             spacing: 4px;
                             Text { text: "Tệp đã tải"; color: Theme.text; font-size: 22px; font-weight: 700; }
-                            Text { text: "PDF, ảnh và HTML xem ngay trong app. Excel, Word mở bằng phần mềm trên máy."; color: Theme.muted; font-size: 12.5px; }
+                            Text { text: "PDF, ảnh và HTML xem ngay trong app. Excel, Word mở bằng phần mềm trên máy."; color: Theme.muted; font-size: 13px; }
                         }
                         VerticalLayout { alignment: center; Button { label: "Mở thư mục Downloads"; clicked => { root.open-downloads-folder(); } } }
                     }
@@ -545,7 +545,7 @@ export component AppWindow inherits Window {
                             padding: 28px; spacing: 16px;
                             alignment: center;
                             Text { text: "Nhúng Viber Desktop"; color: Theme.text; font-size: 19px; font-weight: 700; horizontal-alignment: center; }
-                            Text { text: root.viber-status; color: Theme.muted; font-size: 12.5px; horizontal-alignment: center; wrap: word-wrap; }
+                            Text { text: root.viber-status; color: Theme.muted; font-size: 13px; horizontal-alignment: center; wrap: word-wrap; }
                             HorizontalLayout {
                                 spacing: 10px; alignment: center;
                                 Button { label: "1. Mở Viber"; clicked => { root.launch-viber(); } }

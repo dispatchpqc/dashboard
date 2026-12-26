@@ -328,6 +328,22 @@ fn start_local_server() -> u16 {
                     "/dsp_asst.html" | "/" => ("200 OK", HTML, DSP_ASST_HTML.as_bytes()),
                     "/windy.html" => ("200 OK", HTML, WINDY_HTML.as_bytes()),
                     "/ai_assistant.html" => ("200 OK", HTML, AI_HTML.as_bytes()),
+                    "/vendor/eng.traineddata.gz" => ("200 OK", "application/octet-stream", include_bytes!("vendor/eng.traineddata.gz")),
+                    "/vendor/html2canvas.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/html2canvas.min.js")),
+                    "/vendor/images/layers-2x.png" => ("200 OK", "image/png", include_bytes!("vendor/images/layers-2x.png")),
+                    "/vendor/images/layers.png" => ("200 OK", "image/png", include_bytes!("vendor/images/layers.png")),
+                    "/vendor/images/marker-icon-2x.png" => ("200 OK", "image/png", include_bytes!("vendor/images/marker-icon-2x.png")),
+                    "/vendor/images/marker-icon.png" => ("200 OK", "image/png", include_bytes!("vendor/images/marker-icon.png")),
+                    "/vendor/images/marker-shadow.png" => ("200 OK", "image/png", include_bytes!("vendor/images/marker-shadow.png")),
+                    "/vendor/leaflet.css" => ("200 OK", "text/css", include_bytes!("vendor/leaflet.css")),
+                    "/vendor/leaflet.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/leaflet.js")),
+                    "/vendor/pdf-lib.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/pdf-lib.min.js")),
+                    "/vendor/pdf.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/pdf.min.js")),
+                    "/vendor/pdf.worker.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/pdf.worker.min.js")),
+                    "/vendor/tesseract-core.wasm.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/tesseract-core.wasm.js")),
+                    "/vendor/tesseract.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/tesseract.min.js")),
+                    "/vendor/worker.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/worker.min.js")),
+                    "/vendor/xlsx.full.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/xlsx.full.min.js")),
                     "/theme.css" => ("200 OK", "text/css; charset=utf-8", THEME_CSS.as_bytes()),
                     "/schedule.html" => ("200 OK", HTML, SCHEDULE_HTML.as_bytes()),
                     "/config.js" => ("200 OK", "text/javascript; charset=utf-8", SCHEDULE_CONFIG_JS.as_bytes()),
@@ -448,7 +464,7 @@ fn builtin_apps(role: &str) -> Vec<AppItem> {
         AppItem {
             id: "schedule_web".into(),
             name: "Lịch trực".into(),
-            subtitle: "Web lịch & Đăng ký off".into(),
+            subtitle: "Phân ca và đăng ký nghỉ".into(),
             color: "#D97706".into(),
             group: "dsp".into(),
             url: String::new(),
@@ -460,7 +476,7 @@ fn builtin_apps(role: &str) -> Vec<AppItem> {
     if role == "admin" {
         apps.push(AppItem {
             id: "dsp_print".into(),
-            name: "Check Route / In".into(),
+            name: "Kiểm tra đường bay & in".into(),
             subtitle: "Tài liệu chuyến bay".into(),
             color: "#C62828".into(),
             group: "dsp".into(),
@@ -471,7 +487,7 @@ fn builtin_apps(role: &str) -> Vec<AppItem> {
         });
         apps.push(AppItem {
             id: "dsp_ofp".into(),
-            name: "In OFP".into(),
+            name: "In OFP & GD".into(),
             subtitle: "Operational Flight Plan".into(),
             color: "#AD1457".into(),
             group: "dsp".into(),
@@ -482,7 +498,7 @@ fn builtin_apps(role: &str) -> Vec<AppItem> {
         });
         apps.push(AppItem {
             id: "dsp_pib".into(),
-            name: "Check PIB / MET".into(),
+            name: "Kiểm tra PIB / MET".into(),
             subtitle: "NOTAM · METAR · TAF".into(),
             color: "#D48E0A".into(),
             group: "dsp".into(),

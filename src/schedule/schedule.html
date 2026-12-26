@@ -5,8 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sun PhuQuoc Airways — Lịch trực</title>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+<script src="/vendor/xlsx.full.min.js"></script>
 <style>
 :root{
   --gold:#F5A300;--gold-deep:#D98600;--gold-pale:#FFE9BE;
@@ -1118,6 +1118,23 @@ body{background:#FBF8F2}
 .del-ok-note{background:#F0FDF4;border:1px solid #BBF7D0;color:#166534;border-radius:10px;padding:10px 12px;font-size:12px;margin-top:8px;line-height:1.45}
 
 </style>
+<style>
+html:root{--cream:#F1F5FA;--paper:#fff;--ink:#161B26;--ink-soft:#53637A;--line:#D9E1EB;--line-soft:#E8EDF4;--red:#C81E2B;--gold-deep:#A64D08}
+html:root[data-theme="dark"]{--cream:#0C1422;--paper:#16253A;--ink:#E9EDF5;--ink-soft:#ACBBD0;--line:#30425B;--line-soft:#25364B;--gold-deep:#FFA63D;color-scheme:dark}
+body,button,select,input{font-family:"Segoe UI",system-ui,sans-serif}
+html body .sun-field,html body .controls{background:var(--paper);box-shadow:none}
+.sun-field .sun-rays,#btnTheme{display:none}
+.sun-field>header{padding:16px 24px 12px}
+.sun-field .brandrow{flex-wrap:wrap}
+.sun-field .header-auth{flex-wrap:wrap;max-width:100%}
+.sun-field h1{font:700 24px/1.3 "Segoe UI",sans-serif;margin:12px 0 4px;letter-spacing:normal}
+.sun-field h1 .accent{color:var(--gold-deep)}
+html body .controls{border-block:1px solid var(--line);padding:10px 24px;gap:10px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--gold-deep);outline-offset:2px}
+#registration{width:min(900px,96vw);height:94vh;max-height:96vh;padding:12px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
+#registration::backdrop{background:#061123aa}
+#registration iframe{display:block;margin-top:10px;width:100%;height:calc(100% - 52px);border:0}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sunMark" viewBox="0 0 200 200"><path fill="var(--gold)" fill-rule="evenodd" d="M123.2 131.6C122.9 131.4 123.6 130.7 121.7 131.9C119.8 133.1 115.0 136.9 111.9 138.7C108.8 140.6 106.0 141.9 103.1 143.1C100.1 144.3 98.7 145.0 94.3 146.0C89.9 147.1 80.2 148.6 76.6 149.4C72.9 150.2 74.0 150.0 72.2 150.8C70.4 151.7 67.6 153.0 65.9 154.3C64.2 155.7 63.1 156.9 62.0 159.0C60.9 161.0 59.8 164.2 59.2 166.7C58.6 169.2 58.5 171.9 58.3 174.1C58.2 176.3 58.2 178.3 58.3 180.0C58.5 181.6 58.8 183.3 59.1 184.0C59.4 184.8 59.6 184.5 60.2 184.5C60.9 184.4 60.2 184.8 63.0 183.7C65.8 182.6 72.9 179.8 76.8 177.9C80.8 176.0 83.5 174.2 86.6 172.2C89.7 170.2 92.0 168.5 95.2 165.8C98.3 163.1 103.0 158.5 105.5 155.9C108.1 153.3 107.7 153.9 110.6 150.1C113.5 146.3 120.9 136.1 123.0 133.1C125.1 130.0 123.4 131.8 123.2 131.6Z M15.1 138.9C14.4 140.0 15.1 139.6 15.2 139.9C15.4 140.2 13.3 139.6 16.1 140.6C19.0 141.7 28.1 144.9 32.3 146.0C36.4 147.2 37.6 147.2 41.0 147.6C44.4 148.1 48.2 148.6 52.8 148.6C57.5 148.6 64.6 148.1 69.0 147.6C73.3 147.2 74.5 147.0 79.0 146.0C83.5 145.0 93.0 142.6 96.1 141.7C99.2 140.7 97.7 140.8 97.5 140.5C97.4 140.1 97.2 139.7 95.2 139.5C93.2 139.2 89.1 139.5 85.6 138.9C82.0 138.3 77.6 137.1 73.9 135.8C70.3 134.6 67.4 133.2 63.7 131.3C60.1 129.4 55.5 126.2 52.2 124.6C49.0 123.0 46.3 122.3 44.4 121.7C42.4 121.1 42.2 121.1 40.6 121.1C38.9 121.1 36.6 121.0 34.5 121.7C32.4 122.4 29.5 124.1 27.9 125.0C26.3 126.0 26.1 126.2 24.7 127.5C23.3 128.8 21.1 131.0 19.5 132.9C17.9 134.8 15.8 137.7 15.1 138.9Z M137.0 108.4C136.7 108.1 136.8 107.5 136.1 109.6C135.4 111.7 134.2 117.5 132.9 121.1C131.7 124.7 130.2 127.9 128.5 131.0C126.8 134.1 125.5 136.0 122.7 139.8C119.9 143.5 114.1 150.3 111.8 153.4C109.5 156.6 109.6 157.1 108.9 158.8C108.1 160.6 107.5 162.5 107.3 164.1C107.0 165.7 107.2 166.8 107.4 168.3C107.7 169.8 108.3 171.9 108.7 173.3C109.2 174.6 109.4 175.0 110.3 176.6C111.3 178.2 112.6 180.6 114.4 182.9C116.2 185.1 119.7 188.8 121.0 190.0C122.3 191.2 121.8 190.1 122.1 190.0C122.5 189.9 121.7 191.4 123.0 189.1C124.3 186.9 128.1 180.4 130.0 176.5C131.9 172.5 133.2 169.1 134.4 165.2C135.6 161.4 136.5 157.8 137.3 153.6C138.0 149.4 138.6 145.1 138.9 140.2C139.2 135.3 139.1 128.9 138.9 124.2C138.7 119.4 138.2 114.3 137.9 111.7C137.5 109.0 137.3 108.8 137.0 108.4Z M132.6 82.2C132.4 82.3 132.0 82.1 132.6 83.5C133.2 85.0 134.9 87.7 136.1 90.8C137.4 94.0 139.1 98.6 140.0 102.3C141.0 106.0 141.4 107.7 141.8 113.0C142.2 118.2 141.7 128.9 142.2 133.9C142.8 138.9 143.9 140.6 145.1 143.0C146.4 145.3 147.9 146.6 149.8 148.1C151.7 149.5 153.8 150.7 156.7 151.7C159.5 152.7 164.3 153.8 166.7 154.3C169.1 154.9 169.8 154.9 170.9 154.9C172.0 155.0 172.8 155.1 173.3 154.6C173.7 154.1 174.1 154.7 173.7 152.0C173.3 149.2 171.7 141.9 170.8 138.2C169.8 134.4 169.3 132.8 167.9 129.3C166.4 125.8 164.0 120.6 162.0 117.0C160.1 113.5 158.4 110.8 156.4 107.9C154.3 104.9 153.3 103.3 149.7 99.1C146.0 95.0 137.1 85.8 134.2 83.0C131.4 80.1 132.9 82.1 132.6 82.2Z M10.0 77.0C9.7 77.3 9.6 77.0 10.0 78.0C10.4 79.0 11.0 80.4 12.6 83.0C14.2 85.6 17.5 90.6 19.6 93.6C21.8 96.6 22.9 97.9 25.6 100.7C28.3 103.5 32.6 107.7 35.8 110.3C38.9 113.0 41.5 114.7 44.5 116.7C47.5 118.8 49.7 120.2 53.8 122.4C57.9 124.6 66.0 128.5 69.1 130.0C72.3 131.5 71.9 131.1 72.6 131.3C73.3 131.5 74.8 132.8 73.3 131.0C71.9 129.2 66.3 123.7 63.7 120.5C61.1 117.4 59.5 115.1 57.8 112.2C56.0 109.3 55.0 107.4 53.1 103.1C51.2 98.7 48.1 89.8 46.6 86.3C45.0 82.8 44.9 83.3 43.8 81.9C42.7 80.6 41.5 79.1 40.1 78.0C38.8 76.9 37.4 76.1 35.5 75.4C33.5 74.7 31.5 74.0 28.5 73.9C25.5 73.8 20.1 74.4 17.3 74.8C14.5 75.2 12.8 75.8 11.6 76.1C10.4 76.5 10.3 76.7 10.0 77.0Z M88.3 70.7C86.1 71.5 83.5 72.9 81.7 73.9C79.8 75.0 78.9 75.8 77.4 77.1C76.0 78.4 74.4 79.9 73.1 81.7C71.7 83.4 70.1 86.3 69.3 87.9C68.4 89.5 68.3 89.6 67.8 91.4C67.3 93.3 66.6 96.7 66.4 99.0C66.1 101.2 66.2 102.8 66.5 105.0C66.8 107.1 67.1 109.4 68.0 111.8C68.8 114.2 70.4 117.2 71.6 119.1C72.8 121.0 73.4 121.8 75.0 123.3C76.5 124.8 78.8 126.9 80.8 128.3C82.8 129.6 85.1 130.7 86.9 131.5C88.7 132.2 89.9 132.6 91.7 132.9C93.5 133.3 95.7 133.5 98.0 133.5C100.2 133.5 103.3 133.3 105.4 132.9C107.4 132.6 108.4 132.2 110.2 131.5C112.0 130.7 114.2 129.6 116.0 128.4C117.8 127.2 119.6 125.8 121.1 124.3C122.7 122.8 124.1 121.1 125.3 119.2C126.6 117.4 127.8 115.0 128.5 113.3C129.3 111.5 129.7 110.2 130.0 108.6C130.3 107.0 130.6 105.8 130.6 103.5C130.6 101.2 130.5 97.2 130.1 94.9C129.8 92.6 129.3 91.3 128.5 89.5C127.8 87.7 126.8 85.8 125.8 84.1C124.8 82.5 123.8 81.2 122.4 79.8C121.0 78.3 119.1 76.5 117.3 75.2C115.6 74.0 113.3 72.8 111.8 72.0C110.3 71.3 110.3 71.2 108.6 70.7C106.9 70.3 103.8 69.5 101.6 69.3C99.4 69.0 97.4 69.0 95.2 69.3C93.0 69.5 90.6 70.0 88.3 70.7Z M112.4 65.2C114.4 66.5 122.4 70.1 125.9 72.2C129.5 74.3 131.2 75.7 133.6 77.7C136.1 79.8 137.5 81.1 140.6 84.4C143.8 87.8 149.6 94.9 152.6 97.8C155.5 100.8 156.9 101.1 158.4 102.0C159.9 103.0 160.3 103.2 161.3 103.5C162.3 103.8 162.5 104.1 164.4 104.1C166.2 104.1 169.5 104.3 172.5 103.5C175.6 102.7 179.8 100.8 182.7 99.3C185.6 97.8 188.7 95.5 189.9 94.5C191.0 93.5 191.7 95.1 189.9 93.3C188.0 91.5 182.0 86.4 178.5 83.8C175.0 81.3 172.5 79.8 168.9 77.9C165.2 75.9 160.1 73.6 156.5 72.2C152.9 70.8 151.1 70.2 147.3 69.3C143.5 68.3 138.4 67.1 133.8 66.4C129.2 65.6 122.9 64.9 119.5 64.6C116.2 64.3 114.9 64.4 113.7 64.5C112.5 64.6 110.3 63.9 112.4 65.2Z M163.9 37.2C163.7 36.8 166.2 36.4 162.8 36.4C159.3 36.3 148.0 36.7 143.3 37.1C138.5 37.5 137.5 37.9 134.2 38.7C131.0 39.5 127.2 40.7 123.9 41.9C120.5 43.1 117.5 44.4 114.1 46.0C110.8 47.6 107.5 49.3 103.8 51.5C100.1 53.7 94.9 57.1 92.0 59.1C89.1 61.1 87.2 62.6 86.2 63.4C85.1 64.3 85.3 64.2 85.7 64.3C86.1 64.5 86.5 64.9 88.5 64.5C90.5 64.1 95.0 62.5 98.0 61.8C100.9 61.2 103.2 60.8 106.4 60.7C109.6 60.5 112.1 60.3 117.2 60.8C122.2 61.4 132.8 63.4 136.7 63.9C140.6 64.4 138.8 64.1 140.6 63.9C142.5 63.7 145.8 63.4 147.9 62.6C150.0 61.8 151.9 60.2 153.3 59.1C154.7 58.0 155.3 57.1 156.2 55.9C157.1 54.7 157.8 53.7 158.8 51.8C159.8 49.9 161.3 46.5 162.2 44.4C163.0 42.2 163.6 40.0 163.9 38.8C164.2 37.6 164.1 37.6 163.9 37.2Z M46.7 25.7C45.4 25.3 46.1 25.7 45.8 26.5C45.5 27.2 45.3 27.5 44.8 30.2C44.3 33.0 43.3 38.6 43.1 42.9C42.8 47.2 42.8 51.7 43.1 55.9C43.3 60.1 43.4 63.0 44.7 68.3C45.9 73.5 48.4 82.1 50.3 87.6C52.3 93.2 54.7 98.2 56.2 101.5C57.6 104.7 58.6 106.3 59.2 107.3C59.9 108.3 59.8 107.9 60.0 107.6C60.1 107.3 60.4 106.9 60.4 105.4C60.3 103.9 59.8 100.9 59.7 98.4C59.5 95.8 59.5 92.7 59.7 90.1C59.8 87.5 60.0 85.2 60.4 82.8C60.8 80.5 60.7 79.7 61.8 76.0C63.0 72.3 66.2 64.0 67.4 60.5C68.5 57.1 68.4 57.7 68.7 55.3C69.0 52.9 69.2 48.6 69.0 46.3C68.7 44.0 68.4 43.3 67.2 41.5C66.1 39.6 64.3 37.2 62.0 35.0C59.7 32.9 55.9 30.3 53.4 28.8C50.8 27.2 48.0 26.1 46.7 25.7Z M107.6 10.1C106.7 8.9 108.2 8.4 105.7 10.4C103.2 12.5 95.9 18.8 92.6 22.2C89.2 25.6 87.6 27.9 85.4 30.8C83.3 33.8 81.2 37.0 79.5 40.0C77.7 43.0 76.4 45.7 75.0 48.7C73.5 51.7 72.7 52.9 71.0 58.1C69.3 63.2 65.7 75.6 64.8 79.5C63.8 83.4 63.8 82.9 65.2 81.5C66.6 80.1 70.5 74.2 73.1 71.2C75.6 68.1 78.1 65.6 80.6 63.3C83.1 61.0 84.3 60.1 88.1 57.6C91.8 55.1 99.8 50.7 103.2 48.4C106.6 46.2 107.0 45.3 108.3 43.9C109.6 42.6 110.4 41.4 111.1 40.4C111.7 39.4 112.0 38.9 112.4 38.0C112.7 37.0 113.0 36.5 113.1 34.8C113.3 33.1 113.6 30.6 113.3 27.8C112.9 25.0 112.0 20.9 111.1 18.0C110.1 15.1 108.5 11.4 107.6 10.1Z"/></symbol></svg>
@@ -1364,54 +1381,24 @@ let DAYS=[], SUN_IDX=[], HOL_IDX=[], EMP=[];
 let TARGET_HOURS=216, PLAN_DAYS=27, loading=false;
 /** File đang mở trên máy chủ (để PUT cập nhật) */
 let currentGhFile = null; // { path, sha, name }
-/** Khóa chỉnh sửa khi đang lưu / chờ cập nhật trang */
+/** Khóa chỉnh sửa khi đang lưu hoặc có phiên bản mới */
 let ghBusy = false;
 let ghBusyReason = '';
-let pagesWaitUntil = 0;
-let pagesPollTimer = null;
-const PAGES_COOLDOWN_MS = 20000; // chờ tối thiểu ngắn; mở sớm nếu GitHub đã xong
-const PAGES_MIN_LOCK_MS = 8000; // không mở khóa sớm hơn 8s sau save (tránh race)
-const PAGES_MAX_WAIT_MS = 4 * 60 * 1000; // tối đa ~4 phút chờ máy chủ
-const PAGES_EXTEND_MS = 8000; // mỗi lần gia hạn khi remote vẫn busy
+
 const CHANGELOG_KEY = 'sunpq_changelog_v20260928';
 /** Trạng thái máy chủ từ bên ngoài (sửa trên web khác / commit thẳng) */
-let remoteBusy = false;
-let remoteBusyDetail = '';
+
 let remoteNewer = false; // file trên máy chủ mới hơn bản đang mở
 let remotePollTimer = null;
 let remotePollMs = 12000;
 const REMOTE_POLL_IDLE_MS = 5000; // luôn poll 5s theo yêu cầu
-const REMOTE_POLL_BUSY_MS = 5000;
-let pagesWaitStarted = 0; // lúc bắt đầu chờ sau save local
+
 
 /* ========== BẢO TRÌ HỆ THỐNG (admin) ========== */
 const SITE_STATUS_PATH = 'data/site-status.json';
 const SITE_CHANGELOG_SEEN_KEY = 'sunpq_site_changelog_seen';
 let siteMaint = { on: false, message: '', changelog: null, sha: null };
 let siteStatusPollTimer = null;
-
-function friendlyBusyDetail(raw){
-  if(!raw) return 'Đang cập nhật hệ thống';
-  let s = String(raw);
-  s = s.replace(/pages build and deployment/gi, 'Cập nhật trang web');
-  s = s.replace(/GitHub Pages/gi, 'Trang web');
-  s = s.replace(/GitHub/gi, 'hệ thống');
-  s = s.replace(/check-?runs?/gi, 'kiểm tra');
-  s = s.replace(/workflow/gi, 'tiến trình');
-  s = s.replace(/deploy/gi, 'đăng tải');
-  s = s.replace(/build/gi, 'xây dựng');
-  s = s.replace(/queued/gi, 'xếp hàng');
-  s = s.replace(/in[_\s-]?progress/gi, 'đang chạy');
-  s = s.replace(/đang xếp hàng/gi, 'đang chờ');
-  s = s.replace(/\s+/g, ' ').trim();
-  // Gọn lại câu thân thiện
-  if(/cập nhật trang web/i.test(s)){
-    if(/chờ|xếp/i.test(s)) return 'Trang web đang chờ cập nhật';
-    return 'Trang web đang được cập nhật';
-  }
-  if(/kiểm tra/i.test(s)) return 'Hệ thống đang kiểm tra cập nhật';
-  return s;
-}
 
 async function loadSiteStatus(){
   try{
@@ -2198,23 +2185,23 @@ function pickBestXlsx(files){
   return scored[0].f;
 }
 
-/** Tải file từ kho: thử raw.githubusercontent.com → API GitHub → chính trang web này.
+/** Tải file từ kho: thử raw.githubusercontent.com → API GitHub.
  *  Mạng công ty / phần mềm diệt virus đôi khi chặn hoặc "chen" chứng chỉ HTTPS của raw.githubusercontent.com (ERR_CERT_AUTHORITY_INVALID) */
 const ghEnc=path=>String(path).split('/').map(encodeURIComponent).join('/');
 async function ghFetchBuf(item){
   const tok=getToken(), tries=[
     ()=>fetch(item.download_url||`${GH.rawBase}/${ghEnc(item.path)}`),
     ()=>fetch(`${GH.apiBase}/${ghEnc(item.path)}?ref=${GH.branch}&raw=1&t=${Date.now()}`,{cache:'no-store',headers:Object.assign({'Accept':'application/vnd.github.raw+json'},tok?{'Authorization':'Bearer '+tok}:{})}),
-    ()=>fetch((WH_IN_APP?WH_PUBLIC:'')+ghEnc(item.path)+'?t='+Date.now())
+
   ];
   let last=null;
   for(const t of tries){ try{ const r=await t(); if(r.ok) return await r.arrayBuffer(); last=new Error('Tải file HTTP '+r.status); }catch(e){ last=e; } }
   throw last||new Error('Không tải được file');
 }
-/** Đọc file JSON đăng ký không cần khóa: raw → chính trang web này */
+/** Đọc file JSON đăng ký không cần khóa: raw → Contents API */
 async function ghFetchPublic(path){
   try{ return await fetch(`${GH.rawBase}/${ghEnc(path)}?t=${Date.now()}`); }
-  catch(e){ return await fetch((WH_IN_APP?WH_PUBLIC:'')+ghEnc(path)+'?t='+Date.now()); }
+  catch(e){ return fetch(GH.apiBase+'/'+ghEnc(path)+'?ref='+GH.branch,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'}); }
 }
 async function ghJsonSafe(res){
   const buf=await res.arrayBuffer(), u=new Uint8Array(buf);
@@ -2250,18 +2237,14 @@ async function loadFromGitHub(year, month){
     EMP=parsed.employees.map((e,i)=>{ const sh=(e.shifts||[]).slice(0,DAYS.length); while(sh.length<DAYS.length) sh.push(''); return {...e, shifts:sh, key:i}; });
     applyServerPlan(parsed.plan); applyNotes(EMP);
     currentGhFile={ path:best.path, sha:best.sha, name:best.name };
-    // Đã đồng bộ SHA file lịch → hết cờ "bản mới", nhưng KHÔNG xóa remoteBusy
+    // Đã đồng bộ phiên bản lịch.
     remoteNewer = false;
     document.getElementById('loadStatus').textContent='Đã tải lịch';
     renderAll();
     setView(view==='off'?'off':'duty');
-    // Hỏi GitHub TRƯỚC khi vẽ pill — tránh nháy xanh trong lúc checks còn pending
-    try{ await checkRemoteDeployStatus(); }catch(e){}
-    if(remoteBusy){
-      setBanner('Đã tải <b>'+best.name+'</b> · <b>'+EMP.length+'</b> NV.<br>⏳ <b>GitHub vẫn đang build/deploy</b> — tạm khóa chỉnh sửa đến khi checks xanh.','');
-    } else {
-      setBanner('Đã tải <b>'+best.name+'</b> · <b>'+EMP.length+'</b> NV · Tháng '+String(parsed.month).padStart(2,'0')+'/'+parsed.year+' — có thể chỉnh sửa.','ok');
-    }
+
+      setBanner('Đã tải <b>'+best.name+'</b> · <b>'+EMP.length+'</b> NV · Tháng '+String(parsed.month).padStart(2,'0')+'/'+parsed.year+'.','ok');
+
     ghRetry=0; updateSyncUI();
   }catch(err){
     console.error(err);
@@ -2474,8 +2457,8 @@ async function saveToGitHub(){
       name: result.content.name
     };
     setGhBusy(false);
-    setBanner('✅ Đã lưu lịch: <b>'+currentGhFile.path+'</b> · '+EMP.length+' NV.<br>⏳ Đang cập nhật trang — tự mở khóa khi GitHub xong (thường ~20–40s).','ok');
-    startPagesCooldown(PAGES_COOLDOWN_MS);
+    setBanner('✅ Đã lưu lịch: <b>'+currentGhFile.path+'</b> · '+EMP.length+' NV.','ok');
+
     try{ icsSync(true); }catch(e){}
   }catch(err){
     console.error(err);
@@ -2805,7 +2788,7 @@ function setBanner(html,type){ const el=document.getElementById('statusBanner');
 
 function isGhBusy(){
   if(siteMaint.on && !isAdmin()) return true;
-  return ghBusy || Date.now() < pagesWaitUntil || remoteBusy || remoteNewer;
+  return ghBusy || remoteNewer;
 }
 function updateSyncUI(){
   const pill = document.getElementById('syncPill');
@@ -2817,7 +2800,7 @@ function updateSyncUI(){
   ['btnSaveGh','btnUpload','btnLoadGh','btnTemplate','btnDeleteRoster'].forEach(id=>{
     const el=document.getElementById(id);
     if(!el) return;
-    // Load luôn cho phép khi remoteNewer / remoteBusy (để tải bản mới); chỉ chặn khi đang PUT local
+    // Load luôn cho phép khi remoteNewer (để tải bản mới); chỉ chặn khi đang PUT local
     if(id==='btnLoadGh'){ el.disabled = !!ghBusy; return; }
     el.disabled = locked;
   });
@@ -2831,18 +2814,7 @@ function updateSyncUI(){
     pill.title = 'Đang lưu lịch lên hệ thống. Vui lòng đợi xong rồi chỉnh sửa tiếp.';
     titleEl.textContent = 'Đang lưu lịch';
     subEl.textContent = (ghBusyReason || 'Đang gửi file lịch') + ' · tạm khóa chỉnh sửa';
-  } else if(Date.now() < pagesWaitUntil){
-    const sec = Math.max(1, Math.ceil((pagesWaitUntil - Date.now())/1000));
-    pill.className = 'sync-pill busy';
-    pill.title = 'Đã lưu xong; trang web đang cập nhật. Đợi đèn xanh rồi sửa tiếp.';
-    titleEl.textContent = 'Đang cập nhật trang';
-    subEl.textContent = 'Vui lòng đợi ~'+sec+' giây · tạm khóa chỉnh sửa';
-  } else if(remoteBusy){
-    pill.className = 'sync-pill busy';
-    pill.title = 'Hệ thống đang cập nhật trang web. Tạm khóa chỉnh sửa đến khi xong.';
-    titleEl.textContent = remoteNewer ? 'Đang cập nhật bản mới' : 'Hệ thống đang cập nhật';
-    const nice = friendlyBusyDetail(remoteBusyDetail);
-    subEl.textContent = nice + (remoteNewer ? ' · có bản mới, đợi xong rồi tải lại' : ' · tạm khóa chỉnh sửa');
+
   } else if(remoteNewer){
     pill.className = 'sync-pill busy';
     pill.title = 'Lịch trên hệ thống đã đổi. Bấm «Tải lịch» để lấy bản mới trước khi sửa.';
@@ -2860,244 +2832,39 @@ function setGhBusy(on, reason){
   ghBusyReason = reason || '';
   updateSyncUI();
 }
-function clearPagesCooldown(){
-  pagesWaitUntil = 0;
-  if(pagesPollTimer){ clearInterval(pagesPollTimer); pagesPollTimer = null; }
-}
-/** Sau khi lưu: khóa ngắn, vừa đếm ngược vừa hỏi GitHub — xong là mở khóa sớm (không chờ hết 45s). */
-function startPagesCooldown(ms){
-  pagesWaitStarted = Date.now();
-  pagesWaitUntil = Date.now() + (ms || PAGES_COOLDOWN_MS);
-  updateSyncUI();
-  if(pagesPollTimer) clearInterval(pagesPollTimer);
-  let tick = 0;
-  pagesPollTimer = setInterval(async ()=>{
-    tick++;
-    updateSyncUI();
-    const elapsed = Date.now() - pagesWaitStarted;
-    // Mỗi ~3s (và khi hết hạn đếm) hỏi máy chủ để mở khóa sớm
-    const dueCheck = (tick % 3 === 0) || (Date.now() >= pagesWaitUntil);
-    if(!dueCheck) return;
-    try{ await checkRemoteDeployStatus(); }catch(e){}
-    // Đã qua min lock + remote không busy → mở ngay
-    if(elapsed >= PAGES_MIN_LOCK_MS && !ghBusy && !remoteBusy){
-      clearPagesCooldown();
-      updateSyncUI();
-      setBanner('✅ <b>Có thể chỉnh sửa lại</b> — máy chủ đã sẵn sàng.','ok');
-      return;
-    }
-    if(Date.now() < pagesWaitUntil) return;
-    // Hết cooldown UI nhưng remote vẫn busy → gia hạn ngắn
-    if(remoteBusy && elapsed < PAGES_MAX_WAIT_MS){
-      pagesWaitUntil = Date.now() + PAGES_EXTEND_MS;
-      setBanner('⏳ Máy chủ vẫn đang xử lý… tiếp tục chờ.','');
-      updateSyncUI();
-      return;
-    }
-    // Hết trần hoặc remote đã xong
-    clearPagesCooldown();
-    if(remoteBusy){
-      remoteBusy = false;
-      setBanner('⚠️ Đã chờ lâu — mở khóa chỉnh sửa. Nếu trang web chưa đổi, đợi thêm hoặc bấm Load lịch.','');
-    } else {
-      setBanner('✅ <b>Có thể chỉnh sửa lại</b> — máy chủ đã sẵn sàng.','ok');
-    }
-    updateSyncUI();
-  }, 1000);
-}
-/** Tương thích chỗ gọi cũ — chuyển về cùng vòng poll thông minh */
-function startPagesCooldownWatchOnly(){
-  if(pagesPollTimer) return; // đã có poll từ startPagesCooldown
-  startPagesCooldown(PAGES_EXTEND_MS);
-}
+
 function ghApiHeaders(){
   const headers = { 'Accept': 'application/vnd.github+json' };
   const tok = getToken();
   if(tok) headers.Authorization = 'Bearer ' + tok;
   return headers;
 }
-/** Kiểm tra workflow / check-runs / pages đang chạy trên máy chủ (kể cả commit ngoài web).
- *  Chỉ khóa khi job THẬT SỰ chưa xong: status active VÀ chưa có conclusion thành công/thất bại.
- *  Tránh khóa nhầm khi GitHub UI đã xanh nhưng check-suite vẫn còn status "queued". */
-async function checkRemoteDeployStatus(){
-  if(ghBusy) return;
-  if(!getToken()) return; // người xem không cần khóa sửa → không gọi API (tránh 403 hết hạn mức)
-  let pending = false;
-  let detail = '';
-  let apiOk = false; // ít nhất 1 API thành công — tránh xóa remoteBusy khi mạng lỗi
-  const now = Date.now();
-  // Cửa sổ thời gian: bỏ qua job treo quá 2 giờ; job active không có timestamp vẫn tính busy
-  const recent = (iso) => {
-    if(!iso) return false;
-    const t = new Date(iso).getTime();
-    if(isNaN(t)) return false;
-    const age = now - t;
-    return age >= 0 && age < 2 * 60 * 60 * 1000;
-  };
-  const isActiveStatus = (st) => {
-    st = String(st || '').toLowerCase();
-    return st === 'queued' || st === 'in_progress' || st === 'pending' || st === 'waiting' || st === 'requested' || st === 'building';
-  };
-  const isDoneConclusion = (c) => {
-    c = String(c || '').toLowerCase();
-    return c === 'success' || c === 'failure' || c === 'neutral' || c === 'cancelled' || c === 'skipped' || c === 'timed_out' || c === 'action_required' || c === 'stale';
-  };
-  /** Job thật sự chưa xong. Queued thường không có started_at → vẫn busy. */
-  const isReallyBusy = (item) => {
-    if(!item) return false;
-    const st = String(item.status || '').toLowerCase();
-    // status completed/failure path
-    if(st === 'completed' || st === 'success') return false;
-    if(isDoneConclusion(item.conclusion)) return false;
-    if(!isActiveStatus(st)) return false;
-    return true;
-  };
-  const itemTime = (item) => item && (item.started_at || item.completed_at || item.updated_at || item.created_at);
-  /** Active + (có timestamp recent HOẶC không có timestamp — queued chưa start) */
-  const isBusyNow = (item) => {
-    if(!isReallyBusy(item)) return false;
-    const ts = itemTime(item);
-    if(!ts) return true; // queued chưa có started_at
-    return recent(ts);
-  };
-  const bust = () => 't=' + Date.now(); // chống cache
-
-  // 1) Actions workflow runs (branch) — chỉ khi status active + chưa conclusion
-  try{
-    const runsUrl = `https://api.github.com/repos/${GH.owner}/${GH.repo}/actions/runs?branch=${encodeURIComponent(GH.branch)}&per_page=10&${bust()}`;
-    const r = await fetch(runsUrl, { headers: ghApiHeaders(), cache: 'no-store' });
-    if(r.ok){
-      apiOk = true;
-      const data = await r.json();
-      const runs = data.workflow_runs || [];
-      const active = runs.find(run => isBusyNow(run));
-      if(active){
-        pending = true;
-        const st = String(active.status).toLowerCase() === 'queued' ? 'đang xếp hàng' : 'đang chạy';
-        detail = friendlyBusyDetail((active.name || 'Cập nhật trang web') + ' ('+st+')');
-      }
-    }
-  }catch(e){}
-
-  // 2) Check-runs trên tip branch — BẮT BUỘC recent, bỏ fallback "mọi status queued"
-  if(!pending){
-    try{
-      const crUrl = `https://api.github.com/repos/${GH.owner}/${GH.repo}/commits/${encodeURIComponent(GH.branch)}/check-runs?per_page=30&${bust()}`;
-      const r = await fetch(crUrl, { headers: { ...ghApiHeaders(), 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
-      if(r.ok){
-        apiOk = true;
-        const data = await r.json();
-        const runs = data.check_runs || [];
-        // Bất kỳ check nào chưa completed (queued / in_progress) → busy
-        const active = runs.find(c => isBusyNow(c));
-        if(active){
-          pending = true;
-          const st = String(active.status).toLowerCase() === 'queued' ? 'đang xếp hàng' : 'đang chạy';
-          detail = friendlyBusyDetail((active.name || 'Cập nhật') + ' ('+st+')');
-        }
-      }
-    }catch(e){}
-  }
-
-  // 3) Check-suites — bỏ qua suite "GitHub Pages" kẹt queued + conclusion null (bug GitHub;
-  //    deploy thật đã phản ánh ở workflow runs / check-runs build+deploy ở trên).
-  if(!pending){
-    try{
-      const csUrl = `https://api.github.com/repos/${GH.owner}/${GH.repo}/commits/${encodeURIComponent(GH.branch)}/check-suites?${bust()}`;
-      const r = await fetch(csUrl, { headers: { ...ghApiHeaders(), 'Accept': 'application/vnd.github+json' }, cache: 'no-store' });
-      if(r.ok){
-        apiOk = true;
-        const data = await r.json();
-        const suites = data.check_suites || [];
-        const active = suites.find(s => {
-          if(!isBusyNow(s)) return false;
-          // Suite ảo GitHub Pages hay kẹt queued + conclusion null
-          const appName = ((s.app && s.app.name) || '').toLowerCase();
-          if(appName === 'github pages' && !s.conclusion) return false;
-          return true;
-        });
-        if(active){
-          pending = true;
-          const st = String(active.status || 'pending').toLowerCase();
-          detail = friendlyBusyDetail('Hệ thống đang kiểm tra ('+(st === 'queued' ? 'đang chờ' : st)+')');
-        }
-      }
-    }catch(e){}
-  }
-
-  // 4) Pages builds API
-  if(!pending){
-    try{
-      const bUrl = `https://api.github.com/repos/${GH.owner}/${GH.repo}/pages/builds?per_page=5&${bust()}`;
-      const r2 = await fetch(bUrl, { headers: ghApiHeaders(), cache: 'no-store' });
-      if(r2.ok){
-        apiOk = true;
-        const builds = await r2.json();
-        const list = Array.isArray(builds) ? builds : [];
-        const active = list.find(b => {
-          const st = String(b.status || '').toLowerCase();
-          if(st === 'built' || st === 'errored' || st === 'error' || st === 'canceled' || st === 'cancelled') return false;
-          if(!isActiveStatus(st) && st !== 'building') return false;
-          const ts = b.updated_at || b.created_at;
-          if(!ts) return true;
-          return recent(ts);
-        });
-        if(active){
-          pending = true;
-          detail = friendlyBusyDetail('Đang cập nhật trang web ('+(active.status||'building')+')');
-        }
-      }
-    }catch(e){}
-  }
-
-  // So SHA file đang mở với máy chủ → phát hiện sửa ngoài web
-  let newer = false;
-  if(currentGhFile && currentGhFile.path && currentGhFile.sha){
-    try{
-      const meta = await fetch(`${GH.apiBase}/${currentGhFile.path}?ref=${GH.branch}&${bust()}`, { headers: ghApiHeaders(), cache: 'no-store' });
-      if(meta.ok){
-        const j = await meta.json();
-        if(j.sha && j.sha !== currentGhFile.sha) newer = true;
-      }
-    }catch(e){}
-  }
-  const wasBusy = remoteBusy;
-  const wasNewer = remoteNewer;
-  // Chỉ cập nhật remoteBusy khi đã hỏi được API (hoặc phát hiện pending)
-  if(apiOk || pending){
-    remoteBusy = pending;
-    if(pending) remoteBusyDetail = detail;
-    else remoteBusyDetail = '';
-  }
-  // Giữ remoteNewer cả khi đang deploy — khóa sửa; ưu tiên hiện "đang xử lý" nếu pending
-  remoteNewer = newer;
-  // Poll nhanh hơn khi đang bận
-  const wantMs = (pending || newer) ? REMOTE_POLL_BUSY_MS : REMOTE_POLL_IDLE_MS;
-  if(wantMs !== remotePollMs && remotePollTimer){
-    remotePollMs = wantMs;
-    clearInterval(remotePollTimer);
-    remotePollTimer = setInterval(checkRemoteDeployStatus, remotePollMs);
-  }
-  updateSyncUI();
-  if(wasBusy && !remoteBusy && !ghBusy && Date.now() >= pagesWaitUntil){
-    if(remoteNewer){
-      setBanner('Máy chủ vừa cập nhật xong — có <b>bản lịch mới</b>. Bấm <b>Load lịch</b> trước khi sửa.','ok');
-    } else {
-      setBanner('✅ Máy chủ đã xử lý xong. Có thể chỉnh sửa.','ok');
-    }
-  } else if(!wasNewer && remoteNewer){
-    setBanner('📡 Phát hiện <b>lịch mới trên máy chủ</b> (có thể sửa từ nơi khác). Bấm <b>Load lịch</b> để lấy bản mới.','');
-  }
+// Chỉ kiểm tra phiên bản tệp đang mở. Giữ khóa khi mất mạng.
+let checkingFile=false;
+async function checkRosterVersion(){
+  const file=currentGhFile;
+  if(checkingFile || ghBusy || !getToken() || !file?.sha || document.hidden) return;
+  checkingFile=true;
+  try {
+    const res=await fetch(GH.apiBase+'/'+ghEnc(file.path)+'?ref='+GH.branch,{headers:ghApiHeaders(),cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!res.ok && res.status!==404) return;
+    const sha=res.ok ? (await res.json()).sha : null;
+    if(file!==currentGhFile || ghBusy || sha===undefined) return;
+    if(sha!==file.sha && !remoteNewer) setBanner('Lịch đã thay đổi. Bấm <b>Tải lịch</b> để xem bản mới trước khi sửa.','');
+    remoteNewer=sha!==file.sha;
+    updateSyncUI();
+  } catch(e){ console.warn('Không kiểm tra được phiên bản lịch',e); }
+  finally { checkingFile=false; }
 }
 function startRemoteStatusPoll(){
   remotePollMs = REMOTE_POLL_IDLE_MS;
-  checkRemoteDeployStatus();
+  checkRosterVersion();
   if(remotePollTimer) clearInterval(remotePollTimer);
-  remotePollTimer = setInterval(checkRemoteDeployStatus, remotePollMs);
+  remotePollTimer = setInterval(checkRosterVersion, remotePollMs);
   document.addEventListener('visibilitychange', ()=>{
-    if(!document.hidden) checkRemoteDeployStatus();
+    if(!document.hidden) checkRosterVersion();
   });
-  window.addEventListener('focus', ()=>{ checkRemoteDeployStatus(); });
+  window.addEventListener('focus', ()=>{ checkRosterVersion(); });
 }
 function requireEditable(actionMsg){
   if(!requireLogin(actionMsg || 'Đăng nhập để chỉnh sửa.')) return false;
@@ -3108,8 +2875,7 @@ function requireEditable(actionMsg){
   if(isGhBusy()){
     let why = 'Hệ thống đang cập nhật trang';
     if(ghBusy) why = ghBusyReason || 'Đang lưu lịch';
-    else if(Date.now() < pagesWaitUntil) why = 'Đang chờ cập nhật trang sau khi lưu';
-    else if(remoteBusy) why = friendlyBusyDetail(remoteBusyDetail) || 'Hệ thống đang cập nhật trang web';
+
     else if(remoteNewer) why = 'Có bản lịch mới — bấm «Tải lịch» trước';
     const tip = remoteNewer
       ? '. Bấm <b>Tải lịch</b> khi hệ thống sẵn sàng để lấy bản mới.'
@@ -3253,7 +3019,7 @@ async function offFetchRegs(y0,m0){
   if(tok){ offSha=j.sha; return (JSON.parse(decodeURIComponent(escape(atob(String(j.content).replace(/\n/g,''))))).regs)||[]; }
   return j.regs||[];
 }
-/** Admin: đưa danh sách DSP PQC của tháng đang xem lên máy chủ để link đăng ký của nhân viên luôn có đủ tên (kể cả tháng chưa có file lịch) */
+/** Admin: đưa danh sách DSP PQC của tháng đang xem lên máy chủ để màn hình đăng ký luôn có đủ tên (kể cả tháng chưa có file lịch) */
 async function offPublishPeople(){
   if(!OFF_EP||!isAdmin()) return;
   const people=offPeople(); if(!people.length) return;
@@ -3748,7 +3514,7 @@ function renderOff(){
   if(offLoadedKey!==offPeriodKey()&&!offLoading) offLoad();
   offPublishPeople();
   const people=offPeople();
-  if(!DAYS.length||!people.length){ box.innerHTML='<div class="off-empty">Chưa có danh sách DSP PQC để đăng ký off. Hãy tải một tháng đã có lịch trước.</div>'; return; }
+  if(!DAYS.length||!people.length){ box.innerHTML='<div class="off-empty">Chưa tải được danh sách DSP PQC từ lịch tháng này. <button class="btn-action" data-act="sharelink">Mở đăng ký nghỉ</button></div>'; return; }
   if(!offMe||!people.some(e=>empKey(e)===offMe)) offMe=null;
   const regs=getOffRegs(), max=offMax(), WK={T2:0,T3:1,T4:2,T5:3,T6:4,T7:5,CN:6};
   const byDate={}; regs.forEach(r=>{ (byDate[r.date]=byDate[r.date]||[]).push(r); });
@@ -3808,7 +3574,7 @@ function renderOff(){
     const prog=people.map(e=>'<li><b>'+offShort(e.name)+'</b><span>'+regs.filter(r=>r.id===empKey(e)).length+' ngày</span></li>').join('');
     plan='<section class="off-auto"><div class="off-autohead"><div><h3>Tình hình đăng ký</h3><p>Admin sẽ tạo lịch tự động sau khi mọi người đăng ký off xong.</p></div></div><ul class="op-stat">'+prog+'</ul></section>';
   }
-  const linkCard=''+'<h3>Gửi link đăng ký</h3><p class="lk-hint">Nhân viên mở link, tự chọn ngày off — không cần admin hỏi từng người.</p><button type="button" class="btn-action primary lk-main" data-act="sharelink">Gửi link tháng '+mm+'/'+yy+'</button><ul class="lk-list">'+people.map(e=>{ const k=empKey(e), c=regs.filter(r=>r.id===k).length; return '<li><span class="lk-nm">'+offShort(e.name)+'</span><span class="lk-st '+(c?'on':'')+'">'+(c?c+' ngày'+(regs.some(r=>r.id===k&&r.st!=='ok')?' · chờ duyệt':' · đã duyệt'):'chưa đăng ký')+'</span>'+(admin&&regs.some(r=>r.id===k&&r.st!=='ok')?'<button type="button" data-act="approve" data-u="'+k.replace(/"/g,'&quot;')+'">Duyệt</button>':'')+'<button type="button" data-act="copylink" data-fn="'+String(e.name).replace(/"/g,'&quot;')+'" data-u="'+String(e.id).replace(/"/g,'&quot;')+'" data-n="'+offShort(e.name)+'">Link riêng</button></li>'; }).join('')+'</ul>';
+  const linkCard=''+'<h3>Đăng ký nghỉ</h3><p class="lk-hint">Chọn tháng hoặc mở theo tên để đăng ký trong WorkHub.</p><button type="button" class="btn-action primary lk-main" data-act="sharelink">Đăng ký tháng '+mm+'/'+yy+'</button><ul class="lk-list">'+people.map(e=>{ const k=empKey(e), c=regs.filter(r=>r.id===k).length; return '<li><span class="lk-nm">'+offShort(e.name)+'</span><span class="lk-st '+(c?'on':'')+'">'+(c?c+' ngày'+(regs.some(r=>r.id===k&&r.st!=='ok')?' · chờ duyệt':' · đã duyệt'):'chưa đăng ký')+'</span>'+(admin&&regs.some(r=>r.id===k&&r.st!=='ok')?'<button type="button" data-act="approve" data-u="'+k.replace(/"/g,'&quot;')+'">Duyệt</button>':'')+'<button type="button" data-act="copylink" data-fn="'+String(e.name).replace(/"/g,'&quot;')+'" data-u="'+String(e.id).replace(/"/g,'&quot;')+'" data-n="'+offShort(e.name)+'">Đăng ký</button></li>'; }).join('')+'</ul>';
   box.innerHTML='<div class="off-top"><div><h2>Đăng ký off · DSP PQC · '+mm+'/'+yy+'</h2><p>Kỳ '+DAYS[0][0]+'/'+DAYS[0][2]+' → '+DAYS[DAYS.length-1][0]+'/'+DAYS[DAYS.length-1][2]+' · tối đa <b>'+max+'/'+people.length+'</b> người off cùng ngày · '+(hasRoster?'đã có lịch tháng này':'chưa có lịch — vẫn đăng ký trước được')+'</p></div>'
    +'<div class="off-ctl"><label>Bạn là <select id="offMe"><option value="">— chọn tên —</option>'+people.map(e=>'<option value="'+empKey(e)+'"'+(empKey(e)===offMe?' selected':'')+'>'+e.name+'</option>').join('')+'</select></label>'
    +'<label class="off-typesel">Loại <select id="offTypeSel">'+OFF_TYPES.map(g=>'<optgroup label="'+g.g+'">'+g.items.map(it=>'<option value="'+it[0]+'"'+(offType===it[0]?' selected':'')+'>'+it[1]+' · '+it[2]+'</option>').join('')+'</optgroup>').join('')+'</select></label>'
@@ -3832,8 +3598,7 @@ function renderOff(){
     else if(a==='plan'||a==='replan'){ offSeed=a==='plan'?0:offSeed+1; offPlan=offAutoPlan(); offPlan.key=offPeriodKey(); offMsg={msg:'Phương án '+(offSeed+1)+'.',type:'ok'}; renderOff(); }
     else if(a==='create') offCreate();
     else if(a==='save') offSaveToServer();
-    else if(a==='sharelink'){ const mm=String(offYM()[1]).padStart(2,'0'), yy=offYM()[0]; offShareSheet(offLinkFor(''),'Gửi link đăng ký off','Tháng '+mm+'/'+yy+' · nhân viên tự chọn tên và ngày off','Đăng ký ngày off tháng '+mm+'/'+yy+' — mở link, chọn tên và bấm các ngày muốn nghỉ:'); }
-    else if(a==='copylink'){ const mm=String(offYM()[1]).padStart(2,'0'), yy=offYM()[0]; offShareSheet(offLinkFor(b.dataset.u,b.dataset.fn),'Link riêng của '+b.dataset.n,'Tháng '+mm+'/'+yy+' · đã gắn sẵn tên','Chào '+b.dataset.n+', đăng ký ngày off tháng '+mm+'/'+yy+' tại đây:'); }
+    else if(a==='sharelink'||a==='copylink') openRegistration(b.dataset.u,b.dataset.fn);
     else if(a==='approve'){ if(!isAdmin()) return; offApprove(b.dataset.u); }
     else if(a==='refresh'){
       if(offDirty && !confirm('Bản nháp chưa lưu sẽ mất. Tiếp tục?')) return;
@@ -3845,39 +3610,27 @@ function renderOff(){
 
 /* ===== Link đăng ký off cho nhân viên: #dangky=YYYY-MM[&u=mã] ===== */
 let regActive=false, regY=0, regM=0, regU='', regMe='', regType='OFF', regSel=new Map(), regTs=new Map(), regRemote=[], regLoaded=false, regLoading=false, regMsg=null, regBusy=false, regDone=null;
-/* WorkHub: link gửi cho nhân viên phải là trang công khai, không phải địa chỉ nội bộ của app. */
-const WH_PUBLIC='https://dispatchpqc.github.io/crewlist-dsp-asst/';
-const WH_IN_APP=location.hostname==='127.0.0.1';
-function offBaseUrl(){ if(WH_IN_APP) return WH_PUBLIC+'schedule.html'; return location.href.split('#')[0].split('?')[0]; }
-function offLinkFor(u,n){ const [y,m]=offYM(); return offBaseUrl()+'#dangky='+y+'-'+String(m).padStart(2,'0')+(u?'&u='+encodeURIComponent(u)+(n?'&n='+encodeURIComponent(n):''):''); }
-async function offShare(url,title,text){
-  try{ if(navigator.share){ await navigator.share({title,text,url}); return 'shared'; } }catch(e){ if(e&&e.name==='AbortError') return 'cancel'; }
-  try{ await navigator.clipboard.writeText(text+'\n'+url); return 'copied'; }catch(e){}
-  prompt('Sao chép link:',url); return 'copied';
-}
-function offCopy(text){
-  return new Promise(res=>{
-    const fb=()=>{ try{ const t=document.createElement('textarea'); t.value=text; t.style.cssText='position:fixed;opacity:0'; document.body.appendChild(t); t.select(); const ok=document.execCommand('copy'); t.remove(); res(ok); }catch(e){ res(false); } };
-    if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(text).then(()=>res(true),fb); else fb();
-  });
-}
-/** Hộp «Gửi link»: luôn hiện kết quả, có nút Zalo / Viber / Sao chép / Chia sẻ… */
-function offShareSheet(url,title,sub,msg){
-  const full=msg+'\n'+url, enc=encodeURIComponent;
-  modalBody.className='modal';
-  modalBody.innerHTML='<div class="mtop"><div><h3>'+title+'</h3><div class="mid">'+sub+'</div></div><button class="closeb" onclick="closeModal()">✕</button></div>'
-   +'<div class="sh-body"><textarea id="shMsg" readonly rows="4">'+full.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>'
-   +'<button type="button" class="btn-action primary sh-copy" id="shCopy">Sao chép tin nhắn</button>'
-   +'<div class="sh-apps"><a class="sh-app" id="shZalo" target="_blank" rel="noopener" href="https://sp.zalo.me/plugins/share?dl='+enc(url)+'&type=link">Gửi qua Zalo</a><a class="sh-app" id="shViber" href="viber://forward?text='+enc(full)+'">Gửi qua Viber</a>'+(navigator.share?'<button type="button" class="sh-app" id="shMore">Khác…</button>':'')+'</div>'
-   +'<p class="sh-hint">Nếu Zalo hoặc Viber không tự mở, bấm «Sao chép tin nhắn» rồi dán vào cuộc trò chuyện.</p></div>';
-  overlay.style.zIndex=10001; overlay.classList.add('show');
-  const ta=document.getElementById('shMsg'); ta.onfocus=()=>ta.select();
-  document.getElementById('shCopy').onclick=async e=>{ const b=e.currentTarget; const ok=await offCopy(full);
-    b.textContent=ok?'Đã sao chép ✓':'Chưa sao chép được — chọn chữ rồi nhấn Ctrl+C'; if(!ok) ta.select();
-    setTimeout(()=>{ b.textContent='Sao chép tin nhắn'; },2500); };
-  const more=document.getElementById('shMore'); if(more) more.onclick=()=>navigator.share({title:title,text:msg,url:url}).catch(()=>{});
-}
 
+function offBaseUrl(){ return location.href.split('#')[0]; }
+function openRegistration(user,name){
+  const dialog=document.createElement('dialog');
+  dialog.id='registration';
+  dialog.innerHTML='<button class="btn-action" type="button">← Trở về lịch trực</button><iframe title="Đăng ký nghỉ"></iframe>';
+  const frame=dialog.querySelector('iframe');
+  const url=new URL(offLinkFor(user,name));
+  url.searchParams.set('theme',document.documentElement.dataset.theme||'light');
+  frame.src=url.href;
+  function closeRegistration(){
+    if(frame.contentWindow?.registrationBusy?.()) return;
+    dialog.close();
+  }
+  dialog.oncancel=e=>{e.preventDefault();closeRegistration();};
+  dialog.querySelector('button').onclick=closeRegistration;
+  dialog.onclose=()=>{dialog.remove(); setView('off');};
+  document.body.appendChild(dialog);
+  dialog.showModal();
+}
+function offLinkFor(u,n){ const [y,m]=offYM(); return offBaseUrl()+'#dangky='+y+'-'+String(m).padStart(2,'0')+(u?'&u='+encodeURIComponent(u)+(n?'&n='+encodeURIComponent(n):''):''); }
 /* ===== Trực tiếp: giữ chỗ ngay khi bấm + tự cập nhật ===== */
 let regPeopleSig='', regPollT=null, regStamp=0, regOk=new Set(), regLock=false, regResolved=false, regN='', regPeopleList=null;
 /** Danh sách DSP PQC của ĐÚNG tháng đang đăng ký (lịch tháng đó), không phụ thuộc tháng máy đang mở; thiếu người trong link thì thêm vào */
@@ -4202,12 +3955,13 @@ async function exportPrettyExcel(){
   }catch(e){ setBanner('Không xuất được Excel: '+(e.message||e),'err'); }
 }
 
-function regB64(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+
 function regUnb64(t){ t=t.replace(/-/g,'+').replace(/_/g,'/'); while(t.length%4) t+='='; return JSON.parse(decodeURIComponent(escape(atob(t)))); }
 function regDays(){
   return buildDaysForMonth(regY,regM).map(d=>({d:d[0],wk:d[1],m:d[2],y:d[3],iso:d[3]+'-'+String(d[2]).padStart(2,'0')+'-'+String(d[0]).padStart(2,'0'),
     sun:d[1]==='CN', hol:holidaysForYear(d[3]).some(h=>h[0]===d[2]&&h[1]===d[0])}));
 }
+window.registrationBusy=()=>regInflight>0||regBusy;
 async function regInit(){
   const m=location.hash.match(/#dangky=(\d{4})-(\d{1,2})(?:&u=([^&]*))?(?:&n=([^&]*))?/); if(!m) return;
   regActive=true; regY=+m[1]; regM=+m[2]; regU=m[3]?decodeURIComponent(m[3]):''; regN=m[4]?decodeURIComponent(m[4]):'';
@@ -4217,7 +3971,7 @@ async function regInit(){
   regRender(); regLoad(); regStartPoll();
 }
 async function regLoad(){
-  if(regLoading) return; regLoading=true;
+  if(regLoading) return; regLoading=true; regMsg=null; regRender();
   try{ await regLoadPeople(); regRemote=await offFetchRegs(regY,regM); regLoaded=true; }catch(e){ regMsg={msg:'Không tải được đăng ký hiện có. Kiểm tra mạng rồi bấm Tải lại.',type:'err'}; }
   regLoading=false; regStamp=Date.now(); regPickMine(); regRender();
 }
@@ -4232,9 +3986,9 @@ const regIni=n=>String(n||'?').trim().split(/\s+/).slice(-2).map(w=>w[0]).join('
 function regRender(){
   const el=document.getElementById('regView'); if(!el) return;
   const people=regPeople(), days=regDays(), mm=String(regM).padStart(2,'0');
-  const live=regLive()?'<span class="rg-live"><i></i>Trực tiếp · <span id="regStamp">'+regStampTxt()+'</span></span>':'<span class="rg-live off">Chế độ phiếu</span>';
+  const live=regLive()?'<span class="rg-live"><i></i>Trực tiếp · <span id="regStamp">'+regStampTxt()+'</span></span>':'<span class="rg-live off">Chưa kết nối</span>';
   const head='<header class="rg-top"><div class="rg-brand">Sun PhuQuoc Airways · DSP PQC</div><h1>Đăng ký ngày off</h1><div class="rg-meta"><span>Tháng '+mm+'/'+regY+' · '+days[0].d+'/'+days[0].m+' → '+days[days.length-1].d+'/'+days[days.length-1].m+'</span>'+live+'</div></header>';
-  if(!people.length||!regLoaded){ el.innerHTML=head+'<div class="rg-wait">Đang tải danh sách nhân viên…</div>'; return; }
+  if(!people.length||!regLoaded){ el.innerHTML=head+'<div class="rg-wait">'+(regLoading?'Đang tải danh sách nhân viên…':'Chưa tải được danh sách hoặc đăng ký tháng này. <button type="button" class="rg-btn" data-act="again">Tải lại</button>')+'</div>'; return; }
   if(regU&&!regResolved){ const k=regResolve(regU,people); regResolved=true; if(k){ regMe=k; regLock=true; regPickMine(); } }
   if(regMe&&!people.some(e=>empKey(e)===regMe)) regMe='';
   if(offAllowed().indexOf(regType)<0) regType='OFF';
@@ -4269,7 +4023,7 @@ function regRender(){
   const n=regSel.size;
   let body;
   if(regDone){
-    body='<div class="rg-done"><h2>'+regDone.title+'</h2><p>'+regDone.text+'</p>'+(regDone.link?'<div class="rg-linkbox"><code>'+regDone.link+'</code></div><button type="button" class="rg-btn primary" data-act="sendlink">Gửi phiếu cho admin</button>':'')+'<button type="button" class="rg-btn" data-act="again">Sửa lại đăng ký</button></div>';
+    body='<div class="rg-done"><h2>'+regDone.title+'</h2><p>'+regDone.text+'</p>'+'<button type="button" class="rg-btn" data-act="again">Sửa lại đăng ký</button></div>';
   } else {
     const legend='<div class="rg-people">'+people.map((e,k)=>'<span class="'+(empKey(e)===regMe?'me':'')+'"><i class="av ok" style="--c:'+REG_AV[k%REG_AV.length]+'">'+regIni(e.name)+'</i>'+offShort(e.name)+'</span>').join('')+'</div>';
     body='<section class="rg-card"><div class="rg-ctl"><label class="rg-f"><span>Bạn là</span><select id="regMe"'+(regLock?' disabled':'')+'><option value="">— chọn tên —</option>'+people.map(e=>'<option value="'+empKey(e)+'"'+(empKey(e)===regMe?' selected':'')+'>'+e.name+'</option>').join('')+'</select></label>'
@@ -4306,7 +4060,7 @@ function regClick(ev){
   else if(a==='submit') regSubmit();
   else if(a==='finish'){ regDone={title:'Đã lưu đăng ký',text:'Đăng ký của bạn đã lưu trực tiếp — admin thấy ngay trong mục Đăng ký off. Mở lại link để sửa trước khi chốt lịch.'}; regRender(); }
   else if(a==='again'){ regDone=null; regLoaded=false; regLoading=false; regLoad(); regRender(); }
-  else if(a==='sendlink'&&regDone&&regDone.link) offShareSheet(regDone.link,'Gửi phiếu cho admin','Phiếu đăng ký off của bạn',regDone.share);
+
   else if(a==='applyrange'){
     const fEl=document.getElementById('regRangeFrom'), tEl=document.getElementById('regRangeTo');
     regApplyRange(fEl?fEl.value:'', tEl?tEl.value:'', regType, 'hold');
@@ -4427,9 +4181,7 @@ async function regSubmit(){
       await offGhPut(merged,regY,regM);
       regDone={title:'Đã gửi đăng ký',text:'Admin sẽ thấy đăng ký của bạn trong mục Đăng ký off.'};
     } else {
-      const link=offBaseUrl()+'#nop='+regB64({p:regY+'-'+String(regM).padStart(2,'0'),id:me,name:mePerson?mePerson.name:'',d:mine.map(r=>[r.date,r.type,r.ts])});
-      const list=mine.map(r=>offLbl(r.date)+(r.type!=='OFF'?' ('+r.type+')':'')).join(', ')||'không có ngày nào';
-      regDone={title:'Còn 1 bước: gửi phiếu cho admin',text:'Máy này chưa kết nối trực tiếp với máy chủ nên đăng ký chưa được lưu. Bấm nút dưới để gửi phiếu cho admin (qua Zalo…) — admin mở phiếu là đăng ký được nhập vào.',link:link,share:'Phiếu đăng ký off tháng '+String(regM).padStart(2,'0')+'/'+regY+' của '+(mePerson?mePerson.name:'')+': '+list+'. Mở link để nhập vào lịch:'};
+      throw new Error('Chưa cấu hình máy chủ đăng ký nghỉ. Liên hệ quản trị viên.');
     }
   }catch(e){ regMsg={msg:'Không gửi được: '+(e.message||e),type:'err'}; }
   regBusy=false; regRender();
@@ -4740,7 +4492,10 @@ function toggleTheme(){
   }
   const wanted=new URLSearchParams(location.search).get('theme');
   applyTheme(wanted||t);
-  window.__whSetTheme=applyTheme;
+  window.__whSetTheme=t=>{
+    applyTheme(t);
+    document.querySelector('#registration iframe')?.contentWindow?.__whSetTheme?.(t);
+  };
   if(location.hostname==='127.0.0.1'){
     /* Trong app: tắt hiệu ứng trang trí chạy liên tục để đỡ giật. */
     const st=document.createElement('style');
@@ -5325,7 +5080,7 @@ if(/^#dangky=/.test(location.hash)) regInit(); else if(/^#nop=/.test(location.ha
         setBanner(cnt > 0
           ? `✅ Đã xóa toàn bộ lịch tháng <b>${mm}/${y}</b> (${cnt} file trên GitHub). Dữ liệu <b>Đăng ký off</b> vẫn được giữ nguyên.`
           : `Tháng <b>${mm}/${y}</b> không còn file lịch nào trên GitHub — đã làm trống giao diện.`, 'ok');
-        startPagesCooldown(PAGES_COOLDOWN_MS);
+
         try{ icsSync(true); }catch(e){}
       } else {
         const removed = EMP.length - nextEmp.length;
