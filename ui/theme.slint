@@ -18,14 +18,136 @@ export global Theme {
     out property <color> amber: light-mode ? #A16207 : #F5C451;
     out property <color> danger-text: light-mode ? #B4121F : #FF7A83;
 
-    out property <color> bg: light-mode ? #DFE5ED : #0C1422;
-    out property <color> sidebar: light-mode ? #EEF2F6 : #101D30;
-    out property <color> card: light-mode ? #EEF2F6 : #16253A;
-    out property <color> field: light-mode ? #E3E9F0 : #0F141D;
-    out property <color> hover: light-mode ? #D9E2EC : #1C2533;
+    out property <color> primary: festival == "" ? red : day-ink;
+    out property <length> rounding: festival == "rose" || festival == "pink" || festival == "balloon" ? 15px : festival == "national" || festival == "flag" || festival == "culture" ? 6px : 10px;
+    out property <color> bg:
+        festival == "fireworks" ? (light-mode ? #dce9ee : #0a1a2b) :
+        festival == "tet" ? (light-mode ? #f2e1df : #23121f) :
+        festival == "rose" ? (light-mode ? #f2e1e9 : #201525) :
+        festival == "temple" ? (light-mode ? #efe5df : #1b191f) :
+        festival == "flag" ? (light-mode ? #f2e0e0 : #27151f) :
+        festival == "labour" ? (light-mode ? #efe4df : #22191d) :
+        festival == "balloon" ? (light-mode ? #dbeae9 : #09202d) :
+        festival == "lotus" ? (light-mode ? #ede5e9 : #161927) :
+        festival == "national" ? (light-mode ? #f2e0e0 : #25121e) :
+        festival == "moon" ? (light-mode ? #e7e3f2 : #10152a) :
+        festival == "pink" ? (light-mode ? #f1e3e7 : #241725) :
+        festival == "book" ? (light-mode ? #dde9e8 : #0a1e26) :
+        festival == "snow" ? (light-mode ? #dce9e7 : #081d24) :
+        festival == "culture" ? (light-mode ? #f0e5e0 : #1e1921) :
+        light-mode ? #DFE5ED : #0C1422;
+    out property <color> sidebar:
+        festival == "fireworks" ? (light-mode ? #ebf2f5 : #0b1c31) :
+        festival == "tet" ? (light-mode ? #f8eeed : #2c1320) :
+        festival == "rose" ? (light-mode ? #f7eef2 : #291628) :
+        festival == "temple" ? (light-mode ? #f6f0ed : #231c20) :
+        festival == "flag" ? (light-mode ? #f7edee : #321520) :
+        festival == "labour" ? (light-mode ? #f6f0ed : #2c1c1d) :
+        festival == "balloon" ? (light-mode ? #ebf3f2 : #092533) :
+        festival == "lotus" ? (light-mode ? #f5f0f2 : #1b1c2b) :
+        festival == "national" ? (light-mode ? #f7eeed : #2f111e) :
+        festival == "moon" ? (light-mode ? #f1eff8 : #121630) :
+        festival == "pink" ? (light-mode ? #f7eff2 : #2e1928) :
+        festival == "book" ? (light-mode ? #ebf3f2 : #0b2329) :
+        festival == "snow" ? (light-mode ? #ebf3f1 : #082127) :
+        festival == "culture" ? (light-mode ? #f6f0ed : #271c23) :
+        light-mode ? #EEF2F6 : #101D30;
+    out property <color> card:
+        festival == "fireworks" ? (light-mode ? #f6f9fb : #0c213a) :
+        festival == "tet" ? (light-mode ? #fcf8f7 : #3c1321) :
+        festival == "rose" ? (light-mode ? #fcf7f9 : #37182d) :
+        festival == "temple" ? (light-mode ? #fbf8f7 : #2e2021) :
+        festival == "flag" ? (light-mode ? #fcf7f7 : #441721) :
+        festival == "labour" ? (light-mode ? #fbf8f7 : #3c211d) :
+        festival == "balloon" ? (light-mode ? #f6fafa : #092e3c) :
+        festival == "lotus" ? (light-mode ? #fbf8fa : #232032) :
+        festival == "national" ? (light-mode ? #fcf7f7 : #40111e) :
+        festival == "moon" ? (light-mode ? #f9f8fc : #161838) :
+        festival == "pink" ? (light-mode ? #fbf8f9 : #3f1c2d) :
+        festival == "book" ? (light-mode ? #f6faf9 : #0c2a2f) :
+        festival == "snow" ? (light-mode ? #f6faf9 : #08282b) :
+        festival == "culture" ? (light-mode ? #fbf8f7 : #342126) :
+        light-mode ? #EEF2F6 : #16253A;
+    out property <color> field:
+        festival == "fireworks" ? (light-mode ? #e1ecf0 : #0a1828) :
+        festival == "tet" ? (light-mode ? #f4e6e3 : #1d121e) :
+        festival == "rose" ? (light-mode ? #f4e5ec : #1a1423) :
+        festival == "temple" ? (light-mode ? #f1e8e4 : #17171e) :
+        festival == "flag" ? (light-mode ? #f4e5e5 : #20141f) :
+        festival == "labour" ? (light-mode ? #f2e8e3 : #1c181d) :
+        festival == "balloon" ? (light-mode ? #e0edec : #091d29) :
+        festival == "lotus" ? (light-mode ? #f0e9ec : #131725) :
+        festival == "national" ? (light-mode ? #f4e5e4 : #1e121d) :
+        festival == "moon" ? (light-mode ? #ebe7f4 : #0e1427) :
+        festival == "pink" ? (light-mode ? #f3e7eb : #1e1623) :
+        festival == "book" ? (light-mode ? #e1eceb : #0a1b24) :
+        festival == "snow" ? (light-mode ? #e1ecea : #091a22) :
+        festival == "culture" ? (light-mode ? #f2e9e4 : #191820) :
+        light-mode ? #E3E9F0 : #0F141D;
+    out property <color> hover:
+        festival == "fireworks" ? (light-mode ? #cfe1e7 : #0d2542) :
+        festival == "tet" ? (light-mode ? #eed7d3 : #4b1322) :
+        festival == "rose" ? (light-mode ? #edd6e1 : #441a32) :
+        festival == "temple" ? (light-mode ? #e9dbd4 : #392422) :
+        festival == "flag" ? (light-mode ? #edd5d6 : #551822) :
+        festival == "labour" ? (light-mode ? #eadbd3 : #4a251d) :
+        festival == "balloon" ? (light-mode ? #cfe2e1 : #083646) :
+        festival == "lotus" ? (light-mode ? #e7dbe1 : #2a2437) :
+        festival == "national" ? (light-mode ? #edd6d5 : #50111f) :
+        festival == "moon" ? (light-mode ? #dfd9ee : #1a1a40) :
+        festival == "pink" ? (light-mode ? #ecd8df : #4f1e32) :
+        festival == "book" ? (light-mode ? #d0e1e0 : #0d3134) :
+        festival == "snow" ? (light-mode ? #d0e2df : #072e2f) :
+        festival == "culture" ? (light-mode ? #eadcd5 : #402528) :
+        light-mode ? #D9E2EC : #1C2533;
     out property <color> active: festival != "" ? (light-mode ? day-ink.with-alpha(0.11) : deep.with-alpha(0.66)) : (light-mode ? #F4E4CE : #283B53);
-    out property <color> border: light-mode ? #C4CFDC : #30425B;
+    out property <color> border:
+        festival == "fireworks" ? (light-mode ? #b1ced8 : #355b6d) :
+        festival == "tet" ? (light-mode ? #e3bdb8 : #5b5541) :
+        festival == "rose" ? (light-mode ? #e2bcce : #5b4d60) :
+        festival == "temple" ? (light-mode ? #dbc4b9 : #5b5847) :
+        festival == "flag" ? (light-mode ? #e2bbbb : #5b5a45) :
+        festival == "labour" ? (light-mode ? #ddc4b7 : #5b5347) :
+        festival == "balloon" ? (light-mode ? #b0d0ce : #366369) :
+        festival == "lotus" ? (light-mode ? #d8c5ce : #5b594f) :
+        festival == "national" ? (light-mode ? #e2bbba : #5b583d) :
+        festival == "moon" ? (light-mode ? #cbc1e3 : #5b5b4a) :
+        festival == "pink" ? (light-mode ? #dfc0cb : #5b5461) :
+        festival == "book" ? (light-mode ? #b3cfcc : #3e5e60) :
+        festival == "snow" ? (light-mode ? #b2cfca : #3d6062) :
+        festival == "culture" ? (light-mode ? #ddc5ba : #5a5647) :
+        light-mode ? #C4CFDC : #30425B;
 
-    out property <color> text: light-mode ? #161B26 : #E9EDF5;
-    out property <color> muted: light-mode ? #4E5C70 : #ACBBD0;
+    out property <color> text:
+        festival == "fireworks" ? (light-mode ? #0e2233 : #e9faff) :
+        festival == "tet" ? (light-mode ? #2c181f : #fff7e6) :
+        festival == "rose" ? (light-mode ? #2b182c : #fff2f8) :
+        festival == "temple" ? (light-mode ? #271d1f : #fff9e9) :
+        festival == "flag" ? (light-mode ? #2c1721 : #fffae9) :
+        festival == "labour" ? (light-mode ? #281c1e : #fff6e9) :
+        festival == "balloon" ? (light-mode ? #0d242d : #eafffd) :
+        festival == "lotus" ? (light-mode ? #251d2d : #fff9ee) :
+        festival == "national" ? (light-mode ? #2c1720 : #fff9e3) :
+        festival == "moon" ? (light-mode ? #1d1b39 : #fffaeb) :
+        festival == "pink" ? (light-mode ? #2a1a2a : #fff7f8) :
+        festival == "book" ? (light-mode ? #0f232b : #effcf8) :
+        festival == "snow" ? (light-mode ? #0e232a : #eefdf8) :
+        festival == "culture" ? (light-mode ? #291d20 : #fff7e9) :
+        light-mode ? #161B26 : #E9EDF5;
+    out property <color> muted:
+        festival == "fireworks" ? (light-mode ? #364e5f : #b0d0de) :
+        festival == "tet" ? (light-mode ? #5b4247 : #d4cab5) :
+        festival == "rose" ? (light-mode ? #5a4158 : #d4c3d2) :
+        festival == "temple" ? (light-mode ? #554748 : #d4cdba) :
+        festival == "flag" ? (light-mode ? #5a404a : #d4cfb9) :
+        festival == "labour" ? (light-mode ? #564747 : #d4c8ba) :
+        festival == "balloon" ? (light-mode ? #355058 : #b0d8da) :
+        festival == "lotus" ? (light-mode ? #534858 : #d4cec2) :
+        festival == "national" ? (light-mode ? #5a4149 : #d4cdb0) :
+        festival == "moon" ? (light-mode ? #494567 : #d4d0bd) :
+        festival == "pink" ? (light-mode ? #584455 : #d4cad3) :
+        festival == "book" ? (light-mode ? #374f56 : #b9d3d2) :
+        festival == "snow" ? (light-mode ? #364f55 : #b8d4d3) :
+        festival == "culture" ? (light-mode ? #564849 : #d3cbba) :
+        light-mode ? #4E5C70 : #ACBBD0;
 }

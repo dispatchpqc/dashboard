@@ -26,11 +26,12 @@ export component Button inherits Rectangle {
     callback clicked();
     min-width: label-text.preferred-width + 28px;
     height: 36px;
-    border-radius: 9px;
-    background: primary ? (ta.has-hover ? Theme.red-hover : Theme.red) : (ta.has-hover ? Theme.hover : Theme.card);
+    border-radius: Theme.rounding;
+    background: primary ? (ta.has-hover ? Theme.primary.darker(0.15) : Theme.primary) : (ta.has-hover ? Theme.hover : Theme.card);
     animate background { duration: 120ms; easing: ease-out; }
     border-width: primary ? 0px : 1px;
     border-color: Theme.border;
+    animate border-radius { duration: 150ms; easing: ease-out; }
     label-text := Text {
         text: root.label;
         color: root.primary ? white : Theme.text;

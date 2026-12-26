@@ -305,6 +305,11 @@ fn fetch_live(query: &str) -> Option<Vec<u8>> {
     out.status.success().then_some(out.stdout)
 }
 
+fn festival_script() -> &'static [u8] {
+    static SCRIPT: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SCRIPT.get_or_init(|| include_str!("festival.js").replace("__WORKHUB_DATES__", include_str!("../ui/seasons/seasons.json"))).as_bytes()
+}
+
 fn start_local_server() -> u16 {
     let listener = TcpListener::bind(("127.0.0.1", LOCAL_PORT))
         .or_else(|_| TcpListener::bind("127.0.0.1:0"))
@@ -349,6 +354,22 @@ fn start_local_server() -> u16 {
                     "/vendor/tesseract.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/tesseract.min.js")),
                     "/vendor/worker.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/worker.min.js")),
                     "/vendor/xlsx.full.min.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("vendor/xlsx.full.min.js")),
+                    "/scene-balloon.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-balloon.png")),
+                    "/scene-book.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-book.png")),
+                    "/scene-culture.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-culture.png")),
+                    "/scene-fireworks.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-fireworks.png")),
+                    "/scene-flag.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-flag.png")),
+                    "/scene-labour.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-labour.png")),
+                    "/scene-lotus.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-lotus.png")),
+                    "/scene-moon.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-moon.png")),
+                    "/scene-national.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-national.png")),
+                    "/scene-pink.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-pink.png")),
+                    "/scene-rose.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-rose.png")),
+                    "/scene-snow.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-snow.png")),
+                    "/scene-temple.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-temple.png")),
+                    "/scene-tet.png" => ("200 OK", "image/png", include_bytes!("../ui/seasons/scene-tet.png")),
+                    "/festival.css" => ("200 OK", "text/css; charset=utf-8", include_bytes!("festival.css")),
+                    "/festival.js" => ("200 OK", "text/javascript; charset=utf-8", festival_script()),
                     "/theme.css" => ("200 OK", "text/css; charset=utf-8", THEME_CSS.as_bytes()),
                     "/schedule.html" => ("200 OK", HTML, SCHEDULE_HTML.as_bytes()),
                     "/config.js" => ("200 OK", "text/javascript; charset=utf-8", SCHEDULE_CONFIG_JS.as_bytes()),

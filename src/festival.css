@@ -1,0 +1,97 @@
+/* Page-scoped color roles, intentionally leave operational colors independent. */
+@media screen {
+html:root[data-festival] {
+ --tone:var(--fest-brand); --neutral:#fff; --weight:12%; --card-weight:3%;
+ --text:#172032;--muted:#485466;
+ --bg:color-mix(in srgb,var(--tone) var(--weight),var(--neutral));
+ --card:color-mix(in srgb,var(--tone) var(--card-weight),var(--neutral));
+ --border:color-mix(in srgb,var(--tone) 26%,var(--neutral));
+ --field:color-mix(in srgb,var(--tone) 8%,var(--neutral));
+ --hover:color-mix(in srgb,var(--tone) 17%,var(--neutral));
+ --stripe:color-mix(in srgb,var(--tone) 6%,var(--card));
+ --cream:var(--bg);--ink:var(--text);--ink-soft:var(--muted);--paper:var(--card);
+ --line:var(--border);--line-soft:var(--field);--panel:var(--card);--bar:var(--card);--chip:var(--field);
+ --sidebar:var(--field);--season-accent:var(--fest-brand);--gold-deep:var(--season-accent);
+ --scape:linear-gradient(92deg,rgba(9,12,26,.68),rgba(9,12,26,.06) 80%),var(--fest-scene) center 50% / cover no-repeat;
+ --button:linear-gradient(110deg,var(--fest-brand),var(--fest-deep));
+ --tint:color-mix(in srgb,var(--season-accent) 14%,var(--card));
+}
+html:root[data-festival]:is(.dark,[data-theme=dark],[data-wing=ai]:not(.light),[data-wing=wind]:not(.light)){
+ --tone:var(--fest-deep);--neutral:#08111c;--weight:22%;--card-weight:42%;
+ --text:#F3F6FD;--muted:#C1CCDB;--season-accent:var(--fest-shine);
+ --border:color-mix(in srgb,var(--fest-shine) 25%,var(--card));--field:color-mix(in srgb,var(--tone) 15%,#0a1220);
+ --hover:color-mix(in srgb,var(--fest-shine) 12%,var(--card));--stripe:color-mix(in srgb,var(--fest-shine) 4%,var(--card));
+}
+html[data-festival] body,html[data-festival] body .main{
+ background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 90%,transparent)),var(--fest-scene) center bottom/cover fixed!important;color:var(--text)
+}
+html[data-festival] body :is(.content,.page){background:transparent}
+html[data-festival] body :is(.topbar,.sun-field),html[data-festival][data-wing=wind] body>.toolbar{
+ background:var(--scape)!important;background-color:var(--fest-deep)!important;
+ border-bottom:2px solid color-mix(in srgb,var(--fest-shine) 65%,var(--fest-deep))!important;
+ box-shadow:0 6px 24px #07102618
+}
+html[data-festival] body .topbar{min-height:94px;padding:16px 26px!important;box-sizing:border-box}
+html[data-festival] body .topbar h2,html[data-festival] body .topbar h2 span,
+html[data-festival] .sun-field :is(h1,.brandname .sun,.brandname .sub),html[data-festival] .toolbar .title-badge{
+ color:white!important;text-shadow:0 2px 8px #071022bb
+}
+html[data-festival] body .topbar h2{font:700 22px/1.25 "Segoe UI",sans-serif;letter-spacing:-.4px}
+html[data-festival] .topbar h2::before{
+ display:block;content:var(--fest-occasion);font:700 11px/1.4 "Segoe UI",sans-serif;color:var(--fest-shine);
+ letter-spacing:1.55px;text-transform:uppercase;margin-bottom:6px
+}
+html[data-festival] .sun-field :is(h1 .accent,.brandname em){color:var(--fest-shine)!important}
+html[data-festival] .sun-rays{display:none}
+html[data-festival] body :is(.card,.personcard,.kpi,.modal,.pib-modal,.login-card,.dutyitem){
+ border-radius:var(--fest-curve)!important;border:1px solid var(--border);background:var(--card);
+ box-shadow:0 5px 18px color-mix(in srgb,var(--fest-deep) 10%,transparent)
+}
+html[data-festival] body :is(.controls,.tabs,.kpi,.mp-dd-btn,.kpi .num,.search,.btn-action:not(.primary)){
+ background-color:var(--card);color:var(--text);border-color:var(--border)
+}
+html[data-festival] body :is(.card h3,.kpi .num,.tab.active,.first-of-duty,.btn-action:not(.primary):not(.btn-maint-on):not(.btn-maint-off):hover){
+ color:var(--season-accent)!important
+}
+html[data-festival] body .card h3{border-inline-start:3px solid var(--season-accent);padding-inline-start:10px}
+html[data-festival] body .upload-area{background:linear-gradient(110deg,var(--field) 30%,var(--tint));border:1.5px dashed var(--season-accent);border-radius:var(--fest-curve)}
+html[data-festival] body :is(input:not([type=checkbox]):not([type=radio]),textarea,select){background-color:var(--field);color:var(--text);border-color:var(--border)}
+html[data-festival] body :is(input,textarea,button,select):focus-visible{outline:2px solid var(--season-accent);outline-offset:2px}
+html[data-festival] body :is(.stn-chip.active,.mode-switch-thumb,.btn-action.primary,.chip.active,.login-btn,.upload-area .btn:first-of-type,#ofpPrintBtn,#pibCheckSpBtn,#pibActionPrint,#pibDuty1PrintBtn,#crParseAtcBtn,.wh-bar .btn){
+ background:var(--button)!important;color:white!important;border-color:var(--fest-brand)!important
+}
+html[data-festival] body .stn-chip.active small{color:white!important}
+html[data-festival] body .wh-seg button.on{background:var(--tint);color:var(--season-accent)}
+html[data-festival] body #page-filter #resultTable thead th,html[data-festival] body .card thead th{
+ background:var(--fest-deep);color:#fff;border-color:var(--border)
+}
+html[data-festival] body #page-filter #resultTable tr.group-header td{
+ background:linear-gradient(90deg,var(--tint),var(--field));border-left-color:var(--season-accent)
+}
+html[data-festival] #page-filter tr.flight-row:nth-child(even):not(.duty-linked){background:var(--stripe)}
+html[data-festival] #page-filter tr.flight-row:hover{background:var(--hover)}
+html[data-festival] body #loginScreen{background:var(--scape)!important}
+html[data-festival] body .topbar .status-pill{background:var(--card);color:var(--text)}
+html[data-festival] body .topbar .title-badge{color:white}
+@media(prefers-reduced-motion:no-preference){
+ html[data-festival] .page.active .card:first-child,html[data-festival] .topbar h2{animation:wh-arrive .32s cubic-bezier(.2,.7,.25,1) both}
+ html[data-festival] :is(.btn,.tab,.chip,.stn-chip,.btn-action){transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+ html[data-festival] :is(.btn,.chip,.stn-chip,.btn-action):active{transform:scale(.98)}
+ @keyframes wh-arrive{from{opacity:.5;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+}
+
+@media screen {
+ html[data-festival] body .upload-area:is(:hover,.dragover){background:var(--tint);outline:2px solid var(--season-accent);outline-offset:2px}
+ html[data-festival] .coords {background:var(--card);color:var(--text);padding:5px 10px;border-radius:10px}
+ html[data-festival][data-wing=ai] :is(.btn-gold,.btn-red){background:var(--button);color:white}
+ html[data-festival][data-wing=ai] .msg.user {background:var(--tint);border-color:var(--border);color:var(--text)}
+ html[data-festival] body :is(.topbar,.sun-field){transition:background-position .5s ease}
+}
+@media screen and (hover:hover) and (min-width:681px){
+ html[data-festival] body #page-filter #resultTable tr.flight-row:not(.duty-linked):hover{background:var(--hover)!important}
+}
+@media screen and (hover:hover) and (prefers-reduced-motion:no-preference){
+ html[data-festival] body :is(.topbar,.sun-field):hover{background-position:center 52%!important}
+ html[data-festival] body .btn:not(:disabled):hover{transform:translateY(-1px)}
+}
