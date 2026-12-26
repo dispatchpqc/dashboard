@@ -47,7 +47,7 @@ function prepareCrewTimes(rows) {
     }
     return parseDate(v);
   };
-  function choose(key) {
+  function chooseClock(key) {
     const list=cols[key];
     if (list.length<2) return list[0];
     const fail=()=>{throw Error('Không phân biệt được '+key+' Local và Zulu. Kiểm tra tiêu đề cột.');};
@@ -57,36 +57,30 @@ function prepareCrewTimes(rows) {
     if (a.kind || b.kind) return a.kind==='local'||b.kind==='utc' ? a : b;
     let selected;
     for (const r of flights) {
-      let diff;
-      if (key==='DATE') {
-        const x=calendar(r[a.i]), y=calendar(r[b.i]);
-        if (!x || !y) continue;
-        diff=Math.round((x-y)/86400000);
-        if (Math.abs(diff)>1) fail();
-      } else {
-        const x=mins(r[a.i]), y=mins(r[b.i]);
-        if (x==null || y==null) continue;
-        diff=(x-y+2160)%1440-720;
-        if (diff && (Math.abs(diff)>660 || diff%15)) fail();
-      }
+      const x=mins(r[a.i]), y=mins(r[b.i]);
+      if (x==null || y==null) continue;
+      const diff=(x-y+2160)%1440-720;
+      if (diff && (Math.abs(diff)>660 || diff%15)) fail();
       if (!diff) continue;
       const candidate=diff>0?a:b;
       if (selected && candidate!==selected) fail();
       selected=candidate;
     }
     if (selected) return selected;
-    if (key==='DATE' && flights.length && flights.every(r=>calendar(r[a.i])?.getTime()===calendar(r[b.i])?.getTime())) return a;
     fail();
   }
-  const std=choose('STD'), sta=choose('STA'), date=choose('DATE');
+  // DATE is positional by request. Never compare its values or pair it with a clock group.
+  if (cols.DATE.length>2) throw Error('Có hơn hai cột DATE. Kiểm tra lại tiêu đề.');
+  const date=cols.DATE[0], std=chooseClock('STD'), sta=chooseClock('STA');
   if (!std || !date || dep<0 || arr<0) throw Error('Thiếu DATE, STD, DEP hoặc ARR');
   const banner=rows.slice(0,h).flat().map(norm).join(' ');
   const localDefault=cols.STD.length===2 || cols.STA.length===2 ||
     /TIMES? IN (LOCAL|LT|LCL)/.test(banner) || std.kind==='local';
   const local=(c,key)=>c && (cols[key].length===2 || (c.kind ? c.kind==='local' : localDefault));
-  const localDate=local(date,'DATE');
+  const localDate=cols.DATE.length===2 ? localDefault : local(date,'DATE');
   const drop=new Set();
-  for (const [key,c] of Object.entries({DATE:date,STD:std,STA:sta}))
+  if (cols.DATE.length===2) drop.add(cols.DATE[1].i);
+  for (const [key,c] of Object.entries({STD:std,STA:sta}))
     for (const other of cols[key]) if (other!==c) drop.add(other.i);
   const keep=header.map((_,i)=>i).filter(i=>!drop.has(i));
   const offsets=new Map();
@@ -106,7 +100,7 @@ function prepareCrewTimes(rows) {
     throw Error('Thiếu múi giờ cho '+airport+' ở chuyến '+row[flt]);
   }
   const cleaned=rows.map((r,i)=>{
-    if (i>h && r[flt]!=null && norm(r[flt]) && !zone(r[flt]) && (r[date.i]!=null || cols.DATE.some(c=>r[c.i]!=null))) {
+    if (i>h && r[flt]!=null && norm(r[flt]) && !zone(r[flt]) && (r[date.i]!=null || drop.size && r[dep] && r[arr])) {
       if (drop.size && (!calendar(r[date.i]) || mins(r[std.i])==null))
         throw Error('Thiếu DATE hoặc STD Local ở dòng '+(i+1));
       offsets.set(i,{dep:offset(r,std,'STD',norm(r[dep])),arr:offset(r,sta,'STA',norm(r[arr])),
