@@ -758,6 +758,8 @@ fn update_festival(ui: &AppWindow) {
     if !key.is_empty() && seconds % 3 == 0 {
         theme.set_drift(seconds % 6 == 0);
     }
+    if theme.get_festival_day() == today as i32 { return; }
+    theme.set_festival_day(today as i32);
     let label = event.map_or_else(String::new, |f| if f.end == today {
         format!("HÔM NAY  ·  {}", f.stamp)
     } else { format!("{}  ·  CÒN {} NGÀY", f.stamp, f.end-today) });

@@ -2,6 +2,7 @@
 export global Theme {
     in-out property <bool> light-mode: false;
 
+    in-out property <int> festival-day: -1;
     in-out property <string> festival;
     in-out property <string> occasion;
     in-out property <string> date-label;
@@ -22,7 +23,7 @@ export global Theme {
     out property <color> card: light-mode ? #EEF2F6 : #16253A;
     out property <color> field: light-mode ? #E3E9F0 : #0F141D;
     out property <color> hover: light-mode ? #D9E2EC : #1C2533;
-    out property <color> active: festival != "" ? (light-mode ? day-ink.mix(#FFFFFF, 88%) : deep.mix(#101D30, 55%)) : (light-mode ? #F4E4CE : #283B53);
+    out property <color> active: festival != "" ? (light-mode ? day-ink.with-alpha(0.11) : deep.with-alpha(0.66)) : (light-mode ? #F4E4CE : #283B53);
     out property <color> border: light-mode ? #C4CFDC : #30425B;
 
     out property <color> text: light-mode ? #161B26 : #E9EDF5;
