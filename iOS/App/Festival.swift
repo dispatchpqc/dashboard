@@ -12,6 +12,16 @@ extension EnvironmentValues {
 struct Festival: Decodable {
     let start, end, deep, ink, light: Int
     let title, key, stamp: String
+    // Resources are bundled as loose PNG files, not an asset catalog.
+    private static let artwork = NSCache<NSString, UIImage>()
+    var picture: UIImage? {
+        if let cached = Self.artwork.object(forKey: key as NSString) { return cached }
+        guard let url = Bundle.main.url(forResource:key,withExtension:"png"),
+              let bytes = try? Data(contentsOf:url),
+              let image = UIImage(data:bytes,scale:3) else { return nil }
+        Self.artwork.setObject(image, forKey:key as NSString)
+        return image
+    }
     static var today: Int { Int((Date().timeIntervalSince1970 + 25200) / 86400) }
     static let calendar: [Festival] = {
         guard let url = Bundle.main.url(forResource:"seasons",withExtension:"json"),
@@ -42,11 +52,17 @@ struct FestivalBanner: View {
                 Text(event.title).font(.headline.bold()).foregroundStyle(.white).fixedSize(horizontal:false,vertical:true)
             }.padding(.leading,16).padding(.vertical,12)
             Spacer(minLength:0)
-            Image(event.key).resizable().scaledToFit().frame(width:104,height:76)
+            Group {
+                if let picture = event.picture {
+                    Image(uiImage:picture).resizable().scaledToFit()
+                } else {
+                    Image(systemName:"sparkles").font(.largeTitle).foregroundStyle(Color(uiColor:event.rgb(event.ink)))
+                }
+            }.frame(width:104,height:76)
                 .offset(y: reduced ? 0 : (floatUp ? -3 : 3))
                 .animation(reduced ? nil : .easeInOut(duration:2.8).repeatForever(autoreverses:true),value:floatUp)
                 .accessibilityHidden(true)
-        }.background(LinearGradient(colors:[event.base,event.base],startPoint:.leading,endPoint:.trailing),in:RoundedRectangle(cornerRadius:20))
+        }.background(LinearGradient(colors:[event.base,Color(uiColor:event.rgb(event.deep).withAlphaComponent(0.88))],startPoint:.leading,endPoint:.trailing),in:RoundedRectangle(cornerRadius:20))
         .onAppear { floatUp = true }
     }
 }
