@@ -17,6 +17,8 @@ extension View {
     @StateObject private var hub = Hub()
     @Environment(\.scenePhase) private var phase
     @AppStorage("palette") private var palette = 0
+    @State private var day = Festival.today
+    var holiday: Festival? { Festival.active(day) }
     @State private var pending: URL?
     var body: some Scene {
         WindowGroup {
@@ -38,13 +40,15 @@ extension View {
                 if hub.busy { ProgressView("Đang đọc dữ liệu…").padding(24).background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)) }
                 if phase != .active { canvas.ignoresSafeArea().overlay(Image(systemName:"airplane").font(.largeTitle)) }
             }
-            .environmentObject(hub).tint(accent)
+            .environmentObject(hub).environment(\.holidayDay,day).tint(holiday?.tint ?? accent)
+            .onReceive(Timer.publish(every:15,on:.main,in:.common).autoconnect()) { _ in if phase == .active { day = Festival.today } }
             .preferredColorScheme(palette==1 ? .light : palette==2 ? .dark : nil)
             .alert("WorkHub", isPresented:Binding(get:{hub.message != nil},set:{if !$0 {hub.message=nil}})) {
                 Button("Đóng",role:.cancel) {}
             } message:{Text(hub.message ?? "")}
             .onOpenURL { url in if url.isFileURL { pending=url } }
             .onChange(of:phase) { _,p in
+                if p == .active { day = Festival.today }
                 if p == .background && UserDefaults.standard.bool(forKey:"lock") { hub.locked=true }
             }
             .task(id:"\(phase)-\(hub.locked)-\(pending?.absoluteString ?? "")") {
@@ -85,6 +89,7 @@ struct ImportButton: View {
     }
 }
 struct FlightHero: View {
+    @Environment(\.holidayDay) private var day
     var flight: Flight?
     var demo: Bool
     var body: some View {
@@ -126,11 +131,13 @@ struct FlightHero: View {
                 Text("Mở lịch bay từ Tệp trên iPhone hoặc chọn OneDrive trong trình chọn tệp.").font(.subheadline).foregroundStyle(.white.opacity(0.85))
             }
         }.padding(20).foregroundStyle(.white).background(
-            LinearGradient(colors:[navy,Color(red:0.10,green:0.25,blue:0.41)],startPoint:.topLeading,endPoint:.bottomTrailing),
+            LinearGradient(colors:[navy,Festival.active(day)?.base ?? Color(red:0.10,green:0.25,blue:0.41)],startPoint:.topLeading,endPoint:.bottomTrailing),
             in:RoundedRectangle(cornerRadius:25,style:.continuous))
     }
 }
 struct Dashboard: View {
+    @Environment(\.holidayDay) private var day
+    private var festival: Festival? { Festival.active(day) }
     @EnvironmentObject var hub: Hub
     var next: Flight? { hub.flights.first { $0.brief != nil && $0.start>Date() } }
     var body: some View {
@@ -138,11 +145,14 @@ struct Dashboard: View {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
                     HStack {
-                        Image(systemName:"airplane.departure").font(.headline).foregroundStyle(amber).frame(width:36,height:36).background(navy,in:RoundedRectangle(cornerRadius:10))
+                        Image(systemName:"airplane.departure").font(.headline).foregroundStyle(amber).frame(width:36,height:36).background(festival?.base ?? navy,in:RoundedRectangle(cornerRadius:10))
                         Text("WorkHub").font(.title.bold())
                         Spacer()
-                        Text(hub.station).font(.caption.bold()).foregroundStyle(accent).padding(9).background(accent.opacity(0.1),in:Capsule())
+                        Text(hub.station).font(.caption.bold()).foregroundStyle(festival?.tint ?? accent).padding(9).background((festival?.tint ?? accent).opacity(0.1),in:Capsule())
                         ImportButton(compact:true)
+                    }
+                    if let event = festival {
+                        FestivalBanner(event:event,day:day).id(event.end)
                     }
                     if let f=next {
                         NavigationLink { FlightInfo(id:f.id) } label:{ FlightHero(flight:f,demo:hub.demo) }.buttonStyle(.plain)
@@ -353,7 +363,7 @@ struct Preferences: View {
                     }))
                     Button("Xóa dữ liệu trên máy",role:.destructive) { confirm = true }.disabled(hub.busy)
                 } footer: { Text("CREWLIST được lưu trên iPhone. Xóa dữ liệu sẽ hủy các nhắc briefing trong WorkHub.") }
-                LabeledContent("WorkHub cho iPhone",value:"1.0.0")
+                LabeledContent("WorkHub cho iPhone",value:"1.1.0")
             }.navigationTitle("Cài đặt")
             .confirmationDialog("Xóa dữ liệu WorkHub?",isPresented:$confirm,titleVisibility:.visible) {
                 Button("Xóa dữ liệu",role:.destructive) { hub.clear() }
