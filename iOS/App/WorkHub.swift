@@ -9,8 +9,7 @@ private let formats = ["xlsx","xls","csv"].compactMap { UTType(filenameExtension
 private let accent = Color(red:0.84,green:0.22,blue:0.17)
 extension View {
     func panel() -> some View {
-        self.padding(16).frame(maxWidth:.infinity,alignment:.leading)
-            .background(paper,in:RoundedRectangle(cornerRadius:20,style:.continuous))
+        self.modifier(SeasonalPanel())
     }
 }
 @main struct WorkHubApp: App {
@@ -23,12 +22,16 @@ extension View {
     var body: some Scene {
         WindowGroup {
             ZStack {
+                SeasonalSurface()
                 if hub.locked {
+                    if let event = holiday {
+                        PaintedSky(event:event,motion:true).ignoresSafeArea()
+                    }
                     VStack(spacing:20) {
-                        Image(systemName:"lock.shield.fill").font(.system(size:54)).foregroundStyle(accent)
+                        Image(systemName:"lock.shield.fill").font(.system(size:54)).foregroundStyle(holiday?.tint ?? accent)
                         Text("WorkHub").font(.largeTitle.bold())
                         Button("Mở khóa") { Task { await hub.unlock() } }.buttonStyle(.borderedProminent)
-                    }
+                    }.panel().padding(32)
                 } else {
                     TabView(selection:$hub.tab) {
                         Dashboard().tabItem { Label("Tổng quan",systemImage:"square.grid.2x2.fill") }.tag(0)
@@ -38,7 +41,7 @@ extension View {
                     }
                 }
                 if hub.busy { ProgressView("Đang đọc dữ liệu…").padding(24).background(.regularMaterial,in:RoundedRectangle(cornerRadius:18)) }
-                if phase != .active { canvas.ignoresSafeArea().overlay(Image(systemName:"airplane").font(.largeTitle)) }
+                if phase != .active { SeasonalSurface().overlay(Image(systemName:"airplane").font(.largeTitle)) }
             }
             .environmentObject(hub).environment(\.holidayDay,day).tint(holiday?.tint ?? accent)
             .onReceive(Timer.publish(every:15,on:.main,in:.common).autoconnect()) { _ in if phase == .active { day = Festival.today } }
@@ -96,7 +99,7 @@ struct FlightHero: View {
         VStack(alignment:.leading,spacing:18) {
             HStack {
                 Label(demo ? "MINH HỌA" : "BRIEFING",systemImage:"airplane.departure")
-                    .font(.caption.bold()).tracking(1.3).foregroundStyle(amber)
+                    .font(.caption.bold()).tracking(1.3).foregroundStyle(Festival.active(day)?.highlight ?? amber)
                 Spacer()
                 Text(Date().vn("dd/MM/yyyy")).font(.caption.monospacedDigit())
             }
@@ -104,7 +107,7 @@ struct FlightHero: View {
                 HStack {
                     Text(f.from).lineLimit(1).fixedSize()
                     Rectangle().fill(.white.opacity(0.35)).frame(height:1)
-                    Image(systemName:"airplane").font(.title2).foregroundStyle(amber)
+                    Image(systemName:"airplane").font(.title2).foregroundStyle(Festival.active(day)?.highlight ?? amber)
                     Rectangle().fill(.white.opacity(0.35)).frame(height:1)
                     Text(f.to).lineLimit(1).fixedSize()
                 }.font(.system(size:32,weight:.bold,design:.rounded))
@@ -123,16 +126,16 @@ struct FlightHero: View {
                     Spacer()
                     if brief > Date() {
                         Text(timerInterval:Date.distantPast...brief,countsDown:true)
-                            .font(.title2.bold().monospacedDigit()).multilineTextAlignment(.trailing).foregroundStyle(amber)
-                    } else { Text("Đã đến giờ").font(.headline).foregroundStyle(amber) }
+                            .font(.title2.bold().monospacedDigit()).multilineTextAlignment(.trailing).foregroundStyle(Festival.active(day)?.highlight ?? amber)
+                    } else { Text("Đã đến giờ").font(.headline).foregroundStyle(Festival.active(day)?.highlight ?? amber) }
                 }
             } else {
                 Text("Sẵn sàng cho ca trực").font(.title.bold())
                 Text("Mở lịch bay từ Tệp trên iPhone hoặc chọn OneDrive trong trình chọn tệp.").font(.subheadline).foregroundStyle(.white.opacity(0.85))
             }
         }.padding(20).foregroundStyle(.white).background(
-            LinearGradient(colors:[navy,Festival.active(day)?.base ?? Color(red:0.10,green:0.25,blue:0.41)],startPoint:.topLeading,endPoint:.bottomTrailing),
-            in:RoundedRectangle(cornerRadius:25,style:.continuous))
+            LinearGradient(colors:[Festival.active(day)?.base ?? navy, Festival.active(day) == nil ? Color(red:0.10,green:0.25,blue:0.41) : Color.black.opacity(0.84)],startPoint:.topLeading,endPoint:.bottomTrailing),
+            in:RoundedRectangle(cornerRadius:Festival.active(day)?.radius ?? 25,style:.continuous))
     }
 }
 struct Dashboard: View {
@@ -144,16 +147,19 @@ struct Dashboard: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
-                    HStack {
-                        Image(systemName:"airplane.departure").font(.headline).foregroundStyle(amber).frame(width:36,height:36).background(festival?.base ?? navy,in:RoundedRectangle(cornerRadius:10))
-                        Text("WorkHub").font(.title.bold())
-                        Spacer()
-                        Text(hub.station).font(.caption.bold()).foregroundStyle(festival?.tint ?? accent).padding(9).background((festival?.tint ?? accent).opacity(0.1),in:Capsule())
-                        ImportButton(compact:true)
-                    }
-                    if let event = festival {
-                        FestivalBanner(event:event,day:day).id(event.end)
-                    }
+                    VStack(alignment:.leading,spacing:26) {
+                        HStack {
+                            Image(systemName:"airplane.departure").font(.headline).foregroundStyle(festival?.highlight ?? amber).frame(width:36,height:36).background(navy.opacity(0.76),in:RoundedRectangle(cornerRadius:10))
+                            Text("WorkHub").font(.title.bold())
+                            Spacer()
+                            Text(hub.station).font(.caption.bold()).padding(9).background((festival == nil ? accent : Color.white).opacity(0.18),in:Capsule())
+                            ImportButton(compact:true).tint(festival == nil ? accent : Color.white)
+                        }
+                        SeasonTitle()
+                    }.foregroundStyle(festival == nil ? Color.primary : Color.white)
+                        .padding(.horizontal,16).padding(.top,14).padding(.bottom,festival == nil ? 0 : 48)
+                        .background { if let event = festival { PaintedSky(event:event,motion:true).ignoresSafeArea(edges:.top) } }
+                        .padding(.horizontal,-16).padding(.top,-16).padding(.bottom,festival == nil ? 0 : -42)
                     if let f=next {
                         NavigationLink { FlightInfo(id:f.id) } label:{ FlightHero(flight:f,demo:hub.demo) }.buttonStyle(.plain)
                     } else if hub.sheet == nil {
@@ -191,7 +197,7 @@ struct Dashboard: View {
                         }.font(.subheadline).panel()
                     }
                 }.padding(16)
-            }.background(canvas)
+            }.modifier(SeasonalScreen())
         }
     }
 }
@@ -237,6 +243,7 @@ struct Board: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing:12) {
+                    SectionScene()
                     if hub.sheet==nil { ImportButton().buttonStyle(.borderedProminent) }
                     else {
                         Picker("Vai trò",selection:$hub.role) {
@@ -250,13 +257,13 @@ struct Board: View {
                             }
                             Spacer()
                             Button { waiting.toggle() } label:{ Label("Chờ tàu",systemImage:waiting ? "checkmark.circle.fill" : "circle") }
-                        }.font(.subheadline.bold())
+                        }.font(.subheadline.bold()).panel()
                         Text("\(results.count) chuyến · Giờ Việt Nam" + (hub.demo ? " · Minh họa":"")).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
                         if results.isEmpty { ContentUnavailableView("Không có chuyến phù hợp",systemImage:"airplane") }
                         ForEach(results){ FlightCell(f:$0) }
                     }
                 }.padding(16)
-            }.background(canvas).navigationTitle("Chuyến bay").navigationBarTitleDisplayMode(.inline)
+            }.modifier(SeasonalScreen()).navigationTitle("Chuyến bay").navigationBarTitleDisplayMode(.inline)
                 .toolbar{ ToolbarItem(placement:.topBarTrailing){ImportButton(compact:true)} }
                 .searchable(text:$query,prompt:"Chuyến, tàu, sân bay, tổ bay")
                 .onChange(of:hub.role){ _,_ in Task { await hub.refresh() } }
@@ -271,6 +278,7 @@ struct FlightInfo: View {
     var body: some View {
         if let f=hub.flights.first(where:{$0.id==id}) {
             List {
+                SectionScene()
                 Section("9G"+f.number+"  ·  "+f.reg) {
                     Text(f.from+"  →  "+f.to).font(.title.bold())
                     LabeledContent("STD",value:f.start.vn("dd/MM HH:mm"))
@@ -281,22 +289,22 @@ struct FlightInfo: View {
                             Button(hub.alerts.contains(id) ? "Hủy nhắc" : "Nhắc trước briefing 10 phút") { Task{await hub.remind(f)} }
                         }
                     }
-                }
+                }.modifier(SeasonalRows())
                 Section("Trạng thái") {
                     Text(f.status).foregroundStyle(f.color).bold()
                     Text(f.detail)
                     if let date=f.checked { Text("Tra ADS-B lúc "+date.vn("HH:mm:ss")).font(.caption) }
                     if let url=f.radar { Link("Xem "+f.target+" trên Flightradar24",destination:url) }
                     Text("Giờ Việt Nam. Dữ liệu theo lịch là dự kiến. Vị trí mặt đất không xác nhận tàu sẵn sàng.").font(.caption).foregroundStyle(.secondary)
-                }
+                }.modifier(SeasonalRows())
                 Section("Các chặng trước · "+f.reg) {
                     if f.route.isEmpty { Text("Không tìm thấy chặng nối").foregroundStyle(.secondary) }
                     ForEach(f.route,id:\.start){ leg in
                         HStack { Text(leg.number).bold(); Text(leg.from+" → "+leg.to); Spacer(); Text(leg.start.vn("dd/MM HH:mm")).font(.caption.monospacedDigit()) }
                     }
-                }
-                Section("Tổ bay") { ForEach(f.crew.indices,id:\.self){i in Text(f.crew[i]).font(.subheadline)} }
-            }.navigationTitle("Chi tiết chuyến").navigationBarTitleDisplayMode(.inline)
+                }.modifier(SeasonalRows())
+                Section("Tổ bay") { ForEach(f.crew.indices,id:\.self){i in Text(f.crew[i]).font(.subheadline)} }.modifier(SeasonalRows())
+            }.modifier(SeasonalScreen()).navigationTitle("Chi tiết chuyến").navigationBarTitleDisplayMode(.inline)
         } else { ContentUnavailableView("Đã đổi bảng chuyến",systemImage:"arrow.clockwise") }
     }
 }
@@ -309,21 +317,22 @@ struct Schedule: View {
     var body: some View {
         NavigationStack {
             List {
+                SectionScene()
                 Section("Kỳ lịch trực") {
                     DatePicker("Chọn tháng",selection:$period,displayedComponents:.date)
                     Button("Lấy lịch tháng " + period.vn("MM/yyyy") + " từ GitHub") {
                         Task { await hub.fetchRoster(period) }
                     }
                     Button("Mở tệp lịch trực") { picking = true }
-                }.disabled(hub.busy)
+                }.disabled(hub.busy).modifier(SeasonalRows())
                 if let r = hub.roster {
                     Section("Lịch tháng \(r.month)/\(String(r.year))") {
                         ForEach(r.employees.filter { query.isEmpty || ($0.name+" "+$0.id+" "+$0.dept).localizedStandardContains(query) },id:\.key) { p in
                             NavigationLink {
                                 List(r.dates.indices,id:\.self) { i in
                                     LabeledContent(r.dates[i],value:i < p.shifts.count ? p.shifts[i] : "")
-                                        .foregroundStyle(r.dates[i] == Date().vn("yyyy-MM-dd") ? accent : Color.primary)
-                                }.navigationTitle(p.name).navigationBarTitleDisplayMode(.inline)
+                                        .foregroundStyle(r.dates[i] == Date().vn("yyyy-MM-dd") ? (Festival.active(Festival.today)?.tint ?? accent) : Color.primary).modifier(SeasonalRows())
+                                }.modifier(SeasonalScreen()).navigationTitle(p.name).navigationBarTitleDisplayMode(.inline)
                             } label: {
                                 VStack(alignment:.leading) {
                                     Text(p.name).bold()
@@ -331,9 +340,9 @@ struct Schedule: View {
                                 }
                             }
                         }
-                    }
+                    }.modifier(SeasonalRows())
                 }
-            }.navigationTitle("Lịch trực").searchable(text:$query,prompt:"Tên, mã hoặc bộ phận")
+            }.modifier(SeasonalScreen()).navigationTitle("Lịch trực").searchable(text:$query,prompt:"Tên, mã hoặc bộ phận")
             .fileImporter(isPresented:$picking,allowedContentTypes:formats) { result in
                 do { let file = try result.get(); Task { await hub.load(file,rosterPeriod:period) } }
                 catch { hub.message = error.localizedDescription }
@@ -350,28 +359,29 @@ struct Preferences: View {
     var body: some View {
         NavigationStack {
             Form {
+                SectionScene()
                 Section("Giao diện") {
                     Picker("Chủ đề",selection:$palette) {
                         Text("Tự động").tag(0)
                         Text("Sáng").tag(1)
                         Text("Tối").tag(2)
                     }.pickerStyle(.segmented)
-                }
+                }.modifier(SeasonalRows())
                 Section {
                     Toggle("Tra cứu ADS-B",isOn:$hub.tracking)
                     if !hub.network.isEmpty { Text(hub.network).font(.caption) }
                     Link("adsb.lol · ODbL",destination:URL(string:"https://www.adsb.lol/")!)
                 } footer: {
                     Text("Khi mở Tổng quan hoặc Chuyến bay, ứng dụng có thể gửi số đăng ký tàu hoặc số hiệu chuyến để tra cứu. Dữ liệu có thể chậm hoặc thiếu. Trạng thái theo lịch chỉ là dự kiến.")
-                }
+                }.modifier(SeasonalRows())
                 Section {
                     Toggle("Khóa khi rời ứng dụng",isOn:Binding(get:{lock},set:{ enabled in
                         if enabled { Task { await hub.unlock(enable:true) } } else { lock = false }
                     }))
                     Button("Xóa dữ liệu trên máy",role:.destructive) { confirm = true }.disabled(hub.busy)
-                } footer: { Text("CREWLIST được lưu trên iPhone. Xóa dữ liệu sẽ hủy các nhắc briefing trong WorkHub.") }
-                LabeledContent("WorkHub cho iPhone",value:"1.1.0")
-            }.navigationTitle("Cài đặt")
+                } footer: { Text("CREWLIST được lưu trên iPhone. Xóa dữ liệu sẽ hủy các nhắc briefing trong WorkHub.") }.modifier(SeasonalRows())
+                LabeledContent("WorkHub cho iPhone",value:"1.2.0").modifier(SeasonalRows())
+            }.modifier(SeasonalScreen()).navigationTitle("Cài đặt")
             .confirmationDialog("Xóa dữ liệu WorkHub?",isPresented:$confirm,titleVisibility:.visible) {
                 Button("Xóa dữ liệu",role:.destructive) { hub.clear() }
             }
