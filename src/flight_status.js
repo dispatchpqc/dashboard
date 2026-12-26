@@ -126,7 +126,7 @@
     while (leg && now<leg.start) leg=inbound.get(leg.key);
     if (!leg) return prior.from+' → '+prior.to;
     if (leg.end && now>=leg.end) return 'Ở '+leg.to;
-    return leg.number+' · '+leg.from+' → '+leg.to;
+    return (leg===prior?'':leg.number+' · ')+leg.from+' → '+leg.to;
   }
   function rotationTitle(prior) {
     const route=[];
@@ -134,6 +134,10 @@
       route.unshift(leg.number+' '+leg.from+' → '+leg.to);
     return 'CREWLIST · '+route.join(' / ');
   }
+
+  // For unlinked overnight departures, look up the tail even without an inbound row.
+  const trackingStart = (tr,dep,prior) => prior ? prior.start-180*MIN :
+    dep-(registration(tr)?12:3)*60*MIN;
 
   function statusOf(tr, now) {
     const dep = Number(tr.dataset.utc);
@@ -144,16 +148,18 @@
     const ac = current(rec,now,'seen') ? rec.ac : null;
     const reg = registration(tr);
     const prior=previousLeg(tr);
-    const linked=prior && now<arr && now>=Math.min(dep-180*MIN,prior.start-180*MIN);
-    const prep = now >= dep-180*MIN && now < dep;
+    const tracking=now>=trackingStart(tr,dep,prior);
+    const linked=prior && now<arr && tracking;
+    const prep = tracking && now < dep;
     const unknown = {cls:'idle',text:'Chưa rõ vị trí',detail:'Trước STD',title:'Chưa xác nhận được vị trí tàu tại sân bay đi'};
     if (!dep) return {cls:'idle',text:'Không rõ giờ'};
-    const waiting = (position='') => ({
+    const waiting = (position='',tracked='') => ({
+      target:tracked || prior.number,live:!!tracked,
       cls:'wait',waiting:true,text:'Chờ tàu từ '+prior.number,
       detail:position || scheduledPosition(prior,now)+' · theo lịch',
       estimate:!position,title:rotationTitle(prior)+(position?' · ADS-B: '+position:' · Chưa xác nhận vị trí bằng ADS-B')
     });
-    if (ac && (linked || now>=dep-180*MIN) && now<=arr+180*MIN) {
+    if (ac && tracking && now<=arr+180*MIN) {
       const ground = ac.alt_baro==='ground';
       const airborne = Number.isFinite(ac.alt_baro);
       const flight = normalize(ac.flight);
@@ -177,10 +183,13 @@
       }
       if (linked && airborne && flight && !same) {
         if (flight==='SPQ'+prior.number)
-          return waiting(km<=5?'Đang gần '+depCode:'Đang bay đến '+depCode);
-        return waiting('Đang bay · '+flight);
+          return waiting(km<=5?'Đang gần '+depCode:'Đang bay đến '+depCode,prior.number);
+        return waiting('Đang bay · '+flight,/^SPQ[0-9]+$/.test(flight)?flight.slice(3):'');
       }
       if (linked && now<prior.start) return waiting();
+      if (!prior && prep && reg && airborne && !same && /^SPQ[0-9]+$/.test(flight))
+        return {cls:'wait',waiting:true,text:'Tàu đang bay · '+flight.slice(3),detail:'Chưa rõ điểm đến',
+          target:flight.slice(3),live:true,title:info+' · Không có chặng nối trong CREWLIST'};
       if (ground && km<=5 && now<arr)
         return {cls:'ready',text:'Đã ở '+depCode,detail:'Trên mặt đất',title:info+' · Trong bán kính 5 km, chưa xác nhận sẵn sàng khai thác'};
       if (reg && (prep || (now>=dep && now<arr && flight && !same && distance(ac,arrCode)>5)) && km>5 && (ground || (airborne && flight && !same)))
@@ -196,7 +205,7 @@
         estimate:true,title:'Ước tính theo STA chuyến '+prior.number+' · Chưa xác nhận vị trí tàu'};
     }
     if (prep) return unknown;
-    if (now<dep) return {cls:'wait',text:'Chưa bay',title:'Kiểm tra vị trí từ 3 giờ trước STD'};
+    if (now<dep) return {cls:'idle',text:'Chưa đến STD',title:'Chưa xác nhận được vị trí tàu'};
     const title='Ước tính theo crewlist, chưa xác nhận bằng ADS-B'+(sta?'':' · tạm tính 2 giờ bay');
     return now<arr+15*MIN ? {cls:'air',text:'Đang bay',estimate:true,title}
       : {cls:'done',text:'Đã đáp',landed:true,estimate:true,title};
@@ -223,7 +232,7 @@
       if (td) {
         const clickable = !st.landed || st.estimate;
         const html = '<button type="button" class="wh-status ' + st.cls + (st.estimate ? ' est' : '') + '"' +
-          (clickable ? '' : ' disabled') + ' data-live="' + (st.live ? 1 : 0) + '" title="' + (st.title || '') +
+          (clickable ? '' : ' disabled') + ' data-target="' + (st.target || '') + '" data-live="' + (st.live ? 1 : 0) + '" title="' + (st.title || '') +
           (clickable ? ' · Mở Flightradar24' : '') + '">' + st.text +
           (st.detail ? '<small>'+st.detail+'</small>' : st.estimate ? '<small>theo lịch</small>' : st.live ? '<small>trực tiếp</small>' : '') + '</button>';
         if (td._html !== html) { td.innerHTML = html; td._html = html; }
@@ -261,8 +270,9 @@
         const dep=Number(tr.dataset.utc), arr=Number(tr.dataset.sta)||dep+120*MIN;
         const q=queryOf(tr), rec=liveState.get(q);
         const prior=previousLeg(tr);
-        const from=prior ? Math.min(dep-180*MIN,prior.start-180*MIN) : dep-180*MIN;
-        if (dep && now>=from && now<=arr+180*MIN && (!rec || now-rec.at>=120000)) due.add(q);
+        const from=trackingStart(tr,dep,prior);
+        const refresh=!prior && now<dep-180*MIN ? 15*MIN : 2*MIN;
+        if (dep && now>=from && now<=arr+180*MIN && (!rec || now-rec.at>=refresh)) due.add(q);
       }
       for (const q of Array.from(due).slice(0,20)) {
         if (!active()) break;
@@ -369,7 +379,7 @@
     const status = e.target.closest('.wh-status');
     if (status) {
       const tr = status.closest('tr');
-      const c = callsignOf(tr.dataset.flt);
+      const c = callsignOf(status.dataset.target || tr.dataset.flt);
       const live = status.dataset.live === '1';
       if (window.ipc) {
         window.ipc.postMessage(JSON.stringify({ cmd: 'open_flight', callsign: c.callsign, number: c.number, live }));
