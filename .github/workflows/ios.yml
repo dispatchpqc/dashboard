@@ -1,0 +1,36 @@
+name: WorkHub iOS
+on:
+  push:
+    branches: [workhub-ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node iOS/Tests/test.cjs
+      - run: bash iOS/build.sh iphoneos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WorkHub-iOS
+          path: iOS/out/WorkHub-iOS.ipa
+          if-no-files-found: error
+      - name: Simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in sorted(json.load(sys.stdin)["devices"].items(),reverse=True) if "iOS" in r for d in ds if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$id"
+          bash iOS/build.sh iphonesimulator
+          xcrun simctl bootstatus "$id" -b
+          xcrun simctl install "$id" iOS/out/sim/WorkHub.app
+          SIMCTL_CHILD_WH_DEMO=1 xcrun simctl launch "$id" com.dispatchpqc.workhub.personal
+          sleep 8
+          xcrun simctl io "$id" screenshot iOS/out/iPhone.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Preview
+          path: iOS/out/iPhone.png
