@@ -67,9 +67,13 @@
     VKG: [9.95802997234,105.132379532]
   };
   const normalize = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const tailId = s => {
+    const id=normalize(s);
+    return /^A[0-9]{3}$/.test(id) ? 'VN'+id : id;
+  };
   const registration = tr => {
     const s = tr.dataset.reg || '';
-    if (/^VNA[0-9]{3}$/.test(s)) return 'VN-'+s.slice(2);
+    if (/^VNA[0-9]{3}$/.test(tailId(s))) return 'VN-'+tailId(s).slice(2);
     return /^(?=.{4,10}$)[A-Z0-9]{1,3}-?[A-Z0-9]{2,6}$/.test(s) ? s : '';
   };
   const queryOf = tr => registration(tr) ? 'reg/' + registration(tr) : callsignOf(tr.dataset.flt).callsign;
@@ -83,6 +87,54 @@
   const current = (rec, now, field) => rec && rec.ac && Number.isFinite(rec.ac[field]) &&
     rec.ac[field]>=0 && now-rec.at+rec.delay+rec.ac[field]*1000 <= 150000;
 
+  // Index the complete crewlist, not the visible crew or station groups.
+  const utc = d => d && Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes());
+  const legKey = (tail,time,flt) => [normalize(tail),time,callsignOf(flt).number].join('|');
+  let source, inbound = new Map();
+  function previousLeg(tr) {
+    const tail=registration(tr);
+    if (!tail || typeof rawFlights==='undefined') return null;
+    if (source!==rawFlights) {
+      source=rawFlights;
+      inbound.clear();
+      const rotations=new Map();
+      for (const f of source) {
+        const reg=tailId(f.reg), start=utc(f.stdDt);
+        if (!reg || !start) continue;
+        if (!rotations.has(reg)) rotations.set(reg,new Map());
+        const legs=rotations.get(reg), key=legKey(reg,start,f.flt);
+        legs.set(key,{key,start,end:utc(f.staDt),number:callsignOf(f.flt).number,
+          from:normalize(f.dep),to:normalize(f.arr)});
+      }
+      for (const legs of rotations.values()) {
+        const list=[...legs.values()].sort((a,b)=>a.start-b.start);
+        for (let i=1;i<list.length;i++) {
+          const p=list[i-1], next=list[i];
+          if (p.start===list[i-2]?.start || p.start===next.start || next.start===list[i+1]?.start) continue;
+          if (p.to!==next.from || !/^[A-Z]{3}$/.test(p.to) || !p.number || !p.from) continue;
+          if (p.end>next.start || next.start-(p.end||p.start)>18*60*MIN) continue;
+          inbound.set(next.key,p);
+        }
+      }
+    }
+    return inbound.get(legKey(tail,Number(tr.dataset.utc),tr.dataset.flt));
+  }
+
+  // Walk back through intervening sectors, including those absent from the view.
+  function scheduledPosition(prior,now) {
+    let leg=prior;
+    while (leg && now<leg.start) leg=inbound.get(leg.key);
+    if (!leg) return prior.from+' → '+prior.to;
+    if (leg.end && now>=leg.end) return 'Ở '+leg.to;
+    return leg.number+' · '+leg.from+' → '+leg.to;
+  }
+  function rotationTitle(prior) {
+    const route=[];
+    for (let leg=prior;leg && route.length<5;leg=inbound.get(leg.key))
+      route.unshift(leg.number+' '+leg.from+' → '+leg.to);
+    return 'CREWLIST · '+route.join(' / ');
+  }
+
   function statusOf(tr, now) {
     const dep = Number(tr.dataset.utc);
     const sta = Number(tr.dataset.sta);
@@ -91,10 +143,17 @@
     const rec = liveState.get(queryOf(tr));
     const ac = current(rec,now,'seen') ? rec.ac : null;
     const reg = registration(tr);
+    const prior=previousLeg(tr);
+    const linked=prior && now<arr && now>=Math.min(dep-180*MIN,prior.start-180*MIN);
     const prep = now >= dep-180*MIN && now < dep;
     const unknown = {cls:'idle',text:'Chưa rõ vị trí',detail:'Trước STD',title:'Chưa xác nhận được vị trí tàu tại sân bay đi'};
     if (!dep) return {cls:'idle',text:'Không rõ giờ'};
-    if (ac && now>=dep-180*MIN && now<=arr+180*MIN) {
+    const waiting = (position='') => ({
+      cls:'wait',waiting:true,text:'Chờ tàu từ '+prior.number,
+      detail:position || scheduledPosition(prior,now)+' · theo lịch',
+      estimate:!position,title:rotationTitle(prior)+(position?' · ADS-B: '+position:' · Chưa xác nhận vị trí bằng ADS-B')
+    });
+    if (ac && (linked || now>=dep-180*MIN) && now<=arr+180*MIN) {
       const ground = ac.alt_baro==='ground';
       const airborne = Number.isFinite(ac.alt_baro);
       const flight = normalize(ac.flight);
@@ -106,6 +165,22 @@
         return {cls:'air',text:'Đang bay',live:true,title:info+' · '+ac.alt_baro+' ft'};
       if (same && ground && now>=dep && freshPos && distance(ac,arrCode)<=5)
         return {cls:'done',text:'Đã đáp',landed:true,title:info+' · Trên mặt đất gần sân bay đến'};
+      if (linked && ground && km<=5 && (now>=prior.start || flight==='SPQ'+prior.number)) {
+        const matched=flight==='SPQ'+prior.number;
+        return {cls:'ready',text:matched?'Tàu đã đáp tại '+depCode:'Tàu đã ở '+depCode,
+          detail:'Từ chuyến '+prior.number+(matched?'':' · theo lịch'),
+          title:info+' · Tàu ở sân bay đi. Chuyến '+normalize(tr.dataset.flt)+' chưa được tính là đã đáp.'};
+      }
+      if (linked && !same && ground && freshPos && km>5) {
+        const airport=Object.keys(airports).find(code=>distance(ac,code)<=5);
+        return waiting(airport ? 'Đang ở '+airport : 'Cách '+depCode+' '+Math.round(km)+' km');
+      }
+      if (linked && airborne && flight && !same) {
+        if (flight==='SPQ'+prior.number)
+          return waiting(km<=5?'Đang gần '+depCode:'Đang bay đến '+depCode);
+        return waiting('Đang bay · '+flight);
+      }
+      if (linked && now<prior.start) return waiting();
       if (ground && km<=5 && now<arr)
         return {cls:'ready',text:'Đã ở '+depCode,detail:'Trên mặt đất',title:info+' · Trong bán kính 5 km, chưa xác nhận sẵn sàng khai thác'};
       if (reg && (prep || (now>=dep && now<arr && flight && !same && distance(ac,arrCode)>5)) && km>5 && (ground || (airborne && flight && !same)))
@@ -114,6 +189,11 @@
         return {cls:'wait',waiting:true,text:'Chờ tàu đáp',detail:depCode+' · gần sân',title:info+' · Chưa có tín hiệu trên mặt đất'};
       if (now>=dep && ground && same)
         return {cls:'idle',text:'Dưới đất',title:info+' · Chưa xác nhận sân bay'};
+    }
+    if (prior && now<dep) {
+      if (!prior.end || now<prior.end) return waiting();
+      return {cls:'ready',text:'Tàu tại '+depCode,detail:'Từ '+prior.number+' · theo lịch',
+        estimate:true,title:'Ước tính theo STA chuyến '+prior.number+' · Chưa xác nhận vị trí tàu'};
     }
     if (prep) return unknown;
     if (now<dep) return {cls:'wait',text:'Chưa bay',title:'Kiểm tra vị trí từ 3 giờ trước STD'};
@@ -180,7 +260,9 @@
       for (const tr of rows()) {
         const dep=Number(tr.dataset.utc), arr=Number(tr.dataset.sta)||dep+120*MIN;
         const q=queryOf(tr), rec=liveState.get(q);
-        if (dep && now>=dep-180*MIN && now<=arr+180*MIN && (!rec || now-rec.at>=120000)) due.add(q);
+        const prior=previousLeg(tr);
+        const from=prior ? Math.min(dep-180*MIN,prior.start-180*MIN) : dep-180*MIN;
+        if (dep && now>=from && now<=arr+180*MIN && (!rec || now-rec.at>=120000)) due.add(q);
       }
       for (const q of Array.from(due).slice(0,20)) {
         if (!active()) break;
