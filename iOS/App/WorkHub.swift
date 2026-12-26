@@ -82,7 +82,7 @@ struct ImportButton: View {
     var compact=false
     var body: some View {
         Button { choosing=true } label:{
-            if compact { Image(systemName:"square.and.arrow.down").accessibilityLabel("Nhập CREWLIST") }
+            if compact { Image(systemName:"square.and.arrow.down").frame(width:44,height:44).contentShape(Rectangle()).accessibilityLabel("Nhập CREWLIST") }
             else { Label("Mở CREWLIST",systemImage:"folder.fill").font(.headline).frame(maxWidth:.infinity).padding(.vertical,7) }
         }
         .disabled(hub.busy)
@@ -152,10 +152,10 @@ struct Dashboard: View {
                             Image(systemName:"airplane.departure").font(.headline).foregroundStyle(festival?.highlight ?? amber).frame(width:36,height:36).background(navy.opacity(0.76),in:RoundedRectangle(cornerRadius:10))
                             Text("WorkHub").font(.title.bold())
                             Spacer()
-                            Text(hub.station).font(.caption.bold()).padding(9).background((festival == nil ? accent : Color.white).opacity(0.18),in:Capsule())
-                            ImportButton(compact:true).tint(festival == nil ? accent : Color.white)
+                            Text(hub.station).font(.caption.bold()).padding(9).background(festival == nil ? accent.opacity(0.12) : navy.opacity(0.68),in:Capsule())
+                            ImportButton(compact:true).tint(festival == nil ? accent : Color.white).background(festival == nil ? Color.clear : navy.opacity(0.68),in:Circle())
                         }
-                        SeasonTitle()
+                        InteractiveSeason()
                     }.foregroundStyle(festival == nil ? Color.primary : Color.white)
                         .padding(.horizontal,16).padding(.top,14).padding(.bottom,festival == nil ? 0 : 48)
                         .background { if let event = festival { PaintedSky(event:event,motion:true).ignoresSafeArea(edges:.top) } }
@@ -202,6 +202,7 @@ struct Dashboard: View {
     }
 }
 struct FlightCell: View {
+    @Environment(\.dynamicTypeSize) private var textSize
     let f: Flight
     var body: some View {
         NavigationLink { FlightInfo(id:f.id) } label:{
@@ -213,7 +214,8 @@ struct FlightCell: View {
                     Text(f.start.vn("dd/MM · HH:mm")).font(.subheadline.bold().monospacedDigit())
                     Image(systemName:"chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary)
                 }
-                HStack {
+                let statusLayout = textSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment:.leading)) : AnyLayout(HStackLayout())
+                statusLayout {
                     VStack(alignment:.leading,spacing:5) {
                         Text(f.from+" → "+f.to).font(.system(size:17,weight:.bold,design:.rounded))
                         Text(f.brief.map{"BRF "+$0.vn("HH:mm")} ?? "Chặng nối").font(.caption).foregroundStyle(.secondary)
@@ -223,7 +225,7 @@ struct FlightCell: View {
                         Label(f.status,systemImage:f.estimate ? "circle" : "circle.fill")
                             .foregroundStyle(f.color).font(.caption.bold())
                         Text(f.detail).font(.caption2).foregroundStyle(.secondary)
-                    }.lineLimit(1).minimumScaleFactor(0.76).padding(.horizontal,9).frame(width:158,height:49,alignment:.leading)
+                    }.lineLimit(textSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.83).padding(.horizontal,9).padding(.vertical,5).frame(width:textSize.isAccessibilitySize ? nil : 158,alignment:.leading).frame(minHeight:49,alignment:.leading)
                         .background(f.color.opacity(0.10),in:RoundedRectangle(cornerRadius:12))
                 }
             }.panel()
@@ -356,6 +358,7 @@ struct Preferences: View {
     @AppStorage("palette") var palette = 0
     @AppStorage("lock") var lock = false
     @State private var confirm = false
+    @State private var showGallery = false
     var body: some View {
         NavigationStack {
             Form {
@@ -380,8 +383,10 @@ struct Preferences: View {
                     }))
                     Button("Xóa dữ liệu trên máy",role:.destructive) { confirm = true }.disabled(hub.busy)
                 } footer: { Text("CREWLIST được lưu trên iPhone. Xóa dữ liệu sẽ hủy các nhắc briefing trong WorkHub.") }.modifier(SeasonalRows())
+                Button("Xem bộ sưu tập chủ đề") { showGallery = true }.modifier(SeasonalRows())
                 LabeledContent("WorkHub cho iPhone",value:"1.2.0").modifier(SeasonalRows())
             }.modifier(SeasonalScreen()).navigationTitle("Cài đặt")
+            .sheet(isPresented:$showGallery) { HolidayGallery() }
             .confirmationDialog("Xóa dữ liệu WorkHub?",isPresented:$confirm,titleVisibility:.visible) {
                 Button("Xóa dữ liệu",role:.destructive) { hub.clear() }
             }

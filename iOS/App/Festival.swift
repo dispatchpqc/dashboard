@@ -145,9 +145,72 @@ struct SectionScene: View {
     @Environment(\.holidayDay) var day
     var body: some View {
         if let e = Festival.active(day) {
-            SeasonTitle().padding(18).frame(maxWidth:.infinity,minHeight:110,alignment:.bottomLeading)
+            InteractiveSeason().padding(18).frame(maxWidth:.infinity,minHeight:110,alignment:.bottomLeading)
                 .background(PaintedSky(event:e)).clipShape(RoundedRectangle(cornerRadius:e.radius))
                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+        }
+    }
+}
+
+struct HolidayGallery: View {
+    @Environment(\.accessibilityReduceMotion) var reduced
+    @Environment(\.dismiss) var dismiss
+    @Environment(\.holidayDay) var day
+    @State private var selected = ""
+    var body: some View {
+        let year = Date(timeIntervalSince1970:Double(day)*86400).vn("yyyy")
+        let days = 86400.0
+        let items = Festival.calendar.filter { item in
+            guard abs(item.end-day) < 367 else { return false }
+            return Date(timeIntervalSince1970:Double(item.end)*days).vn("yyyy") == year
+        }
+        let current = items.first { $0.key == selected } ?? items.first
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:16) {
+                    if let event = current {
+                        PaintedSky(event:event,motion:true)
+                            .aspectRatio(2.4,contentMode:.fit)
+                            .clipShape(RoundedRectangle(cornerRadius:20))
+                            .id(event.key).transition(.opacity).animation(reduced ? nil : .easeInOut(duration:0.25),value:selected)
+                        Text(event.title).font(.title2.bold())
+                        Text("Ngày \(event.stamp)/\(year) · Xem trước").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Text("Chọn một dịp để xem tranh. Giao diện tự đổi theo giờ Việt Nam và ưu tiên ngày lễ gần nhất.").font(.subheadline)
+                    LazyVGrid(columns:[GridItem(.adaptive(minimum:138),spacing:12)],spacing:12) {
+                        ForEach(items,id:\.key) { event in
+                            Button {
+                                selected = event.key
+                            } label: {
+                                VStack(alignment:.leading,spacing:3) {
+                                    Text(event.stamp).font(.caption.bold()).foregroundStyle(event.highlight)
+                                    Text(event.title).font(.subheadline.bold()).foregroundStyle(.white)
+                                }.padding(11).frame(maxWidth:.infinity,minHeight:76,alignment:.leading)
+                                    .background(event.base,in:RoundedRectangle(cornerRadius:14))
+                                    .overlay(RoundedRectangle(cornerRadius:14).strokeBorder(current?.key == event.key ? event.highlight : Color.clear,lineWidth:3))
+                            }.buttonStyle(.plain)
+                        }
+                    }
+                }.padding(16)
+            }.modifier(SeasonalScreen()).navigationTitle("Lịch chủ đề").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Xong") { dismiss() } }
+        }.onAppear { selected = Festival.active(day)?.key ?? "" }
+    }
+}
+struct InteractiveSeason: View {
+    @Environment(\.holidayDay) var day
+    @State private var gallery = false
+    @Environment(\.accessibilityReduceMotion) var reduced
+    var body: some View {
+        if let event = Festival.active(day) {
+            Button { gallery = true } label: {
+                HStack {
+                    SeasonTitle()
+                    Image(systemName:"sparkles").foregroundStyle(event.highlight)
+                        .symbolEffect(.bounce,options:.nonRepeating,value:reduced ? false : gallery)
+                }.frame(minHeight:44).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityHint("Xem tranh các ngày lễ")
+                .sheet(isPresented:$gallery){HolidayGallery()}
         }
     }
 }
