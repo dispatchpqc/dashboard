@@ -97,12 +97,12 @@ struct FlightHero: View {
             }
             if let f=flight,let brief=f.brief {
                 HStack {
-                    Text(f.from)
+                    Text(f.from).lineLimit(1).fixedSize()
                     Rectangle().fill(.white.opacity(0.35)).frame(height:1)
                     Image(systemName:"airplane").font(.title2).foregroundStyle(amber)
                     Rectangle().fill(.white.opacity(0.35)).frame(height:1)
-                    Text(f.to)
-                }.font(.system(size:37,weight:.bold,design:.rounded))
+                    Text(f.to).lineLimit(1).fixedSize()
+                }.font(.system(size:32,weight:.bold,design:.rounded))
                 HStack {
                     Text("9G"+f.number).fontWeight(.bold)
                     Text(f.reg).foregroundStyle(.white.opacity(0.76))
@@ -138,7 +138,7 @@ struct Dashboard: View {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
                     HStack {
-                        Image("Logo").resizable().scaledToFit().frame(width:36,height:36).background(.white,in:RoundedRectangle(cornerRadius:10))
+                        Image(systemName:"airplane.departure").font(.headline).foregroundStyle(amber).frame(width:36,height:36).background(navy,in:RoundedRectangle(cornerRadius:10))
                         Text("WorkHub").font(.title.bold())
                         Spacer()
                         Text(hub.station).font(.caption.bold()).foregroundStyle(accent).padding(9).background(accent.opacity(0.1),in:Capsule())
@@ -361,3 +361,4 @@ struct Preferences: View {
         }
     }
 }
+
