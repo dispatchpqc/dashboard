@@ -322,12 +322,13 @@ struct Schedule: View {
                 SectionScene()
                 Section("Kỳ lịch trực") {
                     DatePicker("Chọn tháng",selection:$period,displayedComponents:.date)
-                    Button("Lấy lịch tháng " + period.vn("MM/yyyy") + " từ GitHub") {
+                    Button("Lấy lịch tháng " + period.vn("MM/yyyy")) {
                         Task { await hub.fetchRoster(period) }
                     }
                     Button("Mở tệp lịch trực") { picking = true }
                 }.disabled(hub.busy).modifier(SeasonalRows())
-                if let r = hub.roster {
+                LeaveActions(period:period)
+                if let r = hub.roster, r.month == Int(period.vn("M")), r.year == Int(period.vn("yyyy")) {
                     Section("Lịch tháng \(r.month)/\(String(r.year))") {
                         ForEach(r.employees.filter { query.isEmpty || ($0.name+" "+$0.id+" "+$0.dept).localizedStandardContains(query) },id:\.key) { p in
                             NavigationLink {
@@ -384,7 +385,7 @@ struct Preferences: View {
                     Button("Xóa dữ liệu trên máy",role:.destructive) { confirm = true }.disabled(hub.busy)
                 } footer: { Text("CREWLIST được lưu trên iPhone. Xóa dữ liệu sẽ hủy các nhắc briefing trong WorkHub.") }.modifier(SeasonalRows())
                 Button("Xem bộ sưu tập chủ đề") { showGallery = true }.modifier(SeasonalRows())
-                LabeledContent("WorkHub cho iPhone",value:"1.2.0").modifier(SeasonalRows())
+                LabeledContent("WorkHub cho iPhone",value:"1.3.0").modifier(SeasonalRows())
             }.modifier(SeasonalScreen()).navigationTitle("Cài đặt")
             .sheet(isPresented:$showGallery) { HolidayGallery() }
             .confirmationDialog("Xóa dữ liệu WorkHub?",isPresented:$confirm,titleVisibility:.visible) {

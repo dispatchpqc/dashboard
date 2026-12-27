@@ -242,18 +242,22 @@ actor Engine {
         guard !busy else { return }
         busy = true
         defer { busy = false }
-        struct Entry: Decodable { let name, type: String; let download_url: URL? }
+        roster = nil
+        let path = period.vn("yyyy/MM") + ".json"
+        let url = URL(string:"https://raw.githubusercontent.com/dispatchpqc/workhub-data/main/data/"+path)!
         do {
-            let folder = period.vn("yyyy/MM.yyyy")
-            let url = URL(string:"https://api.github.com/repos/dispatchpqc/crewlist-dsp-asst/contents/data/"+folder+"?ref=main")!
-            let (bytes,_) = try await URLSession.shared.data(from:url)
-            let files = try JSONDecoder().decode([Entry].self,from:bytes)
-            let items = files.filter { $0.type == "file" && ["xlsx","xls"].contains(($0.name as NSString).pathExtension.lowercased()) }
-            guard let entry = items.max(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }),
-                  let target = entry.download_url, target.scheme=="https",target.host=="raw.githubusercontent.com" else { throw Issue("Thiếu lịch") }
-            let (data,_) = try await URLSession.ephemeralRoster.data(from:target)
-            try await setRoster(data,period)
-            message = "Đã mở " + entry.name
+            let (data,response) = try await URLSession.ephemeralRoster.data(from:url)
+            guard (response as? HTTPURLResponse)?.statusCode == 200, data.count < 5000000 else {throw Issue("Thiếu lịch")}
+            let r = try JSONDecoder().decode(Roster.self,from:data)
+            var cal = Calendar(identifier:.gregorian)
+            cal.timeZone = TimeZone(identifier:"Asia/Ho_Chi_Minh")!
+            guard String(r.year)==period.vn("yyyy"), r.month==Int(period.vn("M")),
+                  let end = cal.date(from:DateComponents(year:r.year,month:r.month,day:26)),
+                  let start = cal.date(byAdding:.month,value:-1,to:end),
+                  r.dates == stride(from:start.timeIntervalSince1970,to:end.timeIntervalSince1970,by:86400).map({Date(timeIntervalSince1970:$0).vn("yyyy-MM-dd")}),
+                  !r.employees.isEmpty, r.employees.allSatisfy({$0.shifts.count==r.dates.count}) else { throw Issue("Sai kỳ") }
+            roster = r
+            message = "Đã tải lịch "+period.vn("MM/yyyy")
         } catch { message = "Không tải được lịch tháng này. Bạn có thể mở tệp Excel trong Tệp." }
     }
     func clear() {
