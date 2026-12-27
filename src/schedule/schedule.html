@@ -2471,7 +2471,7 @@ document.getElementById('btnDataExport').onclick=()=>{
 };
 document.getElementById('leaveQR').onclick=()=>{
  const [y,m]=offYM(),qr=qrcode(0,'M');
- qr.addData('https://workhub-iphone.feycob64.chatgpt.site/off/#'+y+'-'+pad(m));qr.make();
+ qr.addData('https://workhub-off-pqc.pages.dev/off/#'+y+'-'+pad(m));qr.make();
  document.getElementById('qrTitle').textContent='Đăng ký OFF · '+pad(m)+'/'+y;
  document.getElementById('qrImage').innerHTML=qr.createSvgTag(5,20);
  document.getElementById('qrd').showModal();
