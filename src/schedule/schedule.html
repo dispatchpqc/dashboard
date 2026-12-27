@@ -1844,7 +1844,8 @@ const HOLIDAYS_BY_YEAR = {
   2026:[[1,1],[2,14],[2,15],[2,16],[2,17],[2,18],[2,19],[2,20],[2,21],[2,22],[4,26],[4,27],[4,30],[5,1],[9,1],[9,2],[11,24]]
 };
 /* Năm chưa có lịch âm chính thức (vd 2027): chỉ áp dụng các ngày lễ dương lịch cố định */
-const FIXED_HOLIDAYS = [[1,1],[4,30],[5,1],[9,2],[11,24]];
+const FIXED_HOLIDAYS = [[1,1],[4,30],[5,1],[7,27],[9,2],[11,24]];
+HOLIDAYS_BY_YEAR[2027]=Array.from({length:365},(_,i)=>new Date(Date.UTC(2027,0,i+1)).toISOString().slice(0,10)).filter(paidHoliday).map(date=>date.slice(5).split('-').map(Number));
 function holidaysForYear(y){ return HOLIDAYS_BY_YEAR[y]||FIXED_HOLIDAYS; }
 /* Công kế hoạch / giờ công kế hoạch: tự tính, hoặc do người dùng chỉnh riêng từng tháng (lưu trên trình duyệt này) */
 function planKey(){ return 'plan_'+document.getElementById('selYear').value+'-'+document.getElementById('selMonth').value; }
@@ -3021,6 +3022,13 @@ function offPeople(){
   return cur.length?cur:offServerPeople;
 }
 function offShort(n){ return String(n||'').trim().split(/\s+/).slice(-2).join(' '); }
+function paidHoliday(date){
+ const y=Number(date.slice(0,4)),md=date.slice(5);
+ if(['01-01','04-30','05-01','09-02'].includes(md)||(y>=2026&&md==='11-24')||(y>=2027&&md==='07-27'))return true;
+ const variable={2025:['01-27','01-28','01-29','01-30','01-31','04-07','09-01'],2026:['02-16','02-17','02-18','02-19','02-20','04-26','09-01'],2027:['02-04','02-05','02-06','02-07','02-08','04-16','09-03']};
+ return variable[y]?.includes(md)??false;
+}
+function dayType(date,type){return type==='OFF'&&paidHoliday(date)?'NL':type}
 const OFF_LEAVE=['OFF','SN','NL','P'], OFF_ALL=['OFF','SN','NL','P','M','E','C9','HC'];
 const offIsLeave=t=>OFF_LEAVE.indexOf(t)>=0;
 const offTypeOk=t=>OFF_ALL.indexOf(t)>=0?t:'OFF';
@@ -3080,7 +3088,7 @@ async function offEpFetch(url,init){
 function offAllowed(){ return OFF_ALL; }   // máy chủ cũ vẫn dùng được nhờ mã hóa tương thích ở trên
 function offHint(t,max,n){
   const cap=' · tối đa <b>'+max+'/'+n+'</b> người nghỉ mỗi ngày.';
-  return {OFF:'Chạm vào ngày để <b>đăng ký nghỉ</b>'+cap,SN:'Chạm vào ngày để đăng ký <b>SN</b> (nghỉ bù, tính 8h)'+cap,NL:'Chạm vào ngày để đăng ký <b>NL</b> (nghỉ lễ, tính 8h)'+cap,P:'Chạm vào ngày để đăng ký <b>phép</b> (tính 8h)'+cap,
+  return {OFF:'Ngày lễ mặc định NL. Muốn làm, chọn M/E/C9/HC trước. Chạm vào ngày để <b>đăng ký nghỉ</b>'+cap,SN:'Chạm vào ngày để đăng ký <b>SN</b> (nghỉ bù, tính 8h)'+cap,NL:'Chạm vào ngày để đăng ký <b>NL</b> (nghỉ lễ, tính 8h)'+cap,P:'Chạm vào ngày để đăng ký <b>phép</b> (tính 8h)'+cap,
     M:'Chạm vào ngày để <b>xin làm ca M</b> (sáng). Tối đa '+max+'/'+n+' người xin cùng một ca mỗi ngày — admin sẽ cố xếp theo mong muốn.',E:'Chạm vào ngày để <b>xin làm ca E</b> (tối). Tối đa '+max+'/'+n+' người xin cùng một ca mỗi ngày — admin sẽ cố xếp theo mong muốn.',
     C9:'Chạm vào ngày để <b>xin làm ca C9</b> (9h–21h). Tối đa '+max+'/'+n+' người xin cùng một ca mỗi ngày — admin sẽ cố xếp theo mong muốn.',HC:'Chạm vào ngày để <b>xin làm hành chính (HC)</b>. Tối đa '+max+'/'+n+' người xin cùng một ca mỗi ngày — admin sẽ cố xếp theo mong muốn.'}[t]||'';
 }
@@ -3188,7 +3196,7 @@ async function offSaveToServer(){
 }
 function offCell(i){
   if(!offMe){ offSay('Chọn tên của bạn ở góc trên trước khi đăng ký.','warn'); return; }
-  const people=offPeople(), date=offIso(i), me=offMe, type=offType, move=offMove, max=offMax();
+  const people=offPeople(), date=offIso(i), me=offMe, type=dayType(date,offType), move=offMove, max=offMax();
   offMove=null;
   offDraftMutate(regs=>{
     const day=regs.filter(r=>r.date===date).sort((a,b)=>a.ts-b.ts), mine=day.find(r=>r.id===me);
@@ -3624,14 +3632,14 @@ function renderOff(){
   let cells='<span class="oc-pad"></span>'.repeat(lead);
   DAYS.forEach((d,i)=>{
     const date=offIso(i), day=byDate[date]||[], mine=day.some(r=>r.id===offMe), full=offDayFull(day,offType,max)&&!mine;
-    const cls=['oc',sun.has(i)?'sun':'',hol.has(i)?'hol':'',mine?'mine':'',full?'full':'',offMove&&!full&&!mine?'target':''].join(' ');
+    const cls=['oc',sun.has(i)?'sun':'',(hol.has(i)||paidHoliday(date))?'hol':'',mine?'mine':'',full?'full':'',offMove&&!full&&!mine?'target':''].join(' ');
     const pills=day.map((r,k)=>'<span class="op '+r.type+(r.id===offMe?' me':'')+(r.st==='ok'?' ok':' pend')+'"><em>'+(k+1)+'</em>'+nm(r.id)+(r.type!=='OFF'?' · '+r.type:'')+'</span>').join('');
     const dots=Array.from({length:max},(_,k)=>'<i class="'+(k<offLeaveOn(day).length?'on':'')+'"></i>').join('');
-    cells+='<button type="button" class="'+cls+'" data-act="cell" data-i="'+i+'" title="'+(full?offFullMsgT(day,offType,people):d[1]+' '+d[0]+'/'+d[2])+'"><span class="oc-d"><b>'+d[0]+(d[0]===1||i===0?'<small>/'+d[2]+'</small>':'')+'</b><em>'+d[1]+'</em></span><span class="oc-l">'+pills+'</span><span class="oc-cap">'+dots+'</span></button>';
+    cells+='<button type="button" class="'+cls+'" data-act="cell" data-i="'+i+'" title="'+(full?offFullMsgT(day,offType,people):d[1]+' '+d[0]+'/'+d[2])+'"><span class="oc-d"><b>'+d[0]+(d[0]===1||i===0?'<small>/'+d[2]+'</small>':'')+'</b><em>'+(paidHoliday(date)?'NL · ':'')+d[1]+'</em></span><span class="oc-l">'+pills+'</span><span class="oc-cap">'+dots+'</span></button>';
   });
   const mineRegs=regs.filter(r=>r.id===offMe).sort((a,b)=>a.date<b.date?-1:1);
   const mineHtml=mineRegs.length?mineRegs.map(r=>'<li class="'+(offMove&&offMove.date===r.date?'moving':'')+'"><span class="tg '+r.type+'">'+(r.type==='OFF'?'Off':r.type)+'</span><b>'+offLbl(r.date)+'</b><span class="grow"></span><button type="button" data-act="move" data-date="'+r.date+'">Đổi ngày</button><button type="button" class="x" data-act="cancel" data-date="'+r.date+'">Hủy</button></li>').join(''):'<li class="none">Bạn chưa đăng ký ngày nào.</li>';
-  const saveTxt=offLoading?'Đang tải đăng ký…':offSaveState==='saving'?'Đang lưu…':offSaveState==='draft'?(offDirty?'Bản nháp · chưa lưu':''):offSaveState==='saved'?'Đã lưu bản nháp trên máy':offSaveState==='err'?'Lưu lỗi':'';
+  const saveTxt=offLoading?'Đang tải đăng ký…':offSaveState==='saving'?'Đang lưu…':offSaveState==='draft'?(offDirty?'Bản nháp · chưa lưu':''):offSaveState==='saved'?'Đã lưu đăng ký':offSaveState==='err'?'Lưu lỗi':'';
   const hasRoster=EMP.length>0&&!!monthSnapshot;
   let plan='';
   if(admin){
@@ -3680,7 +3688,7 @@ function renderOff(){
    +'<button type="button" class="btn-action primary" data-act="save" '+(offBusy||!offDirty?'disabled':'')+'>Lưu đăng ký</button>'
    +(OFF_EP?'<span class="off-live"><i></i>Trực tiếp</span>':'')+'<button type="button" class="off-refresh" data-act="refresh">Làm mới</button>'
    +'<span class="off-save '+(offLoading?'':offSaveState)+'">'+saveTxt+'</span></div></div>'
-   +'<div class="off-note '+(offMsg?offMsg.type:'hint')+'" role="status" aria-live="polite">'+(offMove?'Đang đổi ngày '+offLbl(offMove.date)+' — bấm vào ngày mới (bấm lại ngày cũ để thôi). ':'')+(offMsg?offMsg.msg:(offMove?'':'Bấm vào một ngày để đăng ký, bấm lại ngày của bạn để hủy. Số thứ tự trên tên là thứ tự đăng ký. Có thể đăng ký trước cho tháng sau.'))+'</div>'
+   +'<div class="off-note '+(offMsg?offMsg.type:'hint')+'" role="status" aria-live="polite">'+(offMove?'Đang đổi ngày '+offLbl(offMove.date)+' — bấm vào ngày mới (bấm lại ngày cũ để thôi). ':'')+(offMsg?offMsg.msg:(offMove?'':'Ngày lễ mặc định NL khi chọn OFF. Muốn làm, chọn ca rồi bấm ngày lễ. Số thứ tự trên tên là thứ tự đăng ký. Có thể đăng ký trước cho tháng sau.'))+'</div>'
    +'<div class="off-main"><section class="off-cal"><div class="oc-head">'+['T2','T3','T4','T5','T6','T7','CN'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="oc-grid">'+cells+'</div></section>'
    +'<aside class="off-side"><h3>Đăng ký của bạn</h3><ul class="mine">'+mineHtml+'</ul>'+linkCard+'</aside></div>'+plan;
 }
@@ -3832,7 +3840,7 @@ async function regSend(op,people,max,nm){
 }
 function regToggleFast(date){
   if(!regMe||regInflight||!regLoaded||!regPeople().some(e=>empKey(e)===regMe)) return;
-  const people=regPeople(), max=regMax(people.length), me=regMe, type=regType;
+  const people=regPeople(), max=regMax(people.length), me=regMe, type=dayType(date,regType);
   const nm=l=>l.map(r=>{ const e=people.find(x=>empKey(x)===r.id); return e?offShort(e.name):'?'; }).join(', ');
   const hm=(regRemote||[]).find(x=>x.id===me&&x.date===date);
   const onAll=(regRemote||[]).filter(x=>x.date===date&&x.id!==me).sort((a,b)=>a.ts-b.ts), onL=offLeaveOn(onAll);
@@ -4116,7 +4124,7 @@ function regRender(){
     const on=byDate[d.iso]||[], onL=offLeaveOn(on), sel=regSel.has(d.iso), type=regSel.get(d.iso);
     const cnt=onL.length+(sel&&offIsLeave(type)?1:0), fullL=onL.length>=max&&!(sel&&offIsLeave(type)), blocked=offDayFull(on,regType,max)&&!sel;
     const shown=on.slice(0,3).map(av).join('')+(on.length>3?'<i class="av more">+'+(on.length-3)+'</i>':'');
-    const isSoft=sel&&softSet.has(d.iso); const mark=sel?'<span class="rk me '+(isSoft?'soft':'hard')+'">'+(regOk.has(d.iso)?'✓ ':(isSoft?'~ ':'📌 '))+type+'</span>':(fullL?'<span class="rk full">Đủ</span>':'');
+    const isSoft=sel&&softSet.has(d.iso); const mark=paidHoliday(d.iso)&&!sel?'<span class="rk">NL</span>':sel?'<span class="rk me '+(isSoft?'soft':'hard')+'">'+(regOk.has(d.iso)?'✓ ':(isSoft?'~ ':'📌 '))+type+'</span>':(fullL?'<span class="rk full">Đủ</span>':'');
     const cap=Array.from({length:max},(_,k)=>'<u class="'+(k<cnt?'on':'')+'"></u>').join('');
     const tip=blocked?offFullMsgT(on,regType,people):(d.wk+' '+d.d+'/'+d.m);
     const tip2=sel?(isSoft?(d.wk+' '+d.d+'/'+d.m+' · Khoảng random ưu tiên '+type+' (có xen kẽ nghỉ)'):(d.wk+' '+d.d+'/'+d.m+' · Cố định cứng '+type)):tip; cells+='<button type="button" class="rc'+(sel?' sel t-'+type+(isSoft?' soft':' hard'):'')+(blocked?' full':'')+(d.sun||d.hol?' hol':'')+'" data-date="'+d.iso+'" title="'+tip2.replace(/"/g,'&quot;')+'"><span class="rd"><b>'+d.d+'</b>'+(d.d===1?'<small>/'+d.m+'</small>':'')+mark+'</span><span class="rv">'+shown+'</span><span class="cap">'+cap+'</span></button>';
@@ -4147,11 +4155,11 @@ function regClick(ev){
     if(!regMe){ regMsg={msg:'Chọn tên của bạn trước.',type:'warn'}; regRender(); return; }
     if(regLive()){ regToggle(b.dataset.date); return; }
     const date=b.dataset.date, people=regPeople(), max=regMax(people.length);
-    if(regSel.get(date)===regType){ regSel.delete(date); regMsg=null; }
+    if(regSel.get(date)===dayType(date,regType)){ regSel.delete(date); regMsg=null; }
     else {
       const on=regRemote.filter(r=>r.date===date&&r.id!==regMe).sort((a,c)=>a.ts-c.ts);
       if(offDayFull(on,regType,max)){ regMsg={msg:offFullMsgT(on,regType,people),type:'err'}; regRender(); return; }
-      regSel.set(date,regType);
+      regSel.set(date,dayType(date,regType));
       regMsg=on.length?{msg:'Ngày '+offLbl(date)+' đã có '+on.map(r=>{ const e=people.find(x=>empKey(x)===r.id); return e?offShort(e.name):'?'; }).join(', ')+' đăng ký trước bạn.',type:'warn'}:null;
     }
     regRender(); return;
@@ -4205,7 +4213,7 @@ async function regApplyRange(fromIso, toIso, type, mode){
       } else {
         const on=regRemote.filter(r=>r.date===date&&r.id!==me);
         if(offDayFull(on,type,max)){ skippedFull++; return; }
-        regSel.set(date,type); applied++;
+        regSel.set(date,dayType(date,type)); applied++;
       }
     });
     regMsg={msg:(mode==='release'?'Đã bỏ ':'Đã chọn '+type+' cho ')+'<b>'+applied+'</b> ngày ('+lblRange+')'+(skippedLocked?' · bỏ qua '+skippedLocked+' ngày đã duyệt':'')+(skippedFull?' · bỏ qua '+skippedFull+' ngày đã đủ người':'')+'. Bấm <b>Gửi đăng ký</b> để hoàn tất.',type:applied?'ok':'warn'};
@@ -4227,8 +4235,8 @@ async function regApplyRange(fromIso, toIso, type, mode){
     } else {
       const on=regRemote.filter(r=>r.date===date&&r.id!==me);
       if(offDayFull(on,type,max)){ skippedFull++; continue; }
-      if(regSel.get(date)===type){ skippedSame++; continue; }
-      const op={kind:'hold',id:me,date,type,ts:Date.now()};
+      if(regSel.get(date)===dayType(date,type)){ skippedSame++; continue; }
+      const op={kind:'hold',id:me,date,type:dayType(date,type),ts:Date.now()};
       regOps.push(op); regInflight++;
       regMsg={msg:'Đang lưu ca '+type+' '+(idx+1)+'/'+slice.length+' ('+offLbl(date)+')…',type:'hint'};
       regPickMine(); regRender();
