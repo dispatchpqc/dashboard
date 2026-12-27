@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi" data-wing="schedule">
 <head>
-<script src="config.js"></script>
+<script src="config.js"></script><script src="/qrcode.js"></script><style>#btnMaint{display:none!important} #qrImage svg{width:min(290px,72vw);height:auto} #qrd::backdrop{background:#071629bf}</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sun PhuQuoc Airways — Lịch trực</title>
@@ -1221,14 +1221,19 @@ button {transition:background-color 130ms ease-out,border-color 130ms ease-out,c
       <option value="2027">2027</option>
     </select>
   </div>
-  <button type="button" class="btn-action primary" id="btnLoadGh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></svg> Tải lịch</button>
-  <button type="button" class="btn-action" id="btnSaveGh" title="Cần khóa truy cập máy chủ để lưu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg> Lưu lịch </button>
-  <button type="button" class="btn-action danger" id="btnDeleteRoster" title="Xóa nhanh lịch (toàn bộ tháng / theo vị trí / cá nhân) và tự động cập nhật GitHub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg> Xóa lịch</button>
+  <button type="button" class="btn-action primary" id="btnReadMonth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></svg> Tải lịch</button>
+<button class="btn-action" id="btnSaveDraft">Lưu trên máy</button>
+<button class="btn-action" id="btnDeleteRoster">Bỏ bản nháp</button>
+<button class="btn-action primary" id="leaveQR">QR đăng ký OFF</button>
+<dialog id="qrd" style="border:0;border-radius:20px;text-align:center;background:white;color:#123;padding:24px;max-width:92vw">
+<strong id="qrTitle"></strong><div id="qrImage"></div>Quét bằng WorkHub hoặc Camera iPhone
+<form method="dialog"><button class="btn-action primary" style="margin:16px auto 0">Đóng</button></form></dialog>
+
   <input type="file" id="fileExcel" accept=".xlsx,.xls" hidden>
   <button type="button" class="btn-action" id="btnTemplate" title="Tải mẫu Excel theo tháng đang chọn (kỳ 26→25, đúng số ngày tháng)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 15v-6"/><path d="M9 12l3 3 3-3"/></svg> Mẫu Excel</button>
   <button type="button" class="btn-action" id="btnExport" title="Xuất lịch ra Excel: chọn tất cả hoặc từng vị trí"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Xuất Excel</span></button>
   <button type="button" class="btn-action" id="btnUpload"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15l3-3 3 3"/></svg> Upload lịch </button>
-  <button type="button" class="btn-action" id="btnToken" title="Cài khóa truy cập máy chủ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.6 7.6a5 5 0 1 1-2.8-2.8L15 4h3v3l-4.4 4.4z"/></svg> Key </button>
+<button class="btn-action" id="btnDataExport">Xuất dữ liệu kỳ</button>
   <span id="syncPill" class="sync-pill idle" title="Trạng thái đồng bộ lịch với máy chủ">
     <span class="dot" aria-hidden="true"></span>
     <span class="sync-main">
@@ -1266,14 +1271,14 @@ button {transition:background-color 130ms ease-out,border-color 130ms ease-out,c
 </div>
 <div class="overlay" id="overlay"><div class="modal" id="modalBody"></div></div>
 <script>
-const GH = {
-  owner: 'dispatchpqc',
-  repo: 'crewlist-dsp-asst',
-  branch: 'main',
-  apiBase: 'https://api.github.com/repos/dispatchpqc/crewlist-dsp-asst/contents',
-  rawBase: 'https://raw.githubusercontent.com/dispatchpqc/crewlist-dsp-asst/main'
-};
-const TOKEN_KEY = 'sunpq_gh_token';
+const DATA_ROOT='https://raw.githubusercontent.com/dispatchpqc/workhub-data/main/data';
+
+
+
+
+
+
+
 
 /* ========== AUTH ========== */
 const AUTH_ACCOUNTS = {
@@ -1338,7 +1343,7 @@ function refreshAuthUI(){
       btnMaint.title = 'Bật bảo trì — người khác chỉ xem / thấy thông báo bảo trì';
     }
   }
-  ['btnSaveGh','btnUpload','btnToken','btnTemplate','btnDeleteRoster'].forEach(id=>{
+  ['btnSaveDraft','btnUpload','btnDataExport','btnTemplate','btnDeleteRoster'].forEach(id=>{
     const el=document.getElementById(id);
     if(el) el.style.display = canEdit ? '' : 'none';
   });
@@ -1348,7 +1353,7 @@ function openLoginModal(msg){
   modalBody.className='modal';
   modalBody.innerHTML=`
     <div class="mtop">
-      <div><h3>Đăng nhập</h3><div class="mid">${msg||'Đăng nhập để chỉnh sửa lịch và lưu lên máy chủ'}</div></div>
+      <div><h3>Đăng nhập</h3><div class="mid">${msg||'Đăng nhập để chỉnh sửa lịch và lưu bản nháp trên máy'}</div></div>
       <button class="closeb" onclick="closeModal()">✕</button>
     </div>
     <div class="login-form">
@@ -1361,7 +1366,7 @@ function openLoginModal(msg){
         <button type="button" class="btn-action primary" id="loginSubmit">Đăng nhập</button>
         <button type="button" class="btn-action" onclick="closeModal()">Hủy</button>
       </div>
-      <p class="hint" style="margin-top:12px">Chưa đăng nhập: chỉ <b>xem</b> lịch. Đăng nhập mới được sửa ca, nạp Excel, lưu lên máy chủ.</p>
+      <p class="hint" style="margin-top:12px">Chưa đăng nhập: chỉ <b>xem</b> lịch. Đăng nhập mới được sửa ca, nạp Excel, lưu bản nháp trên máy.</p>
     </div>`;
   overlay.classList.add('show');
   const doLogin=()=>{
@@ -1394,10 +1399,10 @@ function openLoginModal(msg){
 let DAYS=[], SUN_IDX=[], HOL_IDX=[], EMP=[];
 let TARGET_HOURS=216, PLAN_DAYS=27, loading=false;
 /** File đang mở trên máy chủ (để PUT cập nhật) */
-let currentGhFile = null; // { path, sha, name }
+let monthSnapshot = null; // { path, sha, name }
 /** Khóa chỉnh sửa khi đang lưu hoặc có phiên bản mới */
-let ghBusy = false;
-let ghBusyReason = '';
+let rosterBusy = false;
+let rosterBusyReason = '';
 
 const CHANGELOG_KEY = 'sunpq_changelog_v20260928';
 /** Trạng thái máy chủ từ bên ngoài (sửa trên web khác / commit thẳng) */
@@ -1414,89 +1419,90 @@ const SITE_CHANGELOG_SEEN_KEY = 'sunpq_site_changelog_seen';
 let siteMaint = { on: false, message: '', changelog: null, sha: null };
 let siteStatusPollTimer = null;
 
-async function loadSiteStatus(){
-  try{
-    let data = null, sha = null;
-    const useApi = !!getToken();
-    if(useApi){
-      try{
-        const r = await fetch(`${GH.apiBase}/${SITE_STATUS_PATH}?ref=${GH.branch}&t=${Date.now()}`, { headers: ghApiHeaders(), cache: 'no-store' });
-        if(r.status === 404){
-          siteMaint = { on: false, message: '', changelog: null, sha: null };
-          applyMaintenanceUI(); maybeShowSiteChangelog(); return;
-        }
-        if(r.ok){
-          const meta = await r.json();
-          sha = meta.sha || null;
-          try{ data = JSON.parse(decodeURIComponent(escape(atob((meta.content||'').replace(/\n/g,''))))); }
-          catch(e){ try{ data = JSON.parse(atob((meta.content||'').replace(/\n/g,''))); }catch(e2){ data = {}; } }
-        }
-      }catch(e){}
-    }
-    if(data === null){
-      // Đường công khai (không cần khóa)
-      const r2 = await fetch(`${GH.rawBase}/${SITE_STATUS_PATH}?t=${Date.now()}`, { cache: 'no-store' });
-      if(r2.status === 404){
-        siteMaint = { on: false, message: '', changelog: null, sha: null };
-        applyMaintenanceUI(); maybeShowSiteChangelog(); return;
-      }
-      if(!r2.ok) return;
-      try{ data = JSON.parse(await r2.text()); }catch(e){ data = {}; }
-    }
-    siteMaint.sha = sha;
-    siteMaint.on = !!data.maintenance;
-    siteMaint.message = data.message || '';
-    siteMaint.changelog = data.changelog || null;
-    applyMaintenanceUI();
-    maybeShowSiteChangelog();
-  }catch(e){}
-}
+function loadSiteStatus(){}
+function saveSiteStatus(){throw Error("Bảo trì từ xa đã tắt")}
 
-async function saveSiteStatus(payload){
-  const tok = getToken();
-  if(!tok){
-    openTokenModal('Cần khóa truy cập máy chủ để bật/tắt bảo trì.');
-    throw new Error('Thiếu khóa truy cập');
-  }
-  // refresh sha
-  try{
-    const meta = await fetch(`${GH.apiBase}/${SITE_STATUS_PATH}?ref=${GH.branch}&t=${Date.now()}`, {
-      headers: { ...ghApiHeaders(), Authorization: 'Bearer '+tok }, cache: 'no-store'
-    });
-    if(meta.ok){
-      const j = await meta.json();
-      siteMaint.sha = j.sha;
-    } else if(meta.status === 404){
-      siteMaint.sha = null;
-    }
-  }catch(e){}
-  const body = {
-    message: payload.maintenance
-      ? 'Bật bảo trì hệ thống lịch trực'
-      : 'Tắt bảo trì — cập nhật: '+((payload.changelog&&payload.changelog.items)||[]).slice(0,3).join('; '),
-    content: btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2)))),
-    branch: GH.branch
-  };
-  if(siteMaint.sha) body.sha = siteMaint.sha;
-  const put = await fetch(`${GH.apiBase}/${SITE_STATUS_PATH}`, {
-    method: 'PUT',
-    headers: {
-      'Accept': 'application/vnd.github+json',
-      'Authorization': 'Bearer '+tok,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(body)
-  });
-  if(!put.ok){
-    const t = await put.text();
-    throw new Error('Lưu trạng thái lỗi '+put.status+': '+t.slice(0,180));
-  }
-  const result = await put.json();
-  siteMaint.sha = result.content && result.content.sha;
-  siteMaint.on = !!payload.maintenance;
-  siteMaint.message = payload.message || '';
-  siteMaint.changelog = payload.changelog || null;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 function applyMaintenanceUI(){
   const ov = document.getElementById('maintOverlay');
@@ -1665,10 +1671,10 @@ function openMaintDisableModal(){
 
 function onMaintButtonClick(){
   if(!isAdmin()) return;
-  if(!getToken()){
-    openTokenModal('Cần khóa truy cập máy chủ để bật/tắt bảo trì (ghi file trạng thái).');
-    return;
-  }
+
+
+
+
   if(siteMaint.on) openMaintDisableModal();
   else openMaintEnableModal();
 }
@@ -1814,8 +1820,8 @@ const SHIFT_TIMES = {
 };
 const KNOWN = new Set(['HC','M','E','C9','NL','P','SN','T','B','','NC','HS','HT','SS','ST','PS','PT','PN','PS1','PT1']);
 
-function getToken(){ try{ return localStorage.getItem(TOKEN_KEY)||''; }catch(e){ return ''; } }
-function setToken(t){ try{ if(t) localStorage.setItem(TOKEN_KEY,t); else localStorage.removeItem(TOKEN_KEY); }catch(e){} }
+
+
 
 function normalizeShift(v){
   if(v==null) return '';
@@ -1869,8 +1875,8 @@ async function editPlan(kind){ return; // đã bỏ sửa tay: công/giờ công
   renderAll();
   // Lưu lên máy chủ cùng file lịch của tháng này để máy khác thấy đúng số đã chỉnh
   if(EMP.length){
-    try{ await saveToGitHub(); }
-    catch(e){ setBanner('Đã chỉnh trên máy này nhưng chưa lưu lên máy chủ: '+(e.message||e)+'. Bấm <b>Lưu lịch</b> để lưu.','err'); }
+    try{ await saveRosterDraft(); }
+    catch(e){ setBanner('Đã chỉnh trên máy này nhưng chưa lưu bản nháp trên máy: '+(e.message||e)+'. Bấm <b>Lưu lịch</b> để lưu.','err'); }
   }
 }
 function recomputeSunHol(){
@@ -2136,154 +2142,198 @@ function arrayBufferToBase64(buf){
   return btoa(binary);
 }
 
-/** Liệt kê thư mục KHÔNG cần khóa: dùng jsDelivr (không giới hạn 60 lượt/giờ như API GitHub) */
-async function listPublicDir(path){
-  const clean=path.replace(/^\/+|\/+$/g,'');
-  const url=`https://data.jsdelivr.com/v1/packages/gh/${GH.owner}/${GH.repo}@${GH.branch}?structure=flat&t=${Math.floor(Date.now()/60000)}`;
-  const r=await fetch(url);
-  if(!r.ok) throw new Error('Lỗi danh sách công khai '+r.status);
-  const j=await r.json();
-  const prefix=('/'+clean+'/').toLowerCase();
-  const items=(j.files||[]).filter(f=>f.name.toLowerCase().startsWith(prefix) && !f.name.slice(prefix.length).includes('/'))
-    .map(f=>({ type:'file', name:f.name.slice(prefix.length), path:f.name.slice(1), size:f.size||0, sha:null,
-               download_url:`${GH.rawBase}/${f.name.slice(1)}` }));
-  return items.length?items:null;
+
+const pad=n=>String(n).padStart(2,'0');
+const isoDays=(y,m)=>buildDaysForMonth(y,m).map(([d,w,b,c])=>[c,pad(b),pad(d)].join('-'));
+function validateMonth(data,y,m){
+ const text=v=>typeof v==='string'&&v.length<150&&!/[<>"&\x00-\x1f]/.test(v);
+ if(data?.year!==y||data.month!==m||JSON.stringify(data.dates)!==JSON.stringify(isoDays(y,m))||
+ !Array.isArray(data.employees)||!data.employees.length||!data.employees.every(e=>text(e.name)&&e.name.trim()&&text(e.id)&&text(e.dept)&&e.dept.trim()&&Array.isArray(e.shifts)&&e.shifts.length===data.dates.length&&e.shifts.every(text)))throw Error('Sai dữ liệu kỳ');
+ return data;
 }
-
-async function listGithubDir(path){
-  const cleanPath = path.replace(/^\/+/,'');
-  const url = `${GH.apiBase}/${cleanPath}?ref=${GH.branch}&t=${Date.now()}`;
-  const headers = {'Accept':'application/vnd.github+json'};
-  const tok = getToken();
-  if(tok) headers.Authorization = 'Bearer ' + tok;
-
-  // 1) Luôn thử GitHub API trước (dữ liệu mới nhất tức thì, không bị cache CDN jsDelivr!)
-  let r = null;
-  try{
-    r = await fetch(url, { headers, cache: 'no-store' });
-  }catch(e){ r = null; }
-
-  if(r && r.ok){
-    return await r.json();
+async function readMonth(y,m){
+ const r=await fetch(DATA_ROOT+'/'+y+'/'+pad(m)+'.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+ if(!r.ok)throw Error(String(r.status));
+ return validateMonth(await r.json(),y,m);
+}
+let requestNo=0, lastChecked=0;
+async function loadRosterData(year,month){
+ if((offBusy||offDirty)&&DAYS.length){
+  const [,,,prevY]=DAYS.at(-1),prevM=DAYS.at(-1)[2];
+  if(offBusy||!confirm('Bỏ các thay đổi OFF chưa gửi và tải lại lịch?')){
+    document.getElementById('selYear').value=prevY;document.getElementById('selMonth').value=prevM;window.syncMonthYearUI?.();return;
   }
-  if(r && r.status === 404){
-    return null;
+ }
+ const y=+year,m=+month,id=++requestNo,k=y+'-'+m,status=document.getElementById('loadStatus');
+ offPlan=null;offBaseline=null;offServerPeople=[];offLoadedKey='';offDirty=false;offMe='';offMsg=null;
+ EMP=[];DAYS=buildDaysForMonth(y,m);recomputeSunHol();monthSnapshot=null;remoteNewer=false;
+ status.textContent='Đang tải…';setRosterBusy(true,'Đang đọc lịch');renderAll();
+ let data,label='Đã tải lịch';
+ try{
+  try{data=await readMonth(y,m);if(id!==requestNo)return;
+   monthSnapshot={y,m,raw:JSON.stringify(data)};lastChecked=Date.now();
+   try{localStorage.setItem('cache:'+k,monthSnapshot.raw)}catch{}
+  }catch(e){
+   if(id!==requestNo)return;
+   if(e.message==='404'){localStorage.removeItem('cache:'+k);label='Kỳ này chưa có lịch'}
+   else {label='Không tải được lịch';let cached=localStorage.getItem('cache:'+k);
+    if(cached){data=validateMonth(JSON.parse(cached),y,m);label='Bản lưu ngoại tuyến · có thể đã cũ'}}
   }
-
-  // 2) Fallback jsDelivr nếu API bị 403/429 (hết rate limit) hoặc bị mạng công ty chặn
-  try{
-    const pub = await listPublicDir(cleanPath);
-    if(Array.isArray(pub) && pub.length) return pub;
-  }catch(e){}
-
-  if(r && r.status === 403) throw new Error('GitHub API giới hạn lượt (403) và CDN chưa cập nhật file mới');
-  throw new Error('Lỗi máy chủ API ' + (r ? r.status : 'mạng'));
+  const draft=isAdmin()&&localStorage.getItem('draft:'+k);
+  if(draft&&confirm('Mở bản nháp trên máy cho kỳ '+pad(m)+'/'+y+'?')){data=validateMonth(JSON.parse(draft),y,m);label='Bản nháp trên máy'}
+  if(data){EMP=data.employees.map((e,key)=>({...e,key,dept:ensureDept(e.dept),total:calcTotal(e.shifts)}));applyNotes(EMP)}
+  status.textContent=label;setBanner(label+' · '+pad(m)+'/'+y+' · '+EMP.length+' NV',data?'ok':'warn');
+ }catch(e){console.error(e);status.textContent='Lỗi dữ liệu kỳ'}
+ finally{if(id===requestNo){setRosterBusy(false);renderAll();setView(view==='off'?'off':'duty')}}
 }
 
-function monthFolder(year,month){
-  return `data/${year}/${String(month).padStart(2,'0')}.${year}`;
-}
 
-function pickBestXlsx(files){
-  const xlsx=files.filter(f=>f.type==='file'&&/\.xlsx?$/i.test(f.name||''));
-  if(!xlsx.length) return null;
-  const scored=xlsx.map(f=>{
-    const n=f.name||''; let score=0;
-    const rev=n.match(/REV\s*0*(\d+)/i);
-    if(rev) score+=100+parseInt(rev[1],10);
-    if(/final/i.test(n)) score+=20;
-    if(/update/i.test(n)) score+=10;
-    score+=Math.min(10,(f.size||0)/100000);
-    return {f,score,n};
-  }).sort((a,b)=>b.score-a.score||b.n.localeCompare(a.n));
-  return scored[0].f;
-}
 
-/** Tải file từ kho: thử raw.githubusercontent.com → API GitHub.
- *  Mạng công ty / phần mềm diệt virus đôi khi chặn hoặc "chen" chứng chỉ HTTPS của raw.githubusercontent.com (ERR_CERT_AUTHORITY_INVALID) */
-const ghEnc=path=>String(path).split('/').map(encodeURIComponent).join('/');
-async function ghFetchBuf(item){
-  const tok=getToken(), tries=[
-    ()=>fetch(item.download_url||`${GH.rawBase}/${ghEnc(item.path)}`),
-    ()=>fetch(`${GH.apiBase}/${ghEnc(item.path)}?ref=${GH.branch}&raw=1&t=${Date.now()}`,{cache:'no-store',headers:Object.assign({'Accept':'application/vnd.github.raw+json'},tok?{'Authorization':'Bearer '+tok}:{})}),
 
-  ];
-  let last=null;
-  for(const t of tries){ try{ const r=await t(); if(r.ok) return await r.arrayBuffer(); last=new Error('Tải file HTTP '+r.status); }catch(e){ last=e; } }
-  throw last||new Error('Không tải được file');
-}
-/** Đọc file JSON đăng ký không cần khóa: raw → Contents API */
-async function ghFetchPublic(path){
-  try{ return await fetch(`${GH.rawBase}/${ghEnc(path)}?t=${Date.now()}`); }
-  catch(e){ return fetch(GH.apiBase+'/'+ghEnc(path)+'?ref='+GH.branch,{headers:{Accept:'application/vnd.github.raw+json'},cache:'no-store'}); }
-}
-async function ghJsonSafe(res){
-  const buf=await res.arrayBuffer(), u=new Uint8Array(buf);
-  if(u.length>1&&u[0]===0x50&&u[1]===0x4B) throw new Error('Máy chủ trả về file thay vì thông tin file (bộ nhớ đệm trình duyệt). Hãy tải lại trang (Ctrl+F5) rồi lưu lại.');
-  return JSON.parse(new TextDecoder().decode(buf));
-}
-let ghRetry=0;
-async function loadFromGitHub(year, month){
-  if(loading) return;
-  if(ghBusy){
-    setBanner('⏳ Đang lưu lịch lên máy chủ — đợi xong rồi Load lại.','err');
-    return;
-  }
-  loading=true;
-  document.getElementById('btnLoadGh').disabled=true;
-  const folder=monthFolder(year,month);
-  setBanner('Đang tải <code>'+folder+'</code> …','');
-  document.getElementById('loadStatus').textContent='Đang tải…';
-  try{
-    let files=await listGithubDir(folder);
-    if(!files){
-      const yearDir=await listGithubDir('data/'+year);
-      const names=Array.isArray(yearDir)?yearDir.map(x=>x.name).join(', '):'(không có)';
-      throw new Error('Không có thư mục '+folder+'. Folder năm '+year+': '+names);
-    }
-    if(!Array.isArray(files)) throw new Error('Không phải thư mục: '+folder);
-    const best=pickBestXlsx(files);
-    if(!best) throw new Error('Không có file .xlsx trong '+folder);
-    document.getElementById('loadStatus').textContent=best.name;
-    const buf=await ghFetchBuf(best);
-    const wb=XLSX.read(buf,{type:'array'});
-    const parsed=parseRosterWorkbook(wb);
-    EMP=parsed.employees.map((e,i)=>{ const sh=(e.shifts||[]).slice(0,DAYS.length); while(sh.length<DAYS.length) sh.push(''); return {...e, shifts:sh, key:i}; });
-    applyServerPlan(parsed.plan); applyNotes(EMP);
-    currentGhFile={ path:best.path, sha:best.sha, name:best.name };
-    // Đã đồng bộ phiên bản lịch.
-    remoteNewer = false;
-    document.getElementById('loadStatus').textContent='Đã tải lịch';
-    renderAll();
-    setView(view==='off'?'off':'duty');
 
-      setBanner('Đã tải <b>'+best.name+'</b> · <b>'+EMP.length+'</b> NV · Tháng '+String(parsed.month).padStart(2,'0')+'/'+parsed.year+'.','ok');
 
-    ghRetry=0; updateSyncUI();
-  }catch(err){
-    console.error(err);
-    // Lỗi mạng thoáng qua (Failed to fetch): tự thử lại tối đa 2 lần trước khi báo lỗi
-    if(/failed to fetch|networkerror|load failed|network request failed/i.test(String(err&&err.message))&&ghRetry<2){
-      ghRetry++; setBanner('Mất kết nối tạm thời, đang thử tải lại ('+ghRetry+'/2)…','');
-      setTimeout(()=>{ try{ loadFromGitHub(year,month); }catch(e){} },1500*ghRetry); return;
-    }
-    EMP=[]; currentGhFile=null;
-    DAYS=buildDaysForMonth(+year,+month); recomputeSunHol();
-    const mm=String(month).padStart(2,'0');
-    const msg = (err.message||'') + '';
-    const notFound = /không có thư mục|404|không có file/i.test(msg);
-    if(notFound){
-      setBanner('Tháng <b>'+mm+'/'+year+'</b> chưa có lịch trên máy chủ (chưa sắp xếp hoặc chưa tải lên).','');
-    } else {
-      setBanner('Không tải được lịch: '+(/failed to fetch|networkerror|load failed/i.test(msg)?'không kết nối được tới máy chủ lịch (mất mạng, GitHub đang bận hoặc bị chặn). Kiểm tra mạng rồi bấm <b>Làm mới</b>.':msg),'err');
-    }
-    document.getElementById('loadStatus').textContent='';
-    renderAll();
-  }finally{
-    loading=false;
-    document.getElementById('btnLoadGh').disabled=false;
-  }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /** Gộp NV từ file mới vào EMP hiện tại */
 function mergeEmployees(incoming){
@@ -2400,87 +2450,112 @@ function downloadTemplateExcel(){
 }
 
 
-async function saveToGitHub(){
-  if(!requireLogin('Đăng nhập để lưu lịch lên máy chủ.')) return;
-  if(ghBusy){
-    setBanner('⏳ Đang có thao tác lưu lịch khác — vui lòng đợi xong.','err');
-    return;
-  }
-  const tok=getToken();
-  if(!tok){
-    openTokenModal('Cần khóa truy cập máy chủ để ghi file lịch.');
-    return;
-  }
-  if(!EMP.length){ setBanner('Chưa có dữ liệu để lưu.','err'); return; }
-  const year=+document.getElementById('selYear').value;
-  const month=+document.getElementById('selMonth').value;
-  const folder=monthFolder(year,month);
-  const mm=String(month).padStart(2,'0');
-  const defaultName=`Lịch trực OCD on ${mm}-${year} web update.xlsx`;
-  let path = currentGhFile && currentGhFile.path ? currentGhFile.path : `${folder}/${defaultName}`;
-  let sha = currentGhFile && currentGhFile.sha ? currentGhFile.sha : null;
 
-  setGhBusy(true, 'Đang lưu lịch…');
-  setBanner('Đang xuất Excel và gửi lên máy chủ… <b>Không chỉnh sửa</b> trong lúc này.','');
-  try{
-    // refresh sha if file exists
-    if(!sha){
-      try{
-        const meta=await fetch(`${GH.apiBase}/${path}?ref=${GH.branch}&t=${Date.now()}`,{cache:'no-store',
-          headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok}
-        });
-        if(meta.ok){ const j=await ghJsonSafe(meta); sha=j.sha; path=j.path; }
-      }catch(e){}
-    } else {
-      // always refresh sha to avoid conflict
-      const meta=await fetch(`${GH.apiBase}/${path}?ref=${GH.branch}&t=${Date.now()}`,{cache:'no-store',
-        headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok}
-      });
-      if(meta.ok){ const j=await ghJsonSafe(meta); sha=j.sha; }
-      else if(meta.status===404) sha=null;
-    }
-
-    const wb=buildWorkbookFromEmp();
-    const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-    const content=arrayBufferToBase64(out);
-
-    const body={
-      message: `Update roster ${mm}/${year} from web (${EMP.length} NV)`,
-      content,
-      branch: GH.branch
-    };
-    if(sha) body.sha=sha;
-
-    const put=await fetch(`${GH.apiBase}/${path}`,{
-      method:'PUT',
-      headers:{
-        'Accept':'application/vnd.github+json',
-        'Authorization':'Bearer '+tok,
-        'Content-Type':'application/json'
-      },
-      body: JSON.stringify(body)
-    });
-    if(!put.ok){
-      const t=await put.text();
-      throw new Error('Lưu máy chủ lỗi '+put.status+': '+t.slice(0,200));
-    }
-    const result=await put.json();
-    currentGhFile={
-      path: result.content.path,
-      sha: result.content.sha,
-      name: result.content.name
-    };
-    setGhBusy(false);
-    setBanner('✅ Đã lưu lịch: <b>'+currentGhFile.path+'</b> · '+EMP.length+' NV.','ok');
-
-    try{ icsSync(true); }catch(e){}
-  }catch(err){
-    console.error(err);
-    setGhBusy(false);
-    setBanner('Lưu lịch thất bại: '+(err.message||err),'err');
-    updateSyncUI();
-  }
+function publicMonth(){
+ const [year,month]=offYM();
+ return validateMonth({year,month,dates:isoDays(year,month),employees:EMP.map((e,key)=>({key,id:String(e.id||''),name:e.name,dept:DEPTS[e.dept]?.name||e.dept,shifts:e.shifts}))},year,month)
 }
+async function saveRosterDraft(){
+ if(!requireEditable('Đăng nhập để lưu bản nháp.'))return;
+ try{localStorage.setItem('draft:'+offPeriodKey(),JSON.stringify(publicMonth()));setBanner('Đã lưu bản nháp trên máy này.','ok')}
+ catch{setBanner('Không lưu được. Kiểm tra số ngày, nhân viên và dung lượng.','err')}
+}
+document.getElementById('btnDeleteRoster').onclick=()=>{
+ if(isAdmin()&&confirm('Bỏ bản nháp kỳ này trên máy và tải lại lịch?')){localStorage.removeItem('draft:'+offPeriodKey());loadRosterData(...offYM())}
+};
+document.getElementById('btnDataExport').onclick=()=>{
+ if(!requireEditable())return;
+ try{const d=publicMonth(),a=document.createElement('a');a.download=pad(d.month)+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+ catch{setBanner('Không thể xuất kỳ trống hoặc sai dữ liệu.','err')}
+};
+document.getElementById('leaveQR').onclick=()=>{
+ const [y,m]=offYM(),qr=qrcode(0,'M');
+ qr.addData('https://workhub-iphone.feycob64.chatgpt.site/off/#'+y+'-'+pad(m));qr.make();
+ document.getElementById('qrTitle').textContent='Đăng ký OFF · '+pad(m)+'/'+y;
+ document.getElementById('qrImage').innerHTML=qr.createSvgTag(5,20);
+ document.getElementById('qrd').showModal();
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* ========== RENDER ========== */
 const gridView=document.getElementById('gridView'), cardsView=document.getElementById('cardsView'), dutyView=document.getElementById('dutyView');
@@ -2582,7 +2657,7 @@ function renderCards(){
 /** Kỳ lịch trực: từ 26 tháng trước → 25 tháng đang xem.
  *  Ngày ≥26 thuộc kỳ tháng SAU; ngày ≤25 thuộc kỳ tháng lịch hiện tại. */
 function rosterMonthForDate(date){
-  const now = date || new Date();
+  const now = date || new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Ho_Chi_Minh'}));
   const d = now.getDate();
   const m = now.getMonth() + 1;
   const y = now.getFullYear();
@@ -2621,22 +2696,22 @@ function getShiftAt(e, idx){
   return rec[idx<0 ? rec.length+idx : idx-DAYS.length]||'';
 }
 /** Đọc file lịch của kỳ khác mà KHÔNG đổi lịch đang hiển thị */
-async function fetchQuietRoster(year,month){
-  const files=await listGithubDir(monthFolder(year,month));
-  if(!Array.isArray(files)) return null;
-  const best=pickBestXlsx(files); if(!best) return null;
-  let buf; try{ buf=await ghFetchBuf(best); }catch(e){ return null; }
-  const wb=XLSX.read(buf,{type:'array'});
-  const selY=document.getElementById('selYear'), selM=document.getElementById('selMonth');
-  const sv={days:DAYS, sun:SUN_IDX, hol:HOL_IDX, y:selY.value, m:selM.value};
-  try{ return parseRosterWorkbook(wb); }
-  finally{
-    DAYS=sv.days; SUN_IDX=sv.sun; HOL_IDX=sv.hol;
-    selY.value=sv.y; selM.value=sv.m;
-    if(typeof window.syncMonthYearUI==='function') window.syncMonthYearUI();
-    recomputeSunHol();
-  }
-}
+async function fetchQuietRoster(y,m){return readMonth(+y,+m)}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function ensureAdjacentRosters(todayIdx){
   const need=[];
   if(todayIdx===DAYS.length-1) need.push(1);
@@ -2800,22 +2875,22 @@ function renderDuty(){
 }
 function setBanner(html,type){ const el=document.getElementById('statusBanner'); el.className='banner'+(type==='ok'?' ok':type==='err'?' err':''); el.innerHTML=`<div>${html}</div>`; }
 
-function isGhBusy(){
+function isRosterBusy(){
   if(siteMaint.on && !isAdmin()) return true;
-  return ghBusy || remoteNewer;
+  return rosterBusy || remoteNewer;
 }
 function updateSyncUI(){
   const pill = document.getElementById('syncPill');
   const titleEl = document.getElementById('syncPillTitle');
   const subEl = document.getElementById('syncPillSub');
   if(!pill || !titleEl || !subEl) return;
-  const locked = isGhBusy();
+  const locked = isRosterBusy();
   document.body.classList.toggle('gh-locked', locked);
-  ['btnSaveGh','btnUpload','btnLoadGh','btnTemplate','btnDeleteRoster'].forEach(id=>{
+  ['btnSaveDraft','btnUpload','btnReadMonth','btnTemplate','btnDeleteRoster'].forEach(id=>{
     const el=document.getElementById(id);
     if(!el) return;
     // Load luôn cho phép khi remoteNewer (để tải bản mới); chỉ chặn khi đang PUT local
-    if(id==='btnLoadGh'){ el.disabled = !!ghBusy; return; }
+    if(id==='btnReadMonth'){ el.disabled = !!rosterBusy; return; }
     el.disabled = locked;
   });
   if(siteMaint.on && !isAdmin()){
@@ -2823,11 +2898,11 @@ function updateSyncUI(){
     pill.title = 'Hệ thống đang bảo trì. Chỉ xem, không chỉnh sửa.';
     titleEl.textContent = 'Đang bảo trì';
     subEl.textContent = (siteMaint.message || 'Vui lòng quay lại sau') + ' · chỉ xem';
-  } else if(ghBusy){
+  } else if(rosterBusy){
     pill.className = 'sync-pill busy';
     pill.title = 'Đang lưu lịch lên hệ thống. Vui lòng đợi xong rồi chỉnh sửa tiếp.';
     titleEl.textContent = 'Đang lưu lịch';
-    subEl.textContent = (ghBusyReason || 'Đang gửi file lịch') + ' · tạm khóa chỉnh sửa';
+    subEl.textContent = (rosterBusyReason || 'Đang gửi file lịch') + ' · tạm khóa chỉnh sửa';
 
   } else if(remoteNewer){
     pill.className = 'sync-pill busy';
@@ -2841,35 +2916,39 @@ function updateSyncUI(){
     subEl.textContent = 'Sẵn sàng sử dụng · không có thao tác đang chạy';
   }
 }
-function setGhBusy(on, reason){
-  ghBusy = !!on;
-  ghBusyReason = reason || '';
+function setRosterBusy(on, reason){
+  rosterBusy = !!on;
+  rosterBusyReason = reason || '';
   updateSyncUI();
 }
 
-function ghApiHeaders(){
-  const headers = { 'Accept': 'application/vnd.github+json' };
-  const tok = getToken();
-  if(tok) headers.Authorization = 'Bearer ' + tok;
-  return headers;
-}
-// Chỉ kiểm tra phiên bản tệp đang mở. Giữ khóa khi mất mạng.
-let checkingFile=false;
 async function checkRosterVersion(){
-  const file=currentGhFile;
-  if(checkingFile || ghBusy || !getToken() || !file?.sha || document.hidden) return;
-  checkingFile=true;
-  try {
-    const res=await fetch(GH.apiBase+'/'+ghEnc(file.path)+'?ref='+GH.branch,{headers:ghApiHeaders(),cache:'no-store',signal:AbortSignal.timeout(10000)});
-    if(!res.ok && res.status!==404) return;
-    const sha=res.ok ? (await res.json()).sha : null;
-    if(file!==currentGhFile || ghBusy || sha===undefined) return;
-    if(sha!==file.sha && !remoteNewer) setBanner('Lịch đã thay đổi. Bấm <b>Tải lịch</b> để xem bản mới trước khi sửa.','');
-    remoteNewer=sha!==file.sha;
-    updateSyncUI();
-  } catch(e){ console.warn('Không kiểm tra được phiên bản lịch',e); }
-  finally { checkingFile=false; }
+ const f=monthSnapshot;if(!f||rosterBusy||document.hidden||Date.now()-lastChecked<900000)return;
+ lastChecked=Date.now();
+ try{const d=await readMonth(f.y,f.m);if(monthSnapshot===f){remoteNewer=JSON.stringify(d)!==f.raw;updateSyncUI()}}catch{}
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function startRemoteStatusPoll(){
   remotePollMs = REMOTE_POLL_IDLE_MS;
   checkRosterVersion();
@@ -2886,9 +2965,9 @@ function requireEditable(actionMsg){
     setBanner('🔧 <b>Hệ thống đang bảo trì</b> — tạm thời chỉ xem. Vui lòng quay lại sau.','err');
     return false;
   }
-  if(isGhBusy()){
+  if(isRosterBusy()){
     let why = 'Hệ thống đang cập nhật trang';
-    if(ghBusy) why = ghBusyReason || 'Đang lưu lịch';
+    if(rosterBusy) why = rosterBusyReason || 'Đang lưu lịch';
 
     else if(remoteNewer) why = 'Có bản lịch mới — bấm «Tải lịch» trước';
     const tip = remoteNewer
@@ -2925,22 +3004,21 @@ function closeChangelog(){
 }
 
 /* ===== Đăng ký off (riêng) + xếp lịch tự động (riêng) — demo DSP PQC ===== */
-const OFF_DEPT='PQC', OFF_DIR='data/dangky-off';
+const OFF_DEPT='PQC';
 const OFF_EP = (window.SUNPQ && SUNPQ.offEndpoint) || '';
 let offMe=null, offType='OFF', offMove=null, offPlan=null, offSeed=0, offSaveState='', offMsg=null;
 let offSha=null, offLoadedKey='', offLoading=false, offBusy=false, offDirty=false;
 try{ offMe=localStorage.getItem('offMe')||null; }catch(e){}
 function offYM(){ return [+document.getElementById('selYear').value, +document.getElementById('selMonth').value]; }
 function offPeriodKey(){ const [y,m]=offYM(); return y+'-'+m; }
-function offPath(y0,m0){ const [y1,m1]=offYM(), y=y0||y1, m=m0||m1; return OFF_DIR+'/'+y+'-'+String(m).padStart(2,'0')+'.json'; }
+
 function getOffRegs(){ try{ return JSON.parse(localStorage.getItem('offreg_'+offPeriodKey())||'[]')||[]; }catch(e){ return []; } }
 function setOffRegs(a){ try{ if(a&&a.length) localStorage.setItem('offreg_'+offPeriodKey(),JSON.stringify(a)); else localStorage.removeItem('offreg_'+offPeriodKey()); }catch(e){} }
 function offIso(i){ const d=DAYS[i]; return d[3]+'-'+String(d[2]).padStart(2,'0')+'-'+String(d[0]).padStart(2,'0'); }
 function offLbl(date){ const p=date.split('-'); return p[2]+'/'+p[1]; }
 function offPeople(){
   const cur=EMP.filter(e=>e.dept===OFF_DEPT).map(e=>({id:e.id,name:e.name}));
-  if(cur.length){ try{ localStorage.setItem('offPeople',JSON.stringify(cur)); }catch(e){} return cur; }
-  try{ return JSON.parse(localStorage.getItem('offPeople')||'[]')||[]; }catch(e){ return []; }
+  return cur.length?cur:offServerPeople;
 }
 function offShort(n){ return String(n||'').trim().split(/\s+/).slice(-2).join(' '); }
 const OFF_LEAVE=['OFF','SN','NL','P'], OFF_ALL=['OFF','SN','NL','P','M','E','C9','HC'];
@@ -3015,39 +3093,41 @@ function offFullMsg(day,people){
   const names=day.map(r=>{ const e=people.find(x=>empKey(x)===r.id); return e?offShort(e.name):'?'; });
   return 'Ngày '+offLbl(day[0].date)+' đã đủ '+day.length+'/'+people.length+' người off — '+names.join(', ')+' đã đăng ký trước. Hãy chọn ngày khác.';
 }
-let offServerPeople=[], offPubSig='', offServerVer=null;
-async function offFetchRegs(y0,m0){
-  const path=offPath(y0,m0), tok=getToken(), pkey=y0?(y0+'-'+(+m0)):offPeriodKey();
-  if(OFF_EP){
-    try{
-      const r=await fetch(OFF_EP+'?period='+encodeURIComponent(pkey)+'&t='+Date.now(),{cache:'no-store'});
-      if(r.ok){ const j=await r.json(); if(j.sha) offSha=j.sha; offServerPeople=Array.isArray(j.people)?j.people:[]; offServerVer=+j.v||0; return offCompat()?(j.regs||[]).map(offDecode):(j.regs||[]); }
-    }catch(e){}
-  }
-  const r=tok
-    ? await fetch(`${GH.apiBase}/${path}?ref=${GH.branch}&t=${Date.now()}`,{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok}})
-    : await ghFetchPublic(path);
-  if(r.status===404){ offSha=null; return []; }
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const j=await r.json();
-  if(tok){ offSha=j.sha; return (JSON.parse(decodeURIComponent(escape(atob(String(j.content).replace(/\n/g,''))))).regs)||[]; }
-  return j.regs||[];
+let offBaseline=null, offServerPeople=[], offPubSig='', offServerVer=null;
+async function offFetchRegs(y,m){
+ const k=y?y+'-'+(+m):offPeriodKey();
+ const r=await fetch(OFF_EP+'?period='+k+'&t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(18000)});
+ const j=await r.json();
+ if(!r.ok||!j.ok||!Array.isArray(j.regs)||(!y&&k!==offPeriodKey()))throw Error('Không xác nhận được kỳ OFF');
+ offServerPeople=Array.isArray(j.people)?j.people:[];offServerVer=+j.v||0;
+ return offCompat()?j.regs.map(offDecode):j.regs;
 }
-/** Admin: đưa danh sách DSP PQC của tháng đang xem lên máy chủ để màn hình đăng ký luôn có đủ tên (kể cả tháng chưa có file lịch) */
-async function offPublishPeople(){
-  if(!OFF_EP||!isAdmin()) return;
-  const people=offPeople(); if(!people.length) return;
-  const sig=offPeriodKey()+JSON.stringify(people); if(sig===offPubSig) return; offPubSig=sig;
-  try{ await offEpFetch(OFF_EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:(window.SUNPQ&&SUNPQ.offKey)||'',action:'setpeople',period:offPeriodKey(),people:people.map(e=>({id:e.id,name:e.name}))})}); }
-  catch(e){ offPubSig=''; }
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 async function offLoad(force){
   if(offLoading) return;
   if(offDirty && !force){ offLoadedKey=offPeriodKey(); if(view==='off') renderOff(); return; }
   offLoading=true; const key=offPeriodKey();
-  try{ setOffRegs(await offFetchRegs()); offDirty=false; offSaveState=''; }
-  catch(e){ offMsg={msg:'Không tải được đăng ký từ máy chủ, đang dùng bản đã lưu trên máy này.',type:'warn'}; }
-  offLoadedKey=key; offLoading=false; if(view==='off') renderOff();
+  try{const regs=await offFetchRegs();if(key===offPeriodKey()&&!offDirty){offBaseline=JSON.stringify(regs);setOffRegs(regs);offSaveState=''}}
+  catch{if(key===offPeriodKey())offMsg={msg:'Chưa tải được đăng ký mới. Hãy kiểm tra mạng.',type:'warn'}}
+  offLoading=false;if(key!==offPeriodKey()){if(view==='off')offLoad();return}
+  offLoadedKey=key;if(view==='off')renderOff();
+
+
 }
 function offDraftMutate(fn){
   if(!requireLogin('Đăng nhập để đăng ký off.')) return;
@@ -3067,33 +3147,35 @@ async function offSaveToServer(){
   offBusy=true; offSaveState='saving'; renderOff();
   try{
     if(OFF_EP){
+      if(offBaseline!==JSON.stringify(await offFetchRegs()))throw Error('Đăng ký đã thay đổi hoặc chưa tải xong. Tải lại trước khi lưu.');
       const r=await offEpFetch(OFF_EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:(window.SUNPQ&&SUNPQ.offKey)||'',period:offPeriodKey(),regs,action:'put'})});
       if(!r.ok) throw new Error('HTTP '+r.status);
-      offDirty=false; offSaveState='saved'; offMsg={msg:'Đã lưu đăng ký lên máy chủ.',type:'ok'};
-    } else if(getToken()){
-      let remote=[]; try{ remote=await offFetchRegs(); }catch(e){ remote=[]; }
-      const me=offMe, merged=remote.filter(r=>r.id!==me).concat(regs.filter(r=>r.id===me));
-      const people=offPeople(), max=offMax(), byDate={};
-      merged.forEach(r=>{ (byDate[r.date]=byDate[r.date]||[]).push(r); });
-      for(const date of Object.keys(byDate)){
-        if(offLeaveOn(byDate[date]).length>max){
-          offSaveState='draft'; offMsg={msg:offFullMsg(offLeaveOn(byDate[date]),people),type:'err'};
-          offBusy=false; renderOff(); return;
-        }
-      }
-      for(let t=0;t<3;t++){
-        const body={message:'Dang ky off '+offPeriodKey(),branch:GH.branch,
-          content:btoa(unescape(encodeURIComponent(JSON.stringify({period:offPeriodKey(),regs:merged}))))};
-        if(offSha) body.sha=offSha;
-        const put=await fetch(`${GH.apiBase}/${offPath()}`,{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+getToken(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-        if(put.status===409||put.status===422){ offSha=null; continue; }
-        if(put.status===401||put.status===403){ offSaveState='draft'; offMsg={msg:'Key không hợp lệ (HTTP '+put.status+').',type:'err'}; break; }
-        if(!put.ok) throw new Error('HTTP '+put.status);
-        offSha=(await put.json()).content.sha; setOffRegs(merged);
-        offDirty=false; offSaveState='saved'; offMsg={msg:'Đã lưu đăng ký lên máy chủ.',type:'ok'}; break;
-      }
-    } else {
-      offSaveState='draft'; offMsg={msg:'Chưa có Key — bản nháp chỉ trên máy này.',type:'warn'};
+ if(!(await r.json()).ok)throw Error('Máy chủ chưa xác nhận');
+      offBaseline=JSON.stringify(regs);offDirty=false; offSaveState='saved'; offMsg={msg:'Đã lưu đăng ký lên máy chủ.',type:'ok'};
+    }else{throw Error('Thiếu máy chủ OFF')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     }
   }catch(e){
     offSaveState='draft'; offMsg={msg:'Không lưu được: '+(e.message||e),type:'err'};
@@ -3465,7 +3547,7 @@ function offAutoPlan(){
 
 
 
-/** Admin xác nhận: tạo (hoặc ghi đè ca DSP PQC của) lịch tháng đang chọn rồi lưu lên máy chủ */
+/** Admin xác nhận: tạo (hoặc ghi đè ca DSP PQC của) lịch tháng đang chọn rồi lưu bản nháp trên máy */
 
 function offPlanRebuildStats(){
   if(!offPlan||!offPlan.shifts) return;
@@ -3509,16 +3591,16 @@ async function offCreate(){
   if(!offPlan||offPlan.key!==offPeriodKey()){ offSay('Hãy bấm «Xếp thử» cho tháng này trước.','warn'); return; }
   if(!requireEditable('Đăng nhập để tạo lịch.')) return;
   const [y,m]=offYM(), mm=String(m).padStart(2,'0');
-  if(EMP.length&&currentGhFile&&!confirm('Tháng '+mm+'/'+y+' đã có lịch. Ghi đè ca của DSP PQC bằng lịch tự động?')) return;
+  if(EMP.length&&monthSnapshot&&!confirm('Tháng '+mm+'/'+y+' đã có lịch. Ghi đè ca của DSP PQC bằng lịch tự động?')) return;
   if(!EMP.length){
     let skel=[]; try{ skel=JSON.parse(localStorage.getItem('rosterSkel')||'[]')||[]; }catch(e){}
     if(!skel.some(e=>e.dept===OFF_DEPT)) skel=skel.concat(offPeople().map(p=>({dept:OFF_DEPT,id:p.id,name:p.name})));
     EMP=skel.map((e,i)=>({id:e.id,name:e.name,dept:e.dept,shifts:new Array(DAYS.length).fill(''),key:i}));
-    currentGhFile=null;
+    monthSnapshot=null;
   }
   EMP.forEach(e=>{ if(e.dept===OFF_DEPT){ const sh=offPlan.shifts[empKey(e)]; if(sh) e.shifts=sh.slice(); } });
   applyNotes(EMP); renderAll();
-  await saveToGitHub();
+  await saveRosterDraft();
   // Đã đẩy lịch lên → các ngày off đã đăng ký chuyển sang «đã duyệt» (nhân viên thấy ✓)
   try{ const rs=getOffRegs().map(r=>Object.assign({},r,{st:'ok'})); if(rs.length){ setOffRegs(rs); offDirty=true; await offSaveToServer(); } }catch(e){}
 }
@@ -3526,7 +3608,7 @@ async function offCreate(){
 function renderOff(){
   const box=document.getElementById('offView'); if(!box) return;
   if(offLoadedKey!==offPeriodKey()&&!offLoading) offLoad();
-  offPublishPeople();
+
   const people=offPeople();
   if(!DAYS.length||!people.length){ box.innerHTML='<div class="off-empty">Chưa tải được danh sách DSP PQC từ lịch tháng này. <button class="btn-action" data-act="sharelink">Mở đăng ký nghỉ</button></div>'; return; }
   if(!offMe||!people.some(e=>empKey(e)===offMe)) offMe=null;
@@ -3546,8 +3628,8 @@ function renderOff(){
   });
   const mineRegs=regs.filter(r=>r.id===offMe).sort((a,b)=>a.date<b.date?-1:1);
   const mineHtml=mineRegs.length?mineRegs.map(r=>'<li class="'+(offMove&&offMove.date===r.date?'moving':'')+'"><span class="tg '+r.type+'">'+(r.type==='OFF'?'Off':r.type)+'</span><b>'+offLbl(r.date)+'</b><span class="grow"></span><button type="button" data-act="move" data-date="'+r.date+'">Đổi ngày</button><button type="button" class="x" data-act="cancel" data-date="'+r.date+'">Hủy</button></li>').join(''):'<li class="none">Bạn chưa đăng ký ngày nào.</li>';
-  const saveTxt=offLoading?'Đang tải đăng ký…':offSaveState==='saving'?'Đang lưu…':offSaveState==='draft'?(offDirty?'Bản nháp · chưa lưu':''):offSaveState==='saved'?'Đã lưu lên máy chủ':offSaveState==='err'?'Lưu lỗi':'';
-  const hasRoster=EMP.length>0&&!!currentGhFile;
+  const saveTxt=offLoading?'Đang tải đăng ký…':offSaveState==='saving'?'Đang lưu…':offSaveState==='draft'?(offDirty?'Bản nháp · chưa lưu':''):offSaveState==='saved'?'Đã lưu bản nháp trên máy':offSaveState==='err'?'Lưu lỗi':'';
+  const hasRoster=EMP.length>0&&!!monthSnapshot;
   let plan='';
   if(admin){
     let body='';
@@ -3593,7 +3675,7 @@ function renderOff(){
    +'<div class="off-ctl"><label>Bạn là <select id="offMe"><option value="">— chọn tên —</option>'+people.map(e=>'<option value="'+empKey(e)+'"'+(empKey(e)===offMe?' selected':'')+'>'+e.name+'</option>').join('')+'</select></label>'
    +'<label class="off-typesel">Loại <select id="offTypeSel">'+OFF_TYPES.map(g=>'<optgroup label="'+g.g+'">'+g.items.map(it=>'<option value="'+it[0]+'"'+(offType===it[0]?' selected':'')+'>'+it[1]+' · '+it[2]+'</option>').join('')+'</optgroup>').join('')+'</select></label>'
    +'<button type="button" class="btn-action primary" data-act="save" '+(offBusy||!offDirty?'disabled':'')+'>Lưu đăng ký</button>'
-   +(OFF_EP||getToken()?'<span class="off-live"><i></i>Trực tiếp</span>':'')+'<button type="button" class="off-refresh" data-act="refresh">Làm mới</button>'
+   +(OFF_EP?'<span class="off-live"><i></i>Trực tiếp</span>':'')+'<button type="button" class="off-refresh" data-act="refresh">Làm mới</button>'
    +'<span class="off-save '+(offLoading?'':offSaveState)+'">'+saveTxt+'</span></div></div>'
    +'<div class="off-note '+(offMsg?offMsg.type:'hint')+'" role="status" aria-live="polite">'+(offMove?'Đang đổi ngày '+offLbl(offMove.date)+' — bấm vào ngày mới (bấm lại ngày cũ để thôi). ':'')+(offMsg?offMsg.msg:(offMove?'':'Bấm vào một ngày để đăng ký, bấm lại ngày của bạn để hủy. Số thứ tự trên tên là thứ tự đăng ký. Có thể đăng ký trước cho tháng sau.'))+'</div>'
    +'<div class="off-main"><section class="off-cal"><div class="oc-head">'+['T2','T3','T4','T5','T6','T7','CN'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="oc-grid">'+cells+'</div></section>'
@@ -3664,20 +3746,20 @@ function regResolve(u,people){
   let f=people.find(e=>idOf(e.id)===idOf(u)); if(f) return empKey(f);
   f=people.find(e=>regNorm(empKey(e))===regNorm(u)||regNorm(e.name)===regNorm(String(u).split('|')[1]||u)); return f?empKey(f):'';
 }
-const regLive=()=>!!OFF_EP||!!getToken();
+const regLive=()=>!!OFF_EP;
 function regStampTxt(){ if(!regStamp) return 'đang kết nối…'; const d=new Date(regStamp); return 'cập nhật '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0'); }
-async function regWrite(regs){
-  if(OFF_EP){
-    const r=await offEpFetch(OFF_EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:(window.SUNPQ&&SUNPQ.offKey)||'',period:regY+'-'+regM,regs,action:'put'})});
-    if(!r.ok) throw new Error('HTTP '+r.status); return true;
-  }
-  const key=regY+'-'+regM, body={message:'Dang ky off '+key,branch:GH.branch,content:btoa(unescape(encodeURIComponent(JSON.stringify({period:key,regs}))))};
-  if(offSha) body.sha=offSha;
-  const put=await fetch(`${GH.apiBase}/${offPath(regY,regM)}`,{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+getToken(),'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(put.status===409||put.status===422) return false;   // có người vừa ghi → đọc lại rồi thử lại
-  if(!put.ok) throw new Error('HTTP '+put.status);
-  offSha=(await put.json()).content.sha; return true;
-}
+
+
+
+
+
+
+
+
+
+
+
+
 /** Bấm một ngày: đọc bản mới nhất → kiểm tra còn chỗ → giữ chỗ NGAY trên máy chủ (bấm lại để hủy) */
 
 /* ===== Phản hồi tức thì: hiện ngay trên màn hình, đồng bộ máy chủ chạy nền (hàng đợi) ===== */
@@ -3701,6 +3783,7 @@ async function regSend(op,people,max,nm){
       const r=await offEpFetch(OFF_EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)});
       if(!r.ok) throw new Error('HTTP '+r.status);
       const j=await r.json();
+ if(j.ok&&(!Array.isArray(j.regs)||j.regs.some(x=>x.id===me&&x.date===date&&x.type===op.type)!==(op.kind==='hold')))throw Error('Chưa xác nhận thay đổi');
       if(j&&(j.ok||j.error==='full'||j.error==='locked')){
         regOps=regOps.filter(o=>o!==op);
         regRemote=regApplyOps(j.regs||[]);
@@ -3719,23 +3802,23 @@ async function regSend(op,people,max,nm){
       lastErr = e;
     }
   }
-  if(!saved){
-    // Fallback sang GitHub API nếu trình duyệt có sẵn Key
-    if(getToken()){
-      try{
-        const remote = await offFetchRegs(regY, regM);
-        let next = remote.filter(r=>!(r.id===me&&r.date===date));
-        if(op.kind==='hold') next.push({id:me,date,type:op.type,ts:op.ts||Date.now(),st:'pending'});
-        await offGhPut(next, regY, regM);
-        regOps=regOps.filter(o=>o!==op);
-        regRemote=regApplyOps(next);
-        regMsg={msg:'Đã lưu ngày '+offLbl(date)+' qua kênh dự phòng.',type:'ok'};
-        saved = true;
-      }catch(ghErr){
-        lastErr = ghErr;
-      }
-    }
-  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
   if(!saved){
     regOps=regOps.filter(o=>o!==op);
     try{ regRemote=regApplyOps(await offFetchRegs(regY,regM)); }catch(x){}
@@ -3745,7 +3828,7 @@ async function regSend(op,people,max,nm){
   regInflight--; regStamp=Date.now(); regPickMine(); regRender();
 }
 function regToggleFast(date){
-  if(!regMe) return;
+  if(!regMe||regInflight||!regLoaded) return;
   const people=regPeople(), max=regMax(people.length), me=regMe, type=regType;
   const nm=l=>l.map(r=>{ const e=people.find(x=>empKey(x)===r.id); return e?offShort(e.name):'?'; }).join(', ');
   const hm=(regRemote||[]).find(x=>x.id===me&&x.date===date);
@@ -3762,56 +3845,56 @@ function regToggleFast(date){
 
 async function regToggle(date){
   if(OFF_EP){ regToggleFast(date); return; }
-  if(regBusy||!regMe) return; regBusy=true; regMsg=null; regRender();
-  const people=regPeople(), max=regMax(people.length), me=regMe, type=regType;
-  const nm=l=>l.map(r=>{ const e=people.find(x=>empKey(x)===r.id); return e?offShort(e.name):'?'; }).join(', ');
-  let ok=false;
-  try{
-    if(OFF_EP){   // máy chủ xử lý nguyên tử: kiểm tra chỗ + ghi trong 1 bước có khóa → không thể 3 người trùng 1 ngày
-      const hm=(regRemote||[]).find(x=>x.id===me&&x.date===date);
-      if(hm&&hm.st==='ok'){ regMsg={msg:'Ngày '+offLbl(date)+' đã được admin duyệt, không tự hủy được. Liên hệ admin nếu cần đổi.',type:'warn'}; regBusy=false; regRender(); return; }
-      let j=null;
-      try{ const r=await offEpFetch(OFF_EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:(window.SUNPQ&&SUNPQ.offKey)||'',action:hm?'release':'hold',period:regY+'-'+regM,id:me,date,type,max})}); j=await r.json(); }catch(e){ j=null; }
-      if(j&&(j.ok||j.error==='full'||j.error==='locked')){
-        if(j.regs) regRemote=j.regs;
-        const on=(regRemote||[]).filter(x=>x.date===date&&x.id!==me).sort((a,b)=>a.ts-b.ts);
-        if(j.error==='full') regMsg={msg:offFullMsg(on,people),type:'err'};
-        else if(j.error==='locked') regMsg={msg:'Ngày '+offLbl(date)+' đã được admin duyệt, không tự hủy được. Liên hệ admin nếu cần đổi.',type:'warn'};
-        else if(hm) regMsg={msg:'Đã hủy ngày '+offLbl(date)+'.',type:'ok'};
-        else regMsg=on.length?{msg:'Đã giữ chỗ ngày '+offLbl(date)+' · '+nm(on)+' đã đăng ký trước bạn.',type:'warn'}:{msg:'Đã giữ chỗ ngày '+offLbl(date)+'.',type:'ok'};
-        regStamp=Date.now(); regPickMine(); regBusy=false; regRender(); return;
-      }
-      throw new Error('máy chủ đăng ký off không phản hồi');
-    }
-    for(let t=0;t<4&&!ok;t++){
-      const remote=await offFetchRegs(regY,regM);
-      const mineR=remote.find(r=>r.id===me&&r.date===date), has=!!mineR;
-      let next, kind;
-      if(has&&mineR.st==='ok'){ regRemote=remote; regMsg={msg:'Ngày '+offLbl(date)+' đã được admin duyệt, không tự hủy được. Liên hệ admin nếu cần đổi.',type:'warn'}; ok=true; break; }
-      if(has&&mineR.type===type){ next=remote.filter(r=>!(r.id===me&&r.date===date)); kind='cancel'; }
-      else{
-        const on=remote.filter(r=>r.date===date&&r.id!==me).sort((a,b)=>a.ts-b.ts), onL=offLeaveOn(on);
-        if(offDayFull(on,type,max)){ regRemote=remote; regMsg={msg:offFullMsgT(on,type,people),type:'err'}; ok=true; break; }
-        next=remote.filter(r=>!(r.id===me&&r.date===date)).concat([{id:me,date,type,ts:Date.now(),st:'pending'}]); kind='add';
-      }
-      if(!(await regWrite(next))) continue;
-      let after=await offFetchRegs(regY,regM);
-      if(kind==='add'){
-        const rank=after.filter(r=>r.date===date&&(offIsLeave(type)?offIsLeave(r.type):r.type===type)).sort((a,b)=>a.ts-b.ts||(a.id<b.id?-1:1));
-        if(rank.findIndex(r=>r.id===me)>=max){          // hai người bấm cùng lúc: người đến sau bị gỡ
-          await regWrite(after.filter(r=>!(r.id===me&&r.date===date))); after=await offFetchRegs(regY,regM);
-          regMsg={msg:'Vừa có người khác giữ ngày '+offLbl(date)+' trước bạn vài giây — ngày này đã đủ người. Hãy chọn ngày khác.',type:'err'};
-        } else {
-          const before=rank.filter(r=>r.id!==me);
-          regMsg=before.length?{msg:'Đã giữ chỗ ngày '+offLbl(date)+' · '+nm(before)+' đã đăng ký trước bạn.',type:'warn'}:{msg:'Đã giữ chỗ ngày '+offLbl(date)+'.',type:'ok'};
-        }
-      } else regMsg={msg:'Đã hủy ngày '+offLbl(date)+'.',type:'ok'};
-      regRemote=after; ok=true;
-    }
-    if(!ok) regMsg={msg:'Nhiều người đang đăng ký cùng lúc, bấm lại sau vài giây.',type:'warn'};
-    regStamp=Date.now();
-  }catch(e){ regMsg={msg:'Không lưu được: '+(e.message||e),type:'err'}; }
-  regPickMine(); regBusy=false; regRender();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 }
 function regStartPoll(){
   if(regPollT) return;
@@ -3831,10 +3914,10 @@ async function offApprove(id){
   await offSaveToServer();
 }
 async function offLiveTick(){
-  if(view!=='off'||offDirty||offBusy||offLoading||document.hidden||!(OFF_EP||getToken())) return;
+  if(view!=='off'||offDirty||offBusy||offLoading||document.hidden||!(OFF_EP)) return;
   try{
-    const r=await offFetchRegs();
-    if(JSON.stringify(r)!==JSON.stringify(getOffRegs())){ setOffRegs(r); renderOff(); }
+const key=offPeriodKey(),r=await offFetchRegs();if(key!==offPeriodKey()||offDirty||offBusy)return;
+    offBaseline=JSON.stringify(r);if(JSON.stringify(r)!==JSON.stringify(getOffRegs())){ setOffRegs(r); renderOff(); }
   }catch(e){}
 }
 
@@ -4159,18 +4242,18 @@ async function regApplyRange(fromIso, toIso, type, mode){
   regRender();
 }
 
-async function offGhPut(regs,y,m){
-  const tok=getToken(); const path=offPath(y,m), key=y+'-'+(+m);
-  for(let t=0;t<3;t++){
-    const body={message:'Dang ky off '+key,branch:GH.branch,content:btoa(unescape(encodeURIComponent(JSON.stringify({period:key,regs}))))};
-    if(offSha) body.sha=offSha;
-    const put=await fetch(`${GH.apiBase}/${path}`,{method:'PUT',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});
-    if(put.status===409||put.status===422){ offSha=null; await offFetchRegs(y,m); continue; }
-    if(!put.ok) throw new Error('HTTP '+put.status);
-    offSha=(await put.json()).content.sha; return;
-  }
-  throw new Error('xung đột, thử lại');
-}
+
+
+
+
+
+
+
+
+
+
+
+
 async function regSubmit(){
   if(regBusy||!regMe) return; regBusy=true; regMsg=null; regRender();
   const people=regPeople(), max=regMax(people.length), me=regMe, mePerson=people.find(e=>empKey(e)===me);
@@ -4190,10 +4273,11 @@ async function regSubmit(){
     if(OFF_EP){
       const r=await offEpFetch(OFF_EP,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:(window.SUNPQ&&SUNPQ.offKey)||'',period:regY+'-'+regM,regs:merged,action:'put'})});
       if(!r.ok) throw new Error('HTTP '+r.status);
+ if(!(await r.json()).ok)throw Error('Máy chủ chưa xác nhận');
       regDone={title:'Đã gửi đăng ký',text:'Admin sẽ thấy đăng ký của bạn trong mục Đăng ký off. Bạn có thể mở lại link để sửa trước khi chốt lịch.'};
-    } else if(getToken()){
-      await offGhPut(merged,regY,regM);
-      regDone={title:'Đã gửi đăng ký',text:'Admin sẽ thấy đăng ký của bạn trong mục Đăng ký off.'};
+
+
+
     } else {
       throw new Error('Chưa cấu hình máy chủ đăng ký nghỉ. Liên hệ quản trị viên.');
     }
@@ -4218,7 +4302,7 @@ function nopModal(pl){
 async function offImport(pl,y,m){
   if(!requireEditable('Đăng nhập để nhập đăng ký off.')) return;
   document.getElementById('selYear').value=String(y); document.getElementById('selMonth').value=String(m);
-  try{ await loadFromGitHub(y,m); }catch(e){}
+  try{ await loadRosterData(y,m); }catch(e){}
   offLoadedKey=''; try{ await offLoad(true); }catch(e){}
   const people=offPeople(), max=offMax(); let regs=getOffRegs().filter(r=>r.id!==pl.id); const added=[], blocked=[];
   pl.d.forEach(x=>{ const t=offTypeOk(x[1]), on=regs.filter(r=>r.date===x[0]); if(offDayFull(on,t,max)) blocked.push(x[0]); else{ regs.push({id:pl.id,date:x[0],type:t,ts:+x[2]||Date.now()}); added.push(x[0]); } });
@@ -4233,7 +4317,7 @@ function renderAll(){
   rebuildDeptChips();
   renderGrid(); renderCards(); renderDuty();
   if(EMP.length){ try{ localStorage.setItem('rosterSkel',JSON.stringify(EMP.map(e=>({dept:e.dept,id:e.id,name:e.name})))); const pq=EMP.filter(e=>e.dept===OFF_DEPT).map(e=>({id:e.id,name:e.name})); if(pq.length) localStorage.setItem('offPeople',JSON.stringify(pq)); }catch(e){} }
-  offPublishPeople();
+
   if(view==='off') renderOff();
   document.getElementById('kpiEmp').textContent=EMP.length||'–';
   document.getElementById('kpiPlan').textContent=PLAN_DAYS;
@@ -4274,7 +4358,8 @@ document.getElementById('btnOff').onclick=()=>setView('off');
 /* Custom month/year dropdown */
 (function initMonthYearDD(){
   const MONTHS=Array.from({length:12},(_,i)=>({v:String(i+1),t:String(i+1).padStart(2,'0')}));
-  const YEARS=['2025','2026','2027'];
+  const YEARS=Array.from({length:Math.max(10,new Date().getFullYear()-2021)},(_,i)=>String(2025+i));
+  document.getElementById('selYear').innerHTML=YEARS.map(v=>'<option>'+v+'</option>').join('');
   const selM=document.getElementById('selMonth'), selY=document.getElementById('selYear');
   const lblM=document.getElementById('lblMonth'), lblY=document.getElementById('lblYear');
   const menuM=document.getElementById('menuMonth'), menuY=document.getElementById('menuYear');
@@ -4305,10 +4390,10 @@ document.getElementById('btnOff').onclick=()=>setView('off');
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeAll(); });
 })();
 
-document.getElementById('selMonth').onchange=()=>{ const y=+document.getElementById('selYear').value,m=+document.getElementById('selMonth').value; loadFromGitHub(y,m); };
-document.getElementById('selYear').onchange=()=>{ const y=+document.getElementById('selYear').value,m=+document.getElementById('selMonth').value; loadFromGitHub(y,m); };
-document.getElementById('btnLoadGh').onclick=()=>{ const y=+document.getElementById('selYear').value,m=+document.getElementById('selMonth').value; loadFromGitHub(y,m); };
-document.getElementById('btnSaveGh').onclick=()=>saveToGitHub();
+document.getElementById('selMonth').onchange=()=>{ const y=+document.getElementById('selYear').value,m=+document.getElementById('selMonth').value; loadRosterData(y,m); };
+document.getElementById('selYear').onchange=()=>{ const y=+document.getElementById('selYear').value,m=+document.getElementById('selMonth').value; loadRosterData(y,m); };
+document.getElementById('btnReadMonth').onclick=()=>{ const y=+document.getElementById('selYear').value,m=+document.getElementById('selMonth').value; loadRosterData(y,m); };
+document.getElementById('btnSaveDraft').onclick=()=>saveRosterDraft();
 
 /* Shift picker — dropdown trên ô lưới + giữ modal cho lịch cá nhân */
 const overlay=document.getElementById('overlay'), modalBody=document.getElementById('modalBody');
@@ -4373,7 +4458,7 @@ function openShiftPicker(key, dayIdx){
         </button>`;
       }).join('')}
     </div>
-    <p class="hint">Sau khi sửa, bấm <b>💾 Lưu lịch</b> để ghi file Excel lên máy chủ.</p>`;
+    <p class="hint">Sau khi sửa, bấm <b>Lưu trên máy</b> để lưu bản nháp trên máy.</p>`;
   overlay.classList.add('show');
 }
 function applyShift(key, dayIdx, code){
@@ -4415,33 +4500,33 @@ async function deleteEmployee(key){
   renderAll();
   setBanner('Đã xóa <b>'+e.name+'</b>. Đang cập nhật lịch trên máy chủ…','');
   try{
-    await saveToGitHub();
+    await saveRosterDraft();
   }catch(err){
     setBanner('Đã xóa trên web nhưng lưu máy chủ lỗi: '+(err.message||err)+'. Bấm <b>Lưu lịch</b> thủ công.','err');
   }
 }
-function closeModal(){ fbShown=-1; overlay.classList.remove('show'); }
+function closeModal(){  overlay.classList.remove('show'); }
 overlay.onclick=e=>{ if(e.target===overlay) closeModal(); };
 
-function openTokenModal(msg){
-  modalBody.className='modal';
-  modalBody.innerHTML=`
-    <div class="mtop"><div><h3>Khóa truy cập máy chủ</h3><div class="mid">Cần để 💾 Lưu file Excel lên máy chủ</div></div>
-    <button class="closeb" onclick="closeModal()">✕</button></div>
-    <div class="token-box">
-      ${msg||'Liên hệ quản trị để lấy khóa truy cập máy chủ (dùng khi lưu lịch).'}
-      <input id="tokInput" type="password" placeholder="Dán khóa truy cập…" value="${getToken()}">
-      <div class="row">
-        <button type="button" class="btn-action primary" id="tokSave">Lưu khóa</button>
-        <button type="button" class="btn-action" id="tokClear">Xóa khóa</button>
-      </div>
-      <p style="margin:8px 0 0;font-size:11px">Khóa chỉ lưu trên trình duyệt máy này, không gửi đi đâu khác ngoài máy chủ lịch.</p>
-    </div>`;
-  overlay.classList.add('show');
-  document.getElementById('tokSave').onclick=()=>{ setToken(document.getElementById('tokInput').value.trim()); closeModal(); setBanner('Đã lưu khóa truy cập trên trình duyệt này.','ok'); };
-  document.getElementById('tokClear').onclick=()=>{ setToken(''); document.getElementById('tokInput').value=''; setBanner('Đã xóa khóa truy cập.','ok'); };
-}
-document.getElementById('btnToken').onclick=()=>{ if(!requireLogin('Đăng nhập để cấu hình khóa truy cập.')) return; openTokenModal(); };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* Template + Upload merge */
 document.getElementById('btnTemplate').onclick=()=>downloadTemplateExcel();
@@ -4475,7 +4560,7 @@ document.getElementById('fileExcel').onchange=async ev=>{
       +' · đổi ca '+diff.changed+' người, thêm '+diff.added
       +' · tổng <b>'+total+'</b> NV. Đang cập nhật file Excel tổng lên máy chủ…','');
     try{
-      await saveToGitHub();
+      await saveRosterDraft();
     }catch(e){
       setBanner('Đã gộp trên web nhưng lưu máy chủ lỗi: '+(e.message||e)+'. Bấm <b>Lưu lịch</b> thủ công.','err');
     }
@@ -4708,7 +4793,7 @@ async function submitReport(){
   document.getElementById('selYear').value = String(roster.year);
   document.getElementById('selMonth').value = String(roster.month);
   if(typeof window.syncMonthYearUI==='function') window.syncMonthYearUI();
-  loadFromGitHub(roster.year, roster.month);
+  loadRosterData(roster.year, roster.month);
   startRemoteStatusPoll();
   loadSiteStatus();
   if(siteStatusPollTimer) clearInterval(siteStatusPollTimer);
@@ -4719,430 +4804,429 @@ async function submitReport(){
   const btnML = document.getElementById('btnMaintLogin');
   if(btnML) btnML.onclick = ()=> openLoginModal('Đăng nhập tài khoản quản trị để tiếp tục dùng web trong lúc bảo trì.');
   const btnRep = document.getElementById('btnReport');
-  if(btnRep) btnRep.onclick = ()=> (isAdmin() ? openFeedbackAdmin() : openReportModal());
+if(btnRep) btnRep.onclick=openReportModal;
   // Popup thông báo cập nhật cố định (một lần) — changelog từ bảo trì dùng maybeShowSiteChangelog
-  setTimeout(showChangelogOnce, 600);
+  
 })();
 
-/* ================= FEEDBACK (lưu trên GitHub) =================
- * endpoint: URL Cloudflare Worker (xem feedback-worker.js) để MỌI NGƯỜI gửi được mà không lộ khóa.
- * Để trống → chỉ máy có khóa (Key) mới ghi thẳng được; còn lại rơi về cách cũ (sao chép gửi Viber). */
-const FB = { owner:'dispatchpqc', repo:'crewlist-feedback', dir:'feedback', endpoint:(window.SUNPQ&&SUNPQ.feedbackEndpoint)||'' };
-const fbApi = `https://api.github.com/repos/${FB.owner}/${FB.repo}/contents/${FB.dir}`;
-const fbEsc = t => String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fbB64 = str => btoa(unescape(encodeURIComponent(str)));
-let fbCount = 0;
 
-async function shrinkImg(file, max=1200, q=.72){
-  const bmp = await createImageBitmap(file);
-  const k = Math.min(1, max/Math.max(bmp.width,bmp.height));
-  const c = document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
-  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height); bmp.close&&bmp.close();
-  return c.toDataURL('image/jpeg', q);
-}
 
-async function submitFeedback(){
-  const desc=(document.getElementById('repDesc').value||'').trim();
-  const name=(document.getElementById('repName').value||'').trim().slice(0,80);
-  const err=document.getElementById('repErr'), btn=document.getElementById('repSend');
-  if(!desc){ err.textContent='Vui lòng nhập mô tả lỗi.'; return; }
-  err.textContent=''; btn.disabled=true; btn.textContent='Đang gửi…';
-  try{
-    const images = await Promise.all(reportImages.slice(0,6).map(i=>shrinkImg(i.file)));
-    const rec = { name, desc:desc.slice(0,3000), images,
-      ctx:{ view:(document.getElementById('titleMonth')||{}).textContent||'', ua:navigator.userAgent.slice(0,140) } };
-    if(FB.endpoint){
-      const r = await fetch(FB.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)});
-      if(!r.ok) throw new Error('HTTP '+r.status);
-    } else if(getToken()){
-      const id=Date.now()+'-'+Math.random().toString(36).slice(2,7);
-      const full={id,createdAt:new Date().toISOString(),...rec};
-      const r = await fetch(`${fbApi}/${id}.json`,{method:'PUT',headers:{...ghApiHeaders(),'Content-Type':'application/json'},
-        body:JSON.stringify({message:'feedback '+id,content:fbB64(JSON.stringify(full))})});
-      if(!r.ok) throw new Error('HTTP '+r.status);
-    } else throw new Error('nocfg');
-    closeModal();
-    reportImages.forEach(im=>{ try{URL.revokeObjectURL(im.url)}catch(e){} }); reportImages=[];
-    setBanner('✅ Đã gửi báo lỗi cho quản trị. Cảm ơn bạn!','ok');
-  }catch(e){
-    console.warn('feedback',e);
-    btn.disabled=false; btn.textContent='Gửi báo cáo';
-    if(e.message==='nocfg'||/Failed to fetch|HTTP/.test(e.message)){
-      err.textContent='Chưa gửi được lên máy chủ ('+(e.message==='nocfg'?'chưa cấu hình địa chỉ Worker trong config.js':e.message)+') — chuyển sang cách gửi qua Viber.';
-      setTimeout(()=>submitReport(),700);
-    } else err.textContent='Lỗi: '+e.message;
-  }
-}
 
-async function fbFetchAll(){
-  const r = await fetch(fbApi+'?t='+Date.now(),{headers:ghApiHeaders(),cache:'no-store'});
-  if(r.status===404) return [];
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const files=(await r.json()).filter(f=>/\.json$/.test(f.name));
-  const out=await Promise.all(files.map(async f=>{
-    try{
-      const x=await fetch(f.url,{headers:{...ghApiHeaders(),'Accept':'application/vnd.github.raw+json'},cache:'no-store'});
-      const j=await x.json(); j._sha=f.sha; j._path=f.path; return j;
-    }catch(e){ return null; }
-  }));
-  return out.filter(Boolean).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));
-}
 
-function fbRefreshBtn(){
-  const b=document.getElementById('btnReport'); if(!b) return;
-  if(isAdmin()){
-    b.innerHTML='📥 Feedback'+(fbCount?`<span class="fb-badge">${fbCount}</span>`:'');
-    b.title='Xem các lỗi đã được báo';
-  } else { b.textContent='🚩 Báo lỗi'; b.title='Báo lỗi cho quản trị'; }
-}
-var fbShown = -1;
-async function fbPollCount(){
-  if(!isAdmin()||!getToken()||document.hidden) return;
-  try{
-    const r=await fetch(fbApi+'?t='+Date.now(),{headers:ghApiHeaders(),cache:'no-store'});
-    const n = r.ok ? (await r.json()).filter(f=>/\.json$/.test(f.name)).length : (r.status===404?0:fbCount);
-    const grew = n > fbCount; fbCount = n; fbRefreshBtn();
-    if(document.getElementById('fbList')){            // đang mở danh sách → tự cập nhật, không cần reload
-      if(n !== fbShown) openFeedbackAdmin(true);
-    } else if(grew){ setBanner('📥 Có <b>feedback mới</b> vừa được gửi.','ok'); }
-  }catch(e){}
-}
-async function openFeedbackAdmin(silent){
-  if(!getToken()){ openTokenModal('Cần khóa truy cập (Key) để xem feedback.'); return; }
-  if(!silent||!document.getElementById('fbList')){
-  modalBody.className='modal';
-  modalBody.innerHTML=`<div class="mtop"><div><h3>Feedback từ người dùng</h3><div class="mid" id="fbSub">Đang tải…</div></div><button class="closeb" onclick="closeModal()">✕</button></div><div class="fb-list" id="fbList"></div>`;
-  overlay.classList.add('show'); }
-  const box=document.getElementById('fbList'), sub=document.getElementById('fbSub');
-  try{
-    const items=await fbFetchAll(); fbCount=items.length; fbShown=items.length; fbRefreshBtn();
-    sub.textContent=items.length?items.length+' lỗi chưa xử lý':'Không có feedback nào 🎉';
-    box.innerHTML=items.map((f,i)=>`<div class="fb-card" id="fb${i}">
-      <div class="fb-h"><b>${fbEsc(f.name||'Ẩn danh')}</b><span>${f.createdAt?new Date(f.createdAt).toLocaleString('vi-VN'):''}</span></div>
-      <div class="fb-d">${fbEsc(f.desc)}</div>
-      ${(f.images&&f.images.length)?`<div class="fb-i">${f.images.map(u=>`<img loading="lazy" src="${fbEsc(u)}" alt="">`).join('')}</div>`:''}
-      ${f.ctx&&f.ctx.view?`<div class="fb-h"><span>${fbEsc(f.ctx.view)}</span></div>`:''}
-      <button type="button" class="btn-action primary fb-done">✅ Đã fix — hoàn tất &amp; xóa</button></div>`).join('');
-    box.querySelectorAll('.fb-i img').forEach(im=>im.onclick=()=>{
-      const lb=document.createElement('div'); lb.className='fb-lb'; lb.innerHTML=`<img src="${im.src}">`; lb.onclick=()=>lb.remove(); document.body.appendChild(lb); });
-    box.querySelectorAll('.fb-done').forEach((btn,i)=>btn.onclick=async()=>{
-      if(!confirm('Xác nhận đã fix xong? Feedback này sẽ bị xóa.')) return;
-      btn.disabled=true; btn.textContent='Đang xóa…';
-      const f=items[i];
-      const r=await fetch(`${fbApi}/${encodeURIComponent(f._path.split('/').pop())}`,{method:'DELETE',headers:{...ghApiHeaders(),'Content-Type':'application/json'},
-        body:JSON.stringify({message:'done '+f.id,sha:f._sha})});
-      if(r.ok||r.status===404){
-        const c=document.getElementById('fb'+i); c.classList.add('out'); setTimeout(()=>c.remove(),300);
-        fbCount=Math.max(0,fbCount-1); fbRefreshBtn(); sub.textContent=fbCount?fbCount+' lỗi chưa xử lý':'Không có feedback nào 🎉';
-      } else { btn.disabled=false; btn.textContent='✅ Đã fix — hoàn tất & xóa'; alert('Xóa thất bại (HTTP '+r.status+'). Kiểm tra khóa có quyền ghi repo '+FB.repo+'.'); }
-    });
-  }catch(e){ sub.textContent='Không tải được: '+e.message+' — kiểm tra khóa có quyền vào repo '+FB.repo; }
-}
-(function(){ const _r=refreshAuthUI; refreshAuthUI=function(){ _r.apply(this,arguments); fbRefreshBtn(); if(isAdmin()) fbPollCount(); }; fbRefreshBtn();
-  setInterval(fbPollCount,15000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) fbPollCount(); }); })();
 
-/* ================= LỊCH CÁ NHÂN (.ics) qua Worker ================= */
-const ICS = { endpoint:(window.SUNPQ&&SUNPQ.icsEndpoint)||'' };   // dán địa chỉ roster-ics-worker vào đây
-var ICS_LINKS = {}; try{ ICS_LINKS = JSON.parse(localStorage.getItem('sunpq_ics_links')||'{}'); }catch(e){}
-const icsId = e => String(e.id||'').replace(/^0+/,'').trim();
-async function icsSync(silent){
-  const tok=getToken();
-  if(!ICS.endpoint||!tok||!EMP.length||!DAYS.length){ if(!silent) alert(!ICS.endpoint?'Chưa cấu hình ICS.endpoint trong schedule.html':(!tok?'Cần nhập Key trước.':'Chưa có lịch để đồng bộ.')); return false; }
-  const pad=n=>String(n).padStart(2,'0'), last=DAYS[DAYS.length-1];
-  const body={ key:last[3]+'-'+pad(last[2]), days:DAYS.map(d=>d[3]+'-'+pad(d[2])+'-'+pad(d[0])),
-    emp:EMP.map(e=>({id:icsId(e),name:e.name,shifts:e.shifts})).filter(e=>e.id) };
-  try{
-    const r=await fetch(ICS.endpoint+'/roster',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify(body)});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    Object.assign(ICS_LINKS,(await r.json()).links||{});
-    try{ localStorage.setItem('sunpq_ics_links',JSON.stringify(ICS_LINKS)); }catch(e){}
-    if(!silent) setBanner('✅ Đã đồng bộ lịch cá nhân ('+body.emp.length+' NV).','ok');
-    return true;
-  }catch(e){ if(!silent) alert('Đồng bộ thất bại: '+e.message); return false; }
-}
-function openIcsModal(){
-  modalBody.className='modal';
-  modalBody.innerHTML=`<div class="mtop"><div><h3>Link lịch cá nhân</h3><div class="mid">Gửi link cho từng nhân viên → thêm vào Google/Apple Calendar, ca trực tự cập nhật</div></div><button class="closeb" onclick="closeModal()">✕</button></div>
-    <div style="display:flex;gap:8px;margin-top:8px"><input id="icsQ" placeholder="Tìm tên / mã NV…" style="flex:1;border:1.5px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;background:var(--sun);color:var(--ink)"><button type="button" class="btn-action primary" id="icsSyncBtn">🔄 Đồng bộ</button></div>
-    <div class="fb-list" id="icsList"></div>`;
-  overlay.classList.add('show');
-  const list=document.getElementById('icsList'), q=document.getElementById('icsQ');
-  const draw=()=>{ const k=q.value.trim().toLowerCase();
-    const rows=EMP.filter(e=>!k||(e.name+' '+e.id).toLowerCase().includes(k)).slice(0,80);
-    list.innerHTML=rows.map(e=>{ const u=ICS_LINKS[icsId(e)];
-      return `<div class="fb-card" style="animation:none"><div class="fb-h"><b>${fbEsc(e.name)}</b><span>${fbEsc(e.id)}</span></div>${u?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn-action" data-c="${fbEsc(u)}">📋 Sao chép link</button><a class="btn-action" style="text-decoration:none" href="${fbEsc(u.replace(/^https?:/,'webcal:'))}">📅 Thêm vào lịch</a></div>`:'<span class="fb-h">Chưa có link — bấm Đồng bộ</span>'}</div>`; }).join('')||'<div class="fb-h" style="margin-top:10px">Chưa có nhân viên nào (hãy Tải lịch trước).</div>';
-    list.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{ try{ await navigator.clipboard.writeText(b.dataset.c); b.textContent='✅ Đã chép'; setTimeout(()=>b.textContent='📋 Sao chép link',1500);}catch(e){ prompt('Sao chép link:',b.dataset.c);} }); };
-  q.oninput=draw; draw();
-  document.getElementById('icsSyncBtn').onclick=async e=>{ e.target.disabled=true; e.target.textContent='Đang gửi…'; await icsSync(false); e.target.disabled=false; e.target.textContent='🔄 Đồng bộ'; draw(); };
-}
-(function(){ const bl=document.getElementById('btnLogout'); if(!bl) return;
-  const b=document.createElement('button'); b.type='button'; b.className='btn-action'; b.id='btnIcs'; b.style.display='none';
-  b.textContent='📅 Lịch cá nhân'; b.title='Link lịch riêng cho từng nhân viên'; b.onclick=openIcsModal; bl.parentNode.insertBefore(b,bl);
-  const _r=refreshAuthUI; refreshAuthUI=function(){ _r.apply(this,arguments); b.style.display=isAdmin()?'':'none'; };
-  b.style.display=isAdmin()?'':'none'; })();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 document.getElementById('btnExport').onclick=openExportDialog;
 setInterval(offLiveTick,5000);
 if(/^#dangky=/.test(location.hash)) regInit(); else if(/^#nop=/.test(location.hash)) nopInit();
 </script>
+</body></html>
 
-<div class="modal-bg" id="deleteRosterModal" style="display:none;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(20,14,10,.55);z-index:999">
-  <div class="modal" role="dialog" aria-modal="true" style="background:var(--paper);border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.28)">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-      <h3 style="margin:0;font-size:17px;color:#B91C1C">Xóa lịch nhanh · <span id="delMonthLbl">--/--</span></h3>
-      <button type="button" class="btn-action" id="delCloseBtn" style="padding:4px 10px">Đóng</button>
-    </div>
-    <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">Xóa xong sẽ <b>tự động cập nhật ngay lên GitHub</b> (yêu cầu đăng nhập admin và có Key).</p>
-    <div class="del-tabs" id="delTabs">
-      <button type="button" data-mode="person" class="active">Xóa cá nhân</button>
-      <button type="button" data-mode="dept">Xóa theo vị trí</button>
-      <button type="button" data-mode="all">Xóa cả tháng</button>
-    </div>
-    <div id="delPanePerson">
-      <div style="display:flex;gap:6px;margin-bottom:8px">
-        <input type="text" id="delSearch" placeholder="Tìm tên hoặc mã NV..." style="flex:1;border:1.5px solid var(--line);border-radius:9px;padding:7px 10px;font:inherit;font-size:12.5px;background:var(--paper);color:var(--ink)">
-        <button type="button" class="btn-action" id="delSelAllPerson" style="font-size:11px">Chọn hết</button>
-        <button type="button" class="btn-action" id="delClearPerson" style="font-size:11px">Bỏ chọn</button>
-      </div>
-      <div class="del-list" id="delPersonList"></div>
-    </div>
-    <div id="delPaneDept" style="display:none">
-      <div class="del-list" id="delDeptList"></div>
-    </div>
-    <div id="delPaneAll" style="display:none">
-      <div class="del-warn">
-        <b>Cảnh báo:</b> Thao tác này sẽ xóa file lịch trực (<code>.xlsx</code>) của <b id="delAllMonthLbl">tháng đang chọn</b> trên GitHub.<br>
-        Mọi dữ liệu phân ca của tháng này trên web sẽ trống cho đến khi bạn upload lại file mới.
-      </div>
-      <div class="del-ok-note">
-        <b>An toàn dữ liệu:</b> Dữ liệu <b>Đăng ký off</b> (<code>data/dangky-off</code>) và danh sách nhân viên PQC đã lưu trên máy chủ vẫn được <b>giữ nguyên</b>, không bị mất.
-      </div>
-    </div>
-    <div id="delStatusMsg" style="font-size:12px;margin-top:10px;color:#B91C1C;min-height:16px"></div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
-      <button type="button" class="btn-action" id="delCancelBtn">Hủy</button>
-      <button type="button" class="btn-action danger-solid" id="delConfirmBtn">Xóa & cập nhật GitHub</button>
-    </div>
-  </div>
-</div>
 
-<script>
-/* ===== Xóa lịch nhanh (Cá nhân / Vị trí / Toàn bộ tháng) + Tự đồng bộ GitHub ===== */
-(function(){
-  const escapeHtml = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let delMode = 'person';
-  const modal = document.getElementById('deleteRosterModal');
-  const openBtn = document.getElementById('btnDeleteRoster');
-  const tabs = document.getElementById('delTabs');
-  const panePerson = document.getElementById('delPanePerson');
-  const paneDept = document.getElementById('delPaneDept');
-  const paneAll = document.getElementById('delPaneAll');
-  const searchEl = document.getElementById('delSearch');
-  const personList = document.getElementById('delPersonList');
-  const deptList = document.getElementById('delDeptList');
-  const statusMsg = document.getElementById('delStatusMsg');
-  const confirmBtn = document.getElementById('delConfirmBtn');
-  const pickedPersons = new Set();
-  const pickedDepts = new Set();
 
-  function curYM(){
-    const y = +document.getElementById('selYear').value;
-    const m = +document.getElementById('selMonth').value;
-    return { y, m, mm: String(m).padStart(2,'0') };
-  }
-  function renderPersonList(){
-    const q = (searchEl.value || '').trim().toLowerCase();
-    const list = EMP.filter(e => {
-      if(!q) return true;
-      return String(e.name||'').toLowerCase().includes(q) || String(e.id||'').toLowerCase().includes(q) || String(e.dept||'').toLowerCase().includes(q);
-    });
-    if(!list.length){
-      personList.innerHTML = '<div style="padding:14px;text-align:center;color:var(--ink-soft);font-size:12px">Không có nhân viên nào phù hợp.</div>';
-      return;
-    }
-    personList.innerHTML = list.map(e => {
-      const k = empKey(e);
-      const dname = (DEPTS[e.dept] && DEPTS[e.dept].name) || e.dept || '';
-      const chk = pickedPersons.has(k) ? 'checked' : '';
-      return `<label class="del-row"><input type="checkbox" data-pk="${escapeHtml(k)}" ${chk}><span><b>${escapeHtml(e.name)}</b> <small style="color:var(--ink-soft)">${escapeHtml(e.id||'')}</small></span><span class="del-badge">${escapeHtml(dname)}</span></label>`;
-    }).join('');
-  }
-  function renderDeptList(){
-    const counts = {};
-    EMP.forEach(e => { counts[e.dept] = (counts[e.dept]||0) + 1; });
-    const keys = Object.keys(counts);
-    if(!keys.length){
-      deptList.innerHTML = '<div style="padding:14px;text-align:center;color:var(--ink-soft);font-size:12px">Tháng này chưa có lịch để xóa theo vị trí.</div>';
-      return;
-    }
-    deptList.innerHTML = keys.map(dk => {
-      const dname = (DEPTS[dk] && DEPTS[dk].name) || dk;
-      const chk = pickedDepts.has(dk) ? 'checked' : '';
-      return `<label class="del-row"><input type="checkbox" data-dk="${escapeHtml(dk)}" ${chk}><span><b>${escapeHtml(dname)}</b></span><span class="del-badge">${counts[dk]} NV</span></label>`;
-    }).join('');
-  }
-  function setMode(mode){
-    delMode = mode;
-    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
-    panePerson.style.display = mode === 'person' ? '' : 'none';
-    paneDept.style.display = mode === 'dept' ? '' : 'none';
-    paneAll.style.display = mode === 'all' ? '' : 'none';
-    statusMsg.textContent = '';
-    if(mode === 'person') renderPersonList();
-    if(mode === 'dept') renderDeptList();
-  }
-  function openModal(){
-    if(!requireLogin('Đăng nhập admin để xóa lịch.')) return;
-    if(!getToken()){ openTokenModal('Cần Key GitHub để xóa và tự động cập nhật lịch trên máy chủ.'); return; }
-    if(ghBusy){ setBanner('⏳ Đang lưu lịch khác — đợi xong rồi thử lại.','err'); return; }
-    const { y, mm } = curYM();
-    document.getElementById('delMonthLbl').textContent = mm + '/' + y;
-    document.getElementById('delAllMonthLbl').textContent = 'Tháng ' + mm + '/' + y;
-    pickedPersons.clear();
-    pickedDepts.clear();
-    searchEl.value = '';
-    statusMsg.textContent = '';
-    setMode(EMP.length ? 'person' : 'all');
-    modal.style.display = 'flex';
-  }
-  function closeModal(){ modal.style.display = 'none'; }
 
-  async function deleteMonthFilesOnGithub(y, m){
-    const tok = getToken();
-    const folder = monthFolder(y, m);
-    const files = await listGithubDir(folder);
-    const xlsxFiles = Array.isArray(files) ? files.filter(f => f.type === 'file' && /\.xlsx?$/i.test(f.name)) : [];
-    if(!xlsxFiles.length && currentGhFile && currentGhFile.path){
-      xlsxFiles.push({ path: currentGhFile.path, sha: currentGhFile.sha, name: currentGhFile.name });
-    }
-    if(!xlsxFiles.length) return 0;
-    let deletedCount = 0;
-    for(const f of xlsxFiles){
-      let sha = f.sha;
-      if(!sha){
-        const meta = await fetch(`${GH.apiBase}/${f.path}?ref=${GH.branch}&t=${Date.now()}`, {
-          cache:'no-store',
-          headers:{ 'Accept':'application/vnd.github+json', 'Authorization':'Bearer '+tok }
-        });
-        if(meta.ok){ const j = await ghJsonSafe(meta); sha = j.sha; }
-      }
-      if(!sha) continue;
-      const res = await fetch(`${GH.apiBase}/${f.path}`, {
-        method:'DELETE',
-        headers:{
-          'Accept':'application/vnd.github+json',
-          'Authorization':'Bearer '+tok,
-          'Content-Type':'application/json'
-        },
-        body: JSON.stringify({
-          message: `Delete roster ${String(m).padStart(2,'0')}/${y} (${f.name}) from web`,
-          sha,
-          branch: GH.branch
-        })
-      });
-      if(!res.ok){
-        const txt = await res.text();
-        throw new Error('Xóa file '+f.name+' lỗi HTTP '+res.status+': '+txt.slice(0,160));
-      }
-      deletedCount++;
-    }
-    return deletedCount;
-  }
 
-  async function executeQuickDelete(){
-    const { y, m, mm } = curYM();
-    const tok = getToken();
-    if(!tok){ statusMsg.textContent = 'Thiếu Key GitHub — hãy bấm nút Key để cài.'; return; }
 
-    let deleteAll = (delMode === 'all');
-    let nextEmp = EMP.slice();
-    let label = '';
 
-    if(delMode === 'person'){
-      if(!pickedPersons.size){ statusMsg.textContent = 'Hãy chọn ít nhất 1 nhân viên cần xóa.'; return; }
-      nextEmp = EMP.filter(e => !pickedPersons.has(empKey(e)));
-      label = pickedPersons.size + ' nhân viên';
-    } else if(delMode === 'dept'){
-      if(!pickedDepts.size){ statusMsg.textContent = 'Hãy chọn ít nhất 1 vị trí (bộ phận) cần xóa.'; return; }
-      nextEmp = EMP.filter(e => !pickedDepts.has(e.dept));
-      const names = Array.from(pickedDepts).map(d => (DEPTS[d]&&DEPTS[d].name)||d).join(', ');
-      label = 'vị trí ' + names;
-    } else {
-      label = 'toàn bộ lịch tháng ' + mm + '/' + y;
-    }
 
-    if(!deleteAll && nextEmp.length === 0){
-      deleteAll = true;
-      label += ' (toàn bộ NV đã hết → xóa hẳn file lịch tháng ' + mm + '/' + y + ')';
-    }
 
-    if(!confirm('Xác nhận xóa ' + label + ' và tự động cập nhật lên GitHub?')) return;
 
-    confirmBtn.disabled = true;
-    statusMsg.style.color = 'var(--ink-soft)';
-    statusMsg.textContent = 'Đang xóa và cập nhật GitHub…';
 
-    try{
-      if(deleteAll){
-        setGhBusy(true, 'Đang xóa lịch tháng…');
-        const cnt = await deleteMonthFilesOnGithub(y, m);
-        EMP = [];
-        currentGhFile = null;
-        activeDept = 'ALL';
-        setGhBusy(false);
-        renderAll();
-        closeModal();
-        setBanner(cnt > 0
-          ? `✅ Đã xóa toàn bộ lịch tháng <b>${mm}/${y}</b> (${cnt} file trên GitHub). Dữ liệu <b>Đăng ký off</b> vẫn được giữ nguyên.`
-          : `Tháng <b>${mm}/${y}</b> không còn file lịch nào trên GitHub — đã làm trống giao diện.`, 'ok');
 
-        try{ icsSync(true); }catch(e){}
-      } else {
-        const removed = EMP.length - nextEmp.length;
-        EMP = nextEmp.map((e, i) => ({ ...e, key: i }));
-        if(activeDept !== 'ALL' && !EMP.some(e => e.dept === activeDept)) activeDept = 'ALL';
-        renderAll();
-        closeModal();
-        setBanner(`Đã xóa ${removed} NV (${label}) — đang tự động lưu lịch mới lên GitHub…`, '');
-        await saveToGitHub();
-      }
-    }catch(err){
-      setGhBusy(false);
-      statusMsg.style.color = '#B91C1C';
-      statusMsg.textContent = 'Lỗi: ' + (err.message || err);
-      setBanner('Xóa lịch thất bại: ' + (err.message || err), 'err');
-    }finally{
-      confirmBtn.disabled = false;
-      updateSyncUI();
-    }
-  }
 
-  if(openBtn) openBtn.addEventListener('click', openModal);
-  document.getElementById('delCloseBtn').addEventListener('click', closeModal);
-  document.getElementById('delCancelBtn').addEventListener('click', closeModal);
-  modal.addEventListener('click', e => { if(e.target === modal) closeModal(); });
-  tabs.addEventListener('click', e => { const b = e.target.closest('button[data-mode]'); if(b) setMode(b.dataset.mode); });
-  searchEl.addEventListener('input', renderPersonList);
-  personList.addEventListener('change', e => {
-    if(e.target.dataset.pk){
-      if(e.target.checked) pickedPersons.add(e.target.dataset.pk);
-      else pickedPersons.delete(e.target.dataset.pk);
-    }
-  });
-  deptList.addEventListener('change', e => {
-    if(e.target.dataset.dk){
-      if(e.target.checked) pickedDepts.add(e.target.dataset.dk);
-      else pickedDepts.delete(e.target.dataset.dk);
-    }
-  });
-  document.getElementById('delSelAllPerson').addEventListener('click', () => {
-    personList.querySelectorAll('input[data-pk]').forEach(inp => { inp.checked = true; pickedPersons.add(inp.dataset.pk); });
-  });
-  document.getElementById('delClearPerson').addEventListener('click', () => {
-    personList.querySelectorAll('input[data-pk]').forEach(inp => { inp.checked = false; });
-    pickedPersons.clear();
-  });
-  confirmBtn.addEventListener('click', executeQuickDelete);
-})();
-</script>
-</body>
-</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -372,6 +372,7 @@ fn start_local_server() -> u16 {
                     "/festival.js" => ("200 OK", "text/javascript; charset=utf-8", festival_script()),
                     "/theme.css" => ("200 OK", "text/css; charset=utf-8", THEME_CSS.as_bytes()),
                     "/schedule.html" => ("200 OK", HTML, SCHEDULE_HTML.as_bytes()),
+                    "/qrcode.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("schedule/qrcode.js")),
                     "/config.js" => ("200 OK", "text/javascript; charset=utf-8", SCHEDULE_CONFIG_JS.as_bytes()),
                     "/exceljs.min.js" => ("200 OK", "text/javascript; charset=utf-8", EXCELJS.as_bytes()),
                     "/crew_time.js" => ("200 OK", "text/javascript; charset=utf-8", include_bytes!("crew_time.js")),
@@ -1490,15 +1491,12 @@ fn trigger_shift_refresh(ui_weak: slint::Weak<AppWindow>, username: String) {
         let d = doy - (153 * mp + 2) / 5 + 1;
         let m = if mp < 10 { mp + 3 } else { mp - 9 };
         let year = if m <= 2 { y + 1 } else { y };
-        let month = m;
-        let day = d;
-
-        let url = format!(
-            "https://api.github.com/repos/dispatchpqc/crewlist-dsp-asst/contents/data/{}/{:02}.{}?ref=main",
-            year, month, year
-        );
+        let month = if d >= 26 { m % 12 + 1 } else { m };
+        let period_year = if month < m { year + 1 } else { year };
+        let today = format!("{year}-{m:02}-{d:02}");
+        let url = format!("https://raw.githubusercontent.com/dispatchpqc/workhub-data/main/data/{period_year}/{month:02}.json");
         let out = quiet_command("curl")
-            .args(["-s", "-f", "-m", "8", "-H", "Accept: application/vnd.github.raw", &url])
+            .args(["-s", "-f", "-m", "8", &url])
             .output();
         let Ok(o) = out else { return; };
         if !o.status.success() { return; }
@@ -1512,23 +1510,17 @@ fn trigger_shift_refresh(ui_weak: slint::Weak<AppWindow>, username: String) {
             "tanphuoc" => "phước",
             _ => return,
         };
-        let day_key = format!("{:02}", day);
-        let mut found_code = String::new();
-        if let Some(arr) = json.as_array() {
-            for row in arr {
-                let rname = row.get("name").or_else(|| row.get("Name")).and_then(|x| x.as_str()).unwrap_or("").to_lowercase();
-                if rname.contains(name_key) {
-                    if let Some(v) = row.get(&day_key).or_else(|| row.get(&day.to_string())).and_then(|x| x.as_str()) {
-                        found_code = v.trim().to_uppercase();
-                        break;
-                    }
-                }
-            }
-        }
+        let Some(index) = json["dates"].as_array().and_then(|dates| dates.iter().position(|v| v.as_str()==Some(today.as_str()))) else {return};
+        let Some(rows) = json["employees"].as_array() else {return};
+        let mut matches = rows.iter().filter(|row| row["dept"] == "DSP PQC" &&
+            row["name"].as_str().unwrap_or("").to_lowercase().split_whitespace().last()==Some(name_key));
+        let Some(person) = matches.next() else {return};
+        if matches.next().is_some() {return}
+        let found_code = person["shifts"][index].as_str().unwrap_or("").trim().to_uppercase();
         if !found_code.is_empty() {
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(ui) = ui_weak.upgrade() {
-                    ui.set_shift_code(SharedString::from(found_code));
+                    if ui.get_username().to_lowercase()==low {ui.set_shift_code(SharedString::from(found_code));}
                 }
             });
         }
