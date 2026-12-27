@@ -1,6 +1,6 @@
 [package]
 name = "workhub"
-version = "20.6.3"
+version = "20.7.0"
 edition = "2021"
 
 [dependencies]

@@ -223,9 +223,61 @@
     td.innerHTML = '<button type="button" class="wh-doc ' + (state || 'unknown') + '" title="' + tip + '">' + label + '</button>';
   }
 
+  const deck=document.createElement('section');
+  deck.className='ops-deck';
+  deck.innerHTML=`<div class="ops-main"><div class="ops-eyebrow">ĐIỀU PHỐI BAY</div><strong>Chào ca trực mới</strong><div class="ops-sub">Mở CREWLIST để xem chuyến sắp khởi hành.</div></div>
+  <svg viewBox="0 0 240 86" aria-hidden="true"><g fill="none" stroke="#ffffff44"><ellipse cx="122" cy="43" rx="105" ry="37"/><ellipse cx="122" cy="43" rx="62" ry="37"/><path d="M17 43H227M122 6V80"/></g><path d="M16 62Q115 -15 223 34" fill="none" stroke="#ffd180" stroke-width="2" stroke-dasharray="5 5"/><g fill="#fff"><circle cx="16" cy="62" r="4"/><circle cx="223" cy="34" r="4"/></g><path class="ops-plane" transform="translate(122 13) rotate(-6)" fill="#ffcb72" d="M-17 -3L-10 -2L-2 -15L2 -15L0 -2L12 -2Q21 0 12 3L0 3L2 16L-2 16L-10 3L-17 4L-20 8L-22 8L-21 0L-22 -8L-20 -8Z"/></svg>
+  <div class="ops-clocks"><div>VIỆT NAM<b></b></div><div>UTC<b></b></div></div>`;
+  const page=document.getElementById('page-filter');
+  page.prepend(deck);
+  const search=document.createElement('input');
+  search.type='search';search.className='ops-search';search.placeholder='Tìm chuyến, tàu, sân bay, tổ bay…';search.setAttribute('aria-label',search.placeholder);
+  bar.insertBefore(search,note);
+  const empty=document.createElement('p');empty.className='ops-empty';empty.hidden=true;empty.textContent='Không có chuyến phù hợp. Thử đổi bộ lọc hoặc xóa từ khóa.';
+  bar.after(empty);
+  const compact=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/Đ/g,'D').replace(/[^A-Z0-9]/g,'');
+  let term='',dense=false;
+  const density=document.createElement('button');
+  density.type='button';density.className='ops-density';density.textContent='Thu gọn';density.setAttribute('aria-pressed','false');
+  density.onclick=()=>{dense=!dense;card.classList.toggle('ops-dense',dense);density.textContent=dense?'Mở rộng':'Thu gọn';density.setAttribute('aria-pressed',String(dense))};
+  bar.insertBefore(density,note);
+  function applyVisibility(){
+    let visible=0;
+    for(const tr of rows()){
+      const hidden=tr._statusHidden || !!(term&&!tr._lookup?.includes(term));
+      if(tr.hidden!==!!hidden)tr.hidden=!!hidden;
+      if(!hidden)visible++;
+    }
+    empty.hidden=visible>0;
+    for(const head of body.querySelectorAll('tr.group-header')){
+      let el=head.nextElementSibling,show=false;
+      while(el&&!el.classList.contains('group-header')){
+        if(el.classList.contains('flight-row')&&!el.hidden)show=true;
+        if(el.classList.contains('sep-row')){el.hidden=!show;break}
+        el=el.nextElementSibling;
+      }
+      head.hidden=!show;
+    }
+  }
+  let inputFrame;
+  search.oninput=()=>{term=compact(search.value);cancelAnimationFrame(inputFrame);inputFrame=requestAnimationFrame(applyVisibility)};
+  function clocks(){
+    if(document.hidden)return;
+    const now=new Date();
+    const values=[vnClock.format(now).slice(0,5),now.toISOString().slice(11,16)];
+    deck.querySelectorAll('b').forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});
+  }
+  clocks();setInterval(clocks,15000);document.addEventListener('visibilitychange',clocks);
+  function updateDeck(next,total,landed){
+    page.classList.toggle('has-board',!!total);
+    const d=next?.dataset;
+    const values=d?['STD SẮP TỚI   /   '+d.flt,d.dep+'  →  '+d.arr,[d.reg,vnClock.format(+d.utc).slice(0,5)+' VN',new Date(+d.utc).toISOString().slice(11,16)+' UTC'].filter(Boolean).join('   ·   ')]:
+      total?['TỔNG QUAN CA TRỰC',landed+' / '+total+' đã đáp','Không còn STD sắp tới trong bảng.']:['ĐIỀU PHỐI BAY','Chào ca trực mới','Mở CREWLIST để xem chuyến sắp khởi hành.'];
+    deck.querySelectorAll('.ops-main > *').forEach((el,i)=>{if(el.textContent!==values[i])el.textContent=values[i]});
+  }
   function paint() {
     const now = Date.now();
-    let landed = 0, total = 0, waiting = 0;
+    let landed = 0, total = 0, waiting = 0, next=null;
     for (const tr of rows()) {
       const st = statusOf(tr, now);
       total++;
@@ -262,18 +314,13 @@
       if (o) docCell(o, doc.ofp);
       if (g) docCell(g, doc.gd);
       const hidden = (filter === 'waiting' && !st.waiting) || (filter === 'open' && st.landed) || (filter === 'landed' && !st.landed);
-      if (tr.hidden !== hidden) tr.hidden = hidden;
+      tr._statusHidden=hidden;
+      const d=tr.dataset;
+      if(!st.landed && +d.utc>now && (!next || +d.utc<+next.dataset.utc))next=tr;
+      if(!tr._lookup)tr._lookup=compact([d.flt,d.reg,d.dep,d.arr,tr.querySelector('.c-crew')?.textContent].join(' '));
     }
-    // Ẩn tiêu đề nhóm khi mọi chuyến trong nhóm đã bị lọc
-    for (const head of body.querySelectorAll('tr.group-header')) {
-      let el = head.nextElementSibling, visible = false;
-      while (el && !el.classList.contains('group-header')) {
-        if (el.classList.contains('flight-row') && !el.hidden) visible = true;
-        if (el.classList.contains('sep-row')) { if (el.hidden === visible) el.hidden = !visible; break; }
-        el = el.nextElementSibling;
-      }
-      if (head.hidden === visible) head.hidden = !visible;
-    }
+    applyVisibility();
+    updateDeck(next,total,landed);
     const counts = { all: total, open: total - landed, waiting, landed };
     bar.querySelectorAll('.wh-seg button').forEach(b => { const count = b.querySelector('b'), value = String(counts[b.dataset.f]); if (count.textContent !== value) count.textContent = value; });
   }
@@ -391,6 +438,7 @@
   bar.querySelector('.wh-seg').addEventListener('click', e => {
     const b = e.target.closest('button[data-f]');
     if (!b) return;
+    if(filter===b.dataset.f)return;
     filter = b.dataset.f;
     bar.querySelectorAll('.wh-seg button').forEach(x => x.classList.toggle('on', x === b));
     paint();
@@ -422,7 +470,7 @@
   let lastSheet;
   new MutationObserver(() => {
     if (typeof rawFlights!=='undefined' && lastSheet!==rawFlights) {
-      lastSheet=rawFlights;
+      lastSheet=rawFlights;search.value='';term='';
       filter='all';
       bar.querySelectorAll('[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f==='all'));
     }

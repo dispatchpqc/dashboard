@@ -160,3 +160,42 @@ html body .wh-status:disabled{opacity:1}
   html #page-filter #resultTable tr.flight-row td:not(.c-status),html #page-filter #resultTable thead th:not(:nth-child(8)){padding:7px 5px}
   html #page-filter #resultTable tr.flight-row td.c-crew{min-width:160px!important}
 }
+
+/* Operations board */
+.ops-deck{display:flex;align-items:center;justify-content:space-between;gap:16px;isolation:isolate;position:relative;overflow:hidden;margin-bottom:14px;padding:24px 28px;background:radial-gradient(ellipse at 64% 130%,#136978 0%,transparent 64%),linear-gradient(110deg,#101f39,#173858 70%,#102740);border:1px solid #5f97b644;color:#f4f9ff;border-radius:19px;box-shadow:0 6px 20px #071b3315}
+.ops-deck::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.2;background:radial-gradient(#abddff 1px,transparent 1.2px) 0 0/16px 16px;mask-image:linear-gradient(90deg,transparent 18%,black 52%,transparent)}
+.ops-deck svg{width:clamp(140px,22vw,320px);max-height:105px;overflow:visible}
+.ops-eyebrow,.ops-clocks{color:#ffce81;letter-spacing:1.6px;font-size:11px;font-weight:700}
+.ops-main strong{display:block;font:700 clamp(22px,2.1vw,34px)/1.32 "Segoe UI",sans-serif;margin:4px 0}
+.ops-sub{font-size:13px;color:#d0e1ef;font-variant-numeric:tabular-nums}
+.ops-clocks{display:flex;gap:18px;color:#bcdaef;font-size:10px}
+.ops-clocks div+div{padding-left:18px;border-left:1px solid #ffffff38}
+.ops-clocks b{display:block;font:650 clamp(19px,2vw,31px) "Segoe UI";font-variant-numeric:tabular-nums;color:#fff;margin-top:4px}
+.ops-clocks div:first-child b{color:#ffc976}
+.has-board .ops-deck{padding:13px 23px}.has-board .ops-deck svg{max-height:70px}
+html body #page-filter.has-board #dropZone{padding:8px 12px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+html body #page-filter.has-board #dropZone::before,html body #page-filter.has-board #dropZone p:nth-of-type(2){display:none}
+html body #page-filter.has-board #dropZone p:first-of-type{margin:0!important;font-size:13px!important}
+html body #page-filter.has-board #dropZone .btn{margin:0!important}
+html body #resultCard .wh-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex-basis:100%;border:0;background:transparent;padding:0}
+html #resultCard .wh-seg button{--tone:var(--air);position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--field);color:var(--text);border:1px solid var(--border);border-radius:13px;padding:11px 16px;font-size:13px;box-shadow:none;transition:transform .16s ease-out,background-color .16s,border-color .16s}
+html #resultCard .wh-seg button[data-f=waiting]{--tone:var(--gold)}
+html #resultCard .wh-seg button[data-f=landed]{--tone:var(--ok)}
+html #resultCard .wh-seg button[data-f=open]{--tone:var(--muted)}
+html #resultCard .wh-seg button b{font-size:23px;line-height:1.15;color:var(--tone)}
+html #resultCard .wh-seg button.on,html #resultCard .wh-seg button:hover{border-color:var(--tone);background:color-mix(in srgb,var(--tone) 11%,var(--card))}
+html #resultCard .wh-seg button.on::after{content:"";position:absolute;bottom:-1px;left:16px;height:3px;width:30px;background:var(--tone);border-radius:8px}
+html #resultCard .ops-search,html #resultCard .ops-density{height:38px;background:var(--field);border:1px solid var(--border);color:var(--text);border-radius:10px;font:500 13px "Segoe UI";padding:0 13px}
+html #resultCard .ops-search{flex:1 1 240px;min-width:185px;max-width:520px}
+.ops-search::placeholder{color:var(--muted)}.ops-search:focus-visible,.ops-density:focus-visible{outline:2px solid var(--air);outline-offset:2px}.ops-density{cursor:pointer}
+.ops-empty{color:var(--muted);padding:18px 10px;text-align:center}
+html #page-filter #resultCard.ops-dense #resultTable tr.flight-row td{padding-block:3px!important}
+html #page-filter #resultCard.ops-dense #resultTable .wh-status{min-height:37px!important;padding-block:2px!important}
+@media(max-width:820px){.ops-deck svg{display:none}.ops-deck{padding:18px}.ops-clocks{gap:10px}.ops-clocks div+div{padding-left:10px}}
+@media(max-width:640px){html body #resultCard .wh-seg{grid-template-columns:1fr 1fr}.ops-deck{align-items:flex-start;flex-direction:column}.ops-clocks{width:100%;justify-content:space-between}}
+@media(prefers-reduced-motion:no-preference){
+.ops-deck{animation:ops-in .24s ease-out}.ops-plane{transition:translate .36s cubic-bezier(.2,.75,.25,1)}.ops-deck:hover .ops-plane{translate:20px -2px}
+html #resultCard .wh-seg button:hover{transform:translateY(-2px)}html #resultCard .wh-seg button:active{transform:scale(.98)}
+@keyframes ops-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){html body *,html body *::before,html body *::after{animation:none!important;transition:none!important}}
