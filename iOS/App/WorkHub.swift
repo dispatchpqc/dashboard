@@ -91,6 +91,24 @@ struct ImportButton: View {
         }
     }
 }
+struct RouteTrack: View {
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var active=false
+    var body: some View {
+        GeometryReader { geo in
+            ZStack {
+                Path { path in
+                    path.move(to:CGPoint(x:4,y:29))
+                    path.addQuadCurve(to:CGPoint(x:geo.size.width-4,y:29),control:CGPoint(x:geo.size.width/2,y:-12))
+                }.stroke(.white.opacity(0.6),style:StrokeStyle(lineWidth:1.4,lineCap:.round,dash:[3,5]))
+                HStack { Circle().frame(width:7,height:7);Spacer();Circle().frame(width:7,height:7) }.offset(y:10)
+                Image(systemName:"airplane").foregroundStyle(amber).font(.title3.bold())
+                    .offset(x:active || reduce ? 0 : -geo.size.width * 0.3,y:active || reduce ? -10 : 0)
+            }.frame(height:38)
+        }.frame(height:38).onAppear { withAnimation(reduce ? nil : .easeOut(duration:0.45)) {active=true} }
+        .accessibilityHidden(true)
+    }
+}
 struct FlightHero: View {
     @Environment(\.holidayDay) private var day
     var flight: Flight?
@@ -106,9 +124,7 @@ struct FlightHero: View {
             if let f=flight,let brief=f.brief {
                 HStack {
                     Text(f.from).lineLimit(1).fixedSize()
-                    Rectangle().fill(.white.opacity(0.35)).frame(height:1)
-                    Image(systemName:"airplane").font(.title2).foregroundStyle(Festival.active(day)?.highlight ?? amber)
-                    Rectangle().fill(.white.opacity(0.35)).frame(height:1)
+                    RouteTrack()
                     Text(f.to).lineLimit(1).fixedSize()
                 }.font(.system(size:32,weight:.bold,design:.rounded))
                 HStack {
@@ -138,6 +154,31 @@ struct FlightHero: View {
             in:RoundedRectangle(cornerRadius:Festival.active(day)?.radius ?? 25,style:.continuous))
     }
 }
+struct QuickBoard: View {
+    @EnvironmentObject var hub:Hub
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body:some View {
+        HStack(spacing:10){
+            tile("Chuyến bay",String(hub.flights.count),"airplane",1,.blue)
+            tile("Chờ tàu",String(hub.flights.filter{$0.waiting}.count),"clock.fill",1,.orange)
+            tile("Lịch trực",Date().vn("dd/MM"),"calendar",2,.teal)
+        }
+    }
+    func tile(_ title:String,_ value:String,_ icon:String,_ tab:Int,_ tint:Color)->some View{
+        Button {
+            if tab==1 { hub.showWaiting = icon=="clock.fill" }
+            hub.tab=tab
+        } label:{
+            VStack(alignment:.leading,spacing:7){
+                Image(systemName:icon).foregroundStyle(tint)
+                Text(value).font(.system(.title3,design:.rounded).bold()).monospacedDigit().contentTransition(.numericText())
+                Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            }.frame(maxWidth:.infinity,alignment:.leading).padding(12)
+            .background(tint.opacity(0.11),in:RoundedRectangle(cornerRadius:17))
+            .overlay(RoundedRectangle(cornerRadius:17).stroke(tint.opacity(0.22)))
+        }.buttonStyle(.plain).animation(reduce ? nil : .easeOut(duration:0.2),value:value)
+    }
+}
 struct Dashboard: View {
     @Environment(\.holidayDay) private var day
     private var festival: Festival? { Festival.active(day) }
@@ -160,6 +201,7 @@ struct Dashboard: View {
                         .padding(.horizontal,16).padding(.top,14).padding(.bottom,festival == nil ? 0 : 48)
                         .background { if let event = festival { PaintedSky(event:event,motion:true).ignoresSafeArea(edges:.top) } }
                         .padding(.horizontal,-16).padding(.top,-16).padding(.bottom,festival == nil ? 0 : -42)
+                    if hub.sheet != nil { QuickBoard() }
                     if let f=next {
                         NavigationLink { FlightInfo(id:f.id) } label:{ FlightHero(flight:f,demo:hub.demo) }.buttonStyle(.plain)
                     } else if hub.sheet == nil {
@@ -184,7 +226,7 @@ struct Dashboard: View {
                         HStack {
                             Text("Sắp khởi hành").font(.headline)
                             Spacer()
-                            Button("Tất cả") { hub.tab=1 }.font(.subheadline)
+                            Button("Tất cả") { hub.showWaiting=false;hub.tab=1 }.font(.subheadline)
                         }
                         ForEach(hub.flights.filter{$0.start>Date()}.prefix(4)) { FlightCell(f:$0) }
                     } else {
@@ -235,10 +277,10 @@ struct FlightCell: View {
 struct Board: View {
     @EnvironmentObject var hub: Hub
     @State var query=""
-    @State var waiting=false
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var results:[Flight] {
         hub.flights.filter { f in
-            (!waiting || f.waiting) && (query.isEmpty || ([f.number,f.reg,f.from,f.to]+f.crew).joined(separator:" ").localizedCaseInsensitiveContains(query))
+            (!hub.showWaiting || f.waiting) && (query.isEmpty || ([f.number,f.reg,f.from,f.to]+f.crew).joined(separator:" ").localizedCaseInsensitiveContains(query))
         }
     }
     var body: some View {
@@ -246,6 +288,7 @@ struct Board: View {
             ScrollView {
                 LazyVStack(spacing:12) {
                     SectionScene()
+                    let visible=results
                     if hub.sheet==nil { ImportButton().buttonStyle(.borderedProminent) }
                     else {
                         Picker("Vai trò",selection:$hub.role) {
@@ -258,11 +301,11 @@ struct Board: View {
                                 } label:{ Label(hub.station,systemImage:"mappin.and.ellipse") }
                             }
                             Spacer()
-                            Button { waiting.toggle() } label:{ Label("Chờ tàu",systemImage:waiting ? "checkmark.circle.fill" : "circle") }
+                            Button { withAnimation(reduce ? nil : .easeOut(duration:0.18)){hub.showWaiting.toggle()} } label:{ Label("Chờ tàu",systemImage:hub.showWaiting ? "checkmark.circle.fill" : "circle") }
                         }.font(.subheadline.bold()).panel()
-                        Text("\(results.count) chuyến · Giờ Việt Nam" + (hub.demo ? " · Minh họa":"")).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
-                        if results.isEmpty { ContentUnavailableView("Không có chuyến phù hợp",systemImage:"airplane") }
-                        ForEach(results){ FlightCell(f:$0) }
+                        Text("\(visible.count) chuyến · Giờ Việt Nam" + (hub.demo ? " · Minh họa":"")).font(.caption).foregroundStyle(.secondary).frame(maxWidth:.infinity,alignment:.leading)
+                        if visible.isEmpty { ContentUnavailableView("Không có chuyến phù hợp",systemImage:"airplane") }
+                        ForEach(visible){ FlightCell(f:$0) }
                     }
                 }.padding(16)
             }.modifier(SeasonalScreen()).navigationTitle("Chuyến bay").navigationBarTitleDisplayMode(.inline)
@@ -311,9 +354,37 @@ struct FlightInfo: View {
     }
 }
 
+struct DutyStrip: View {
+    let roster:Roster
+    @Binding var selected:String
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body:some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal,showsIndicators:false) {
+                HStack(spacing:7) {
+                    ForEach(roster.dates,id:\.self){ d in
+                        let chosen=selected==d
+                        let today=d==Date().vn("yyyy-MM-dd")
+                        Button {
+                            withAnimation(reduce ? nil : .easeInOut(duration:0.22)){selected=d;proxy.scrollTo(d,anchor:.center)}
+                        } label:{
+                            VStack(spacing:6){
+                                Text(today ? "Nay" : "Th "+String(d.dropFirst(5).prefix(2))).font(.caption2.bold())
+                                Text(String(d.suffix(2))).font(.system(.title3,design:.rounded).bold())
+                                Circle().frame(width:5,height:5).opacity(today || chosen ? 1 : 0)
+                            }.frame(width:50,height:76).foregroundStyle(chosen ? navy : Color.primary)
+                                .background(chosen ? amber : Color.secondary.opacity(0.1),in:RoundedRectangle(cornerRadius:15))
+                        }.buttonStyle(.plain).id(d).accessibilityLabel(d)
+                    }
+                }
+            }.onAppear{proxy.scrollTo(selected,anchor:.center)}
+        }
+    }
+}
 struct Schedule: View {
     @EnvironmentObject var hub: Hub
     @State private var period = Date().addingTimeInterval(Date().vn("dd") >= "26" ? 604800 : 0)
+    @State private var selected = ""
     @State private var picking = false
     @State private var query = ""
     var body: some View {
@@ -329,6 +400,12 @@ struct Schedule: View {
                 }.disabled(hub.busy).modifier(SeasonalRows())
                 LeaveActions(period:period)
                 if let r = hub.roster, r.month == Int(period.vn("M")), r.year == Int(period.vn("yyyy")) {
+                    let today=Date().vn("yyyy-MM-dd")
+                    let current=r.dates.contains(selected) ? selected : (r.dates.contains(today) ? today : (r.dates.first ?? ""))
+                    let index=r.dates.firstIndex(of:current) ?? 0
+                    Section("Ca trực · "+current){
+                        DutyStrip(roster:r,selected:Binding(get:{current},set:{selected=$0})).id(r.dates.first)
+                    }.modifier(SeasonalRows())
                     Section("Lịch tháng \(r.month)/\(String(r.year))") {
                         ForEach(r.employees.filter { query.isEmpty || ($0.name+" "+$0.id+" "+$0.dept).localizedStandardContains(query) },id:\.key) { p in
                             NavigationLink {
@@ -337,9 +414,15 @@ struct Schedule: View {
                                         .foregroundStyle(r.dates[i] == Date().vn("yyyy-MM-dd") ? (Festival.active(Festival.today)?.tint ?? accent) : Color.primary).modifier(SeasonalRows())
                                 }.modifier(SeasonalScreen()).navigationTitle(p.name).navigationBarTitleDisplayMode(.inline)
                             } label: {
-                                VStack(alignment:.leading) {
+                                HStack {
+                                  VStack(alignment:.leading) {
                                     Text(p.name).bold()
                                     Text(p.id+"  "+p.dept).font(.caption).foregroundStyle(.secondary)
+                                  }
+                                  Spacer()
+                                  let shift=p.shifts.indices.contains(index) ? p.shifts[index] : ""
+                                  Text(shift.isEmpty ? "–" : shift).font(.subheadline.bold()).frame(minWidth:46,minHeight:34)
+                                      .background((["OFF","NL","P","SN"].contains(shift) ? Color.orange : Color.teal).opacity(0.17),in:RoundedRectangle(cornerRadius:10))
                                 }
                             }
                         }
@@ -385,7 +468,7 @@ struct Preferences: View {
                     Button("Xóa dữ liệu trên máy",role:.destructive) { confirm = true }.disabled(hub.busy)
                 } footer: { Text("CREWLIST được lưu trên iPhone. Xóa dữ liệu sẽ hủy các nhắc briefing trong WorkHub.") }.modifier(SeasonalRows())
                 Button("Xem bộ sưu tập chủ đề") { showGallery = true }.modifier(SeasonalRows())
-                LabeledContent("WorkHub cho iPhone",value:"1.3.1").modifier(SeasonalRows())
+                LabeledContent("WorkHub cho iPhone",value:"1.4.0").modifier(SeasonalRows())
             }.modifier(SeasonalScreen()).navigationTitle("Cài đặt")
             .sheet(isPresented:$showGallery) { HolidayGallery() }
             .confirmationDialog("Xóa dữ liệu WorkHub?",isPresented:$confirm,titleVisibility:.visible) {

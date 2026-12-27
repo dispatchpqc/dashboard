@@ -96,6 +96,7 @@ actor Engine {
     @Published var demo = false
     @Published var busy = false
     @Published var message: String?
+    @Published var showWaiting=false
     @Published var roster: Roster?
     @Published var alerts = Set<String>()
     @Published var network = ""
