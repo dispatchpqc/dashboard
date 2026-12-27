@@ -2165,7 +2165,7 @@ async function loadRosterData(year,month){
   }
  }
  const y=+year,m=+month,id=++requestNo,k=y+'-'+m,status=document.getElementById('loadStatus');
- offPlan=null;offBaseline=null;offServerPeople=[];offLoadedKey='';offDirty=false;offMe='';offMsg=null;
+ offPlan=null;offMove=null;offSaveState='';offBaseline=null;offServerPeople=[];offLoadedKey='';offDirty=false;offMe='';offMsg=null;
  EMP=[];DAYS=buildDaysForMonth(y,m);recomputeSunHol();monthSnapshot=null;remoteNewer=false;
  status.textContent='Đang tải…';setRosterBusy(true,'Đang đọc lịch');renderAll();
  let data,label='Đã tải lịch';
@@ -3099,7 +3099,7 @@ async function offFetchRegs(y,m){
  const r=await fetch(OFF_EP+'?period='+k+'&t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(18000)});
  const j=await r.json();
  if(!r.ok||!j.ok||!Array.isArray(j.regs)||(!y&&k!==offPeriodKey()))throw Error('Không xác nhận được kỳ OFF');
- offServerPeople=Array.isArray(j.people)?j.people:[];offServerVer=+j.v||0;
+ offServerPeople=Array.isArray(j.people)?j.people.filter(e=>e&&e.name&&!/[<>"&]/.test(String(e.name)+String(e.id))):[];offServerVer=+j.v||0;
  return offCompat()?j.regs.map(offDecode):j.regs;
 }
 
@@ -3130,11 +3130,15 @@ async function offLoad(force){
 
 }
 function offDraftMutate(fn){
+  if(offBusy||offLoading||!offBaseline){offSay('Hãy tải xong đăng ký trước khi chỉnh sửa.','warn');return}
   if(!requireLogin('Đăng nhập để đăng ký off.')) return;
   if(siteMaint.on && !isAdmin()){ setBanner('🔧 <b>Hệ thống đang bảo trì</b> — tạm thời chỉ xem.','err'); return; }
   const regs=getOffRegs(), res=fn(regs);
   if(res.error){ offMsg={msg:res.error,type:'err'}; renderOff(); return; }
   if(res.noop){ offMsg=null; renderOff(); return; }
+  if(!isAdmin()&&regs.some(r=>r.st==='ok'&&!res.regs.some(x=>x.id===r.id&&x.date===r.date&&x.type===r.type&&x.st==='ok'))){
+    offSay('Ngày đã được duyệt. Liên hệ quản trị viên để đổi.','warn');return
+  }
   setOffRegs(res.regs); offDirty=true; offPlan=null; offSaveState='draft';
   offMsg={msg:(res.msg||'Đã cập nhật')+' · <b>bản nháp</b> — bấm «Lưu đăng ký» để đẩy lên máy chủ.',type:'ok'};
   renderOff();
@@ -3731,12 +3735,12 @@ let regPeopleSig='', regPollT=null, regStamp=0, regOk=new Set(), regLock=false, 
 /** Danh sách DSP PQC của ĐÚNG tháng đang đăng ký (lịch tháng đó), không phụ thuộc tháng máy đang mở; thiếu người trong link thì thêm vào */
 function regPeople(){
   let list=offServerPeople.length?offServerPeople:((regPeopleList&&regPeopleList.length)?regPeopleList:offPeople());
-  if(regU&&!regResolve(regU,list)) list=list.concat([{id:regU,name:regN||regU}]);
+  
   return list;
 }
 async function regLoadPeople(){
   try{ const parsed=await fetchQuietRoster(regY,regM);
-    if(parsed&&parsed.employees){ const l=parsed.employees.filter(e=>e.dept===OFF_DEPT).map(e=>({id:e.id,name:e.name})); if(l.length) regPeopleList=l; } }catch(e){}
+    if(parsed&&parsed.employees){ const l=parsed.employees.filter(e=>ensureDept(e.dept)===OFF_DEPT).map(e=>({id:e.id,name:e.name})); if(l.length) regPeopleList=l; } }catch(e){}
 }
 const regNorm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/\s+/g,' ').trim();
 function regResolve(u,people){
@@ -3827,7 +3831,7 @@ async function regSend(op,people,max,nm){
   regInflight--; regStamp=Date.now(); regPickMine(); regRender();
 }
 function regToggleFast(date){
-  if(!regMe||regInflight||!regLoaded) return;
+  if(!regMe||regInflight||!regLoaded||!regPeople().some(e=>empKey(e)===regMe)) return;
   const people=regPeople(), max=regMax(people.length), me=regMe, type=regType;
   const nm=l=>l.map(r=>{ const e=people.find(x=>empKey(x)===r.id); return e?offShort(e.name):'?'; }).join(', ');
   const hm=(regRemote||[]).find(x=>x.id===me&&x.date===date);
@@ -3900,7 +3904,7 @@ function regStartPoll(){
   regPollT=setInterval(async()=>{
     if(!regLive()||regBusy||regInflight>0||regDone||document.hidden) return;
     try{
-      const r=await offFetchRegs(regY,regM); regStamp=Date.now();
+      const r=await offFetchRegs(regY,regM); if(regInflight||regBusy||regLoading)return;regLoaded=true;regStamp=Date.now();
       const psig=JSON.stringify(offServerPeople);
       if(JSON.stringify(r)!==JSON.stringify(regRemote)||psig!==regPeopleSig){ regPeopleSig=psig; regRemote=r; regPickMine(); regRender(); }
       else { const el=document.getElementById('regStamp'); if(el) el.textContent=regStampTxt(); }
@@ -3909,6 +3913,7 @@ function regStartPoll(){
 }
 /** Admin: tự làm mới danh sách đăng ký khi đang mở mục Đăng ký off (không đè bản nháp đang sửa) */
 async function offApprove(id){
+  if(!isAdmin()||offBusy||offLoading||!offBaseline||!confirm('Duyệt các đăng ký của nhân viên đã chọn và lưu thay đổi kỳ này?'))return;
   const rs=getOffRegs().map(r=>r.id===id?Object.assign({},r,{st:'ok'}):r); setOffRegs(rs); offDirty=true; offMsg={msg:'Đang gửi yêu cầu duyệt…',type:'ok'}; renderOff();
   await offSaveToServer();
 }
@@ -4154,7 +4159,9 @@ function regClick(ev){
   const a=b.dataset.act;
   if(a==='type'){ if(offAllowed().indexOf(b.dataset.v)>=0){ regType=b.dataset.v; regRender(); } }
   else if(a==='submit') regSubmit();
-  else if(a==='finish'){ regDone={title:'Đã lưu đăng ký',text:'Đăng ký của bạn đã lưu trực tiếp — admin thấy ngay trong mục Đăng ký off. Mở lại link để sửa trước khi chốt lịch.'}; regRender(); }
+  else if(a==='finish'){
+    if(regInflight||!regLoaded||regMsg?.type==='err'||regMsg?.type==='warn'){regMsg={msg:'Kiểm tra đăng ký và tải lại trước khi hoàn tất.',type:'warn'};regRender();return}
+    regDone={title:'Đã lưu đăng ký',text:'Đăng ký của bạn đã lưu trực tiếp — admin thấy ngay trong mục Đăng ký off. Mở lại link để sửa trước khi chốt lịch.'}; regRender(); }
   else if(a==='again'){ regDone=null; regLoaded=false; regLoading=false; regLoad(); regRender(); }
 
   else if(a==='applyrange'){
