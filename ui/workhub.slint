@@ -200,6 +200,14 @@ export component AppWindow inherits Window {
                 if Theme.festival != "" : Rectangle {
                     background: @linear-gradient(130deg, #09112BCD 0%, #09112B44 64%, #09112B99 100%);
                 }
+                Image {
+                    source: @image-url("icons/airspace.svg");
+                    width: parent.width * 0.78; height: parent.height * 0.44;
+                    x: parent.width - self.width + (root.login-user == "" ? 0px : 18px);
+                    y: parent.height * 0.07; image-fit: contain;
+                    opacity: Theme.festival == "" ? 0.88 : 0.60;
+                    animate x {duration: 350ms; easing: ease-out;}
+                }
                 VerticalLayout {
                     padding: 48px;
                     alignment: space-between;
@@ -218,7 +226,7 @@ export component AppWindow inherits Window {
                     }
                     VerticalLayout {
                         spacing: 10px;
-                        Text { text: "WorkHub"; color: white; font-size: 52px; font-weight: 800; }
+                        Text { text: "WorkHub"; color: white; font-size: 58px; font-weight: 800; }
                         Text {
                             text: "Lịch trực, chuyến bay và tài liệu điều phối.";
                             color: #C3CADB; font-size: 15px; wrap: word-wrap;
@@ -256,8 +264,8 @@ export component AppWindow inherits Window {
                     padding-left: 52px; padding-right: 52px;
                     alignment: center;
                     spacing: 14px;
-                    Text { text: "Đăng nhập"; color: Theme.text; font-size: 26px; font-weight: 700; }
-                    Text { text: "Nhập tài khoản WorkHub để mở ca làm việc."; color: Theme.muted; font-size: 13px; }
+                    Text { text: "Bắt đầu ca trực"; color: Theme.text; font-size: 31px; font-weight: 700; }
+                    Text { text: "Đăng nhập bằng tài khoản WorkHub của bạn."; color: Theme.muted; font-size: 13px; }
                     if root.login-error != "" : Rectangle {
                         height: 40px; border-radius: 9px;
                         background: Theme.red.with-alpha(0.14);
@@ -352,9 +360,10 @@ export component AppWindow inherits Window {
                     if Theme.festival != "" && !root.sidebar-collapsed : FestivalCard { }
                     // Thẻ briefing
                     Rectangle {
-                        height: root.sidebar-collapsed ? 40px : 92px;
+                        height: root.sidebar-collapsed ? 40px : 98px;
                         border-radius: Theme.rounding;
-                        background: brf-ta.has-hover ? Theme.hover : Theme.card;
+                        background: @linear-gradient(115deg, Theme.deep 0%, #132A43 64%, #135465 100%);
+                        if !root.sidebar-collapsed : Image { source: @image-url("icons/airspace.svg"); width: 142px; height: 70px; x: parent.width - self.width + (brf-ta.has-hover ? 9px : 0px); y: 14px; opacity: 0.32; image-fit: contain; animate x {duration: 240ms; easing: ease-out;} }
                         border-width: 1px;
                         border-color: root.brf-state == "urgent" ? Theme.red
                             : root.brf-state == "warn" ? Theme.amber : Theme.border;
@@ -367,31 +376,31 @@ export component AppWindow inherits Window {
                                 spacing: 6px;
                                 Text {
                                     horizontal-stretch: 1;
-                                    text: root.brf-label; color: Theme.muted;
+                                    text: root.brf-label; color: #C0D6EA;
                                     font-size: 10px; font-weight: 700; letter-spacing: 0.6px;
                                     vertical-alignment: center; overflow: elide;
                                 }
-                                if root.brf-ofp != "" : Chip { label: "OFP"; tint: root.brf-ofp == "yes" ? Theme.green : Theme.danger-text; }
-                                if root.brf-gd != "" : Chip { label: "GD"; tint: root.brf-gd == "yes" ? Theme.green : Theme.danger-text; }
+                                if root.brf-ofp != "" : Chip { label: "OFP"; tint: root.brf-ofp == "yes" ? #64E7BE : #FFA6A6; }
+                                if root.brf-gd != "" : Chip { label: "GD"; tint: root.brf-gd == "yes" ? #64E7BE : #FFA6A6; }
                             }
                             Text {
                                 text: root.brf-countdown;
-                                color: root.brf-state == "idle" ? Theme.muted : root.brf-tint;
+                                color: root.brf-state == "idle" ? #C0D6EA : (root.brf-state == "urgent" ? #FF9B94 : #FFCF82);
                                 font-size: 26px; font-weight: 800;
                             }
                             HorizontalLayout {
                                 spacing: 6px;
                                 Text {
                                     horizontal-stretch: 1;
-                                    text: root.brf-flight; color: Theme.text;
+                                    text: root.brf-flight; color: #FFFFFF;
                                     font-size: 11px; font-weight: 600; overflow: elide;
                                 }
-                                Text { text: root.brf-route; color: Theme.muted; font-size: 11px; }
+                                Text { text: root.brf-route; color: #C0D6EA; font-size: 11px; }
                             }
                         }
                         if root.sidebar-collapsed : Text {
                             text: root.brf-countdown;
-                            color: root.brf-tint;
+                            color: (root.brf-state == "urgent" ? #FF9B94 : #FFCF82);
                             font-size: 10px; font-weight: 800;
                             horizontal-alignment: center; vertical-alignment: center;
                         }
@@ -435,8 +444,10 @@ export component AppWindow inherits Window {
                                     Rectangle { height: 1px; width: 24px; background: Theme.border; }
                                 }
                                 Rectangle {
-                                    height: 38px;
-                                    border-radius: item-ta.pressed ? 5px : Theme.rounding;
+                                    height: 42px;
+                                    border-width: 1px;
+                                    border-color: app.is_active ? Theme.accent.with-alpha(0.30) : transparent;
+                                    border-radius: item-ta.pressed ? 8px : 12px;
                                     animate border-radius { duration: 140ms; easing: ease-out; }
                                     background: app.is_active ? Theme.active : item-ta.has-hover ? Theme.hover : transparent;
                                     animate background { duration: 135ms; easing: ease-out; }
@@ -450,15 +461,22 @@ export component AppWindow inherits Window {
                                         animate height { duration: 175ms; easing: cubic-bezier(0.2, 0, 0, 1); }
                                     }
                                     HorizontalLayout {
-                                        padding-left: 12px; padding-right: 8px;
-                                        spacing: 11px;
+                                        padding-left: 9px; padding-right: 8px;
+                                        spacing: 9px;
                                         alignment: root.sidebar-collapsed ? center : stretch;
                                         VerticalLayout {
                                             alignment: center;
-                                            Icon {
-                                                source: app.icon;
-                                                colorize: app.is_active ? Theme.accent : item-ta.has-hover ? Theme.text : Theme.muted;
-                                                animate colorize { duration: 130ms; easing: ease-out; }
+                                            Rectangle {
+                                                width: 29px; height: 29px; border-radius: 9px;
+                                                background: app.is_active ? Theme.accent : item-ta.has-hover ? Theme.accent-soft : Theme.field;
+                                                animate background {duration: 150ms; easing: ease-out;}
+                                                Icon {
+                                                    source: app.icon;
+                                                    width: item-ta.pressed ? 14px : 17px; height: self.width;
+                                                    colorize: app.is_active ? (Theme.light-mode ? white : #0D2031) : item-ta.has-hover ? Theme.accent : Theme.muted;
+                                                    animate width {duration: 105ms; easing: ease-out;}
+                                                    animate colorize {duration: 130ms; easing: ease-out;}
+                                                }
                                             }
                                         }
                                         if !root.sidebar-collapsed : Text {
