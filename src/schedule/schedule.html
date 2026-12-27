@@ -1876,7 +1876,7 @@ async function editPlan(kind){ return; // đã bỏ sửa tay: công/giờ công
   // Lưu lên máy chủ cùng file lịch của tháng này để máy khác thấy đúng số đã chỉnh
   if(EMP.length){
     try{ await saveRosterDraft(); }
-    catch(e){ setBanner('Đã chỉnh trên máy này nhưng chưa lưu bản nháp trên máy: '+(e.message||e)+'. Bấm <b>Lưu lịch</b> để lưu.','err'); }
+    catch(e){ setBanner('Đã chỉnh trên máy này nhưng chưa lưu bản nháp trên máy: '+(e.message||e)+'. Bấm <b>Lưu trên máy</b> để lưu.','err'); }
   }
 }
 function recomputeSunHol(){
@@ -2179,7 +2179,7 @@ async function loadRosterData(year,month){
    else {label='Không tải được lịch';let cached=localStorage.getItem('cache:'+k);
     if(cached){data=validateMonth(JSON.parse(cached),y,m);label='Bản lưu ngoại tuyến · có thể đã cũ'}}
   }
-  const draft=isAdmin()&&localStorage.getItem('draft:'+k);
+  const draft=isLoggedIn()&&localStorage.getItem('draft:'+k);
   if(draft&&confirm('Mở bản nháp trên máy cho kỳ '+pad(m)+'/'+y+'?')){data=validateMonth(JSON.parse(draft),y,m);label='Bản nháp trên máy'}
   if(data){EMP=data.employees.map((e,key)=>({...e,key,dept:ensureDept(e.dept),total:calcTotal(e.shifts)}));applyNotes(EMP)}
   status.textContent=label;setBanner(label+' · '+pad(m)+'/'+y+' · '+EMP.length+' NV',data?'ok':'warn');
@@ -2461,7 +2461,7 @@ async function saveRosterDraft(){
  catch{setBanner('Không lưu được. Kiểm tra số ngày, nhân viên và dung lượng.','err')}
 }
 document.getElementById('btnDeleteRoster').onclick=()=>{
- if(isAdmin()&&confirm('Bỏ bản nháp kỳ này trên máy và tải lại lịch?')){localStorage.removeItem('draft:'+offPeriodKey());loadRosterData(...offYM())}
+ if(isLoggedIn()&&confirm('Bỏ bản nháp kỳ này trên máy và tải lại lịch?')){localStorage.removeItem('draft:'+offPeriodKey());loadRosterData(...offYM())}
 };
 document.getElementById('btnDataExport').onclick=()=>{
  if(!requireEditable())return;
@@ -2900,9 +2900,9 @@ function updateSyncUI(){
     subEl.textContent = (siteMaint.message || 'Vui lòng quay lại sau') + ' · chỉ xem';
   } else if(rosterBusy){
     pill.className = 'sync-pill busy';
-    pill.title = 'Đang lưu lịch lên hệ thống. Vui lòng đợi xong rồi chỉnh sửa tiếp.';
+    pill.title = 'Đang đọc dữ liệu lịch. Vui lòng đợi xong rồi chỉnh sửa tiếp.';
     titleEl.textContent = 'Đang lưu lịch';
-    subEl.textContent = (rosterBusyReason || 'Đang gửi file lịch') + ' · tạm khóa chỉnh sửa';
+    subEl.textContent = (rosterBusyReason || 'Đang tải lịch') + ' · tạm khóa chỉnh sửa';
 
   } else if(remoteNewer){
     pill.className = 'sync-pill busy';
@@ -3601,8 +3601,7 @@ async function offCreate(){
   EMP.forEach(e=>{ if(e.dept===OFF_DEPT){ const sh=offPlan.shifts[empKey(e)]; if(sh) e.shifts=sh.slice(); } });
   applyNotes(EMP); renderAll();
   await saveRosterDraft();
-  // Đã đẩy lịch lên → các ngày off đã đăng ký chuyển sang «đã duyệt» (nhân viên thấy ✓)
-  try{ const rs=getOffRegs().map(r=>Object.assign({},r,{st:'ok'})); if(rs.length){ setOffRegs(rs); offDirty=true; await offSaveToServer(); } }catch(e){}
+
 }
 
 function renderOff(){
@@ -3663,7 +3662,7 @@ function renderOff(){
     }
     const hasPlan=!!(offPlan&&offPlan.key===offPeriodKey());
     const acts=hasPlan
-      ?'<button type="button" class="btn-action" data-act="replan">Xếp lại · phương án '+(offSeed+2)+'</button><button type="button" class="btn-action primary" data-act="create">'+(hasRoster?'Xác nhận · ghi đè lịch '+mm+'/'+yy:'Xác nhận · tạo lịch '+mm+'/'+yy)+'</button>'
+      ?'<button type="button" class="btn-action" data-act="replan">Xếp lại · phương án '+(offSeed+2)+'</button><button type="button" class="btn-action primary" data-act="create">'+(hasRoster?'Ghi đè bản nháp '+mm+'/'+yy:'Tạo bản nháp '+mm+'/'+yy)+'</button>'
       :'<button type="button" class="btn-action primary" data-act="plan">Xếp thử</button>';
     plan='<section class="off-auto ap"><div class="off-autohead"><div><h3>Tạo lịch tự động · tháng '+mm+'/'+yy+' <span class="demo">demo</span></h3><p>Xếp đồng thời '+people.length+' người theo các ngày off/SN đã đăng ký. '+(hasRoster?'Tháng này đã có lịch — chỉ ghi đè ca của DSP PQC.':'Tháng này chưa có lịch — sẽ tạo file lịch mới.')+'</p></div><div class="ap-actions">'+acts+'</div></div>'+body+'</section>';
   } else {
@@ -3910,7 +3909,7 @@ function regStartPoll(){
 }
 /** Admin: tự làm mới danh sách đăng ký khi đang mở mục Đăng ký off (không đè bản nháp đang sửa) */
 async function offApprove(id){
-  const rs=getOffRegs().map(r=>r.id===id?Object.assign({},r,{st:'ok'}):r); setOffRegs(rs); offDirty=true; offMsg={msg:'Đã duyệt đăng ký off — nhân viên thấy ✓ ngay.',type:'ok'}; renderOff();
+  const rs=getOffRegs().map(r=>r.id===id?Object.assign({},r,{st:'ok'}):r); setOffRegs(rs); offDirty=true; offMsg={msg:'Đang gửi yêu cầu duyệt…',type:'ok'}; renderOff();
   await offSaveToServer();
 }
 async function offLiveTick(){
@@ -4492,17 +4491,17 @@ async function deleteEmployee(key){
   if(!requireEditable('Đăng nhập để xóa nhân viên.')) return;
   const e=EMP.find(x=>x.key===key);
   if(!e) return;
-  const ok=confirm('Xóa nhân viên «'+e.name+'» ('+(e.id||'—')+') khỏi lịch tháng này?\n\nFile lịch trên máy chủ sẽ được cập nhật ngay.');
+  const ok=confirm('Xóa nhân viên «'+e.name+'» ('+(e.id||'—')+') khỏi lịch tháng này?\n\nChỉ thay đổi bản nháp trên máy này.');
   if(!ok) return;
   EMP=EMP.filter(x=>x.key!==key).map((x,i)=>({...x,key:i}));
   applyNotes(EMP);
   closeModal();
   renderAll();
-  setBanner('Đã xóa <b>'+e.name+'</b>. Đang cập nhật lịch trên máy chủ…','');
+  setBanner('Đã xóa <b>'+e.name+'</b>. Đang lưu bản nháp…','');
   try{
     await saveRosterDraft();
   }catch(err){
-    setBanner('Đã xóa trên web nhưng lưu máy chủ lỗi: '+(err.message||err)+'. Bấm <b>Lưu lịch</b> thủ công.','err');
+    setBanner('Không lưu được bản nháp: '+(err.message||err)+'. Bấm <b>Lưu trên máy</b> thủ công.','err');
   }
 }
 function closeModal(){  overlay.classList.remove('show'); }
@@ -4558,11 +4557,11 @@ document.getElementById('fileExcel').onchange=async ev=>{
     setBanner(
       'Đã gộp <b>'+file.name+'</b>: +'+added+' NV mới, cập nhật ca '+updated
       +' · đổi ca '+diff.changed+' người, thêm '+diff.added
-      +' · tổng <b>'+total+'</b> NV. Đang cập nhật file Excel tổng lên máy chủ…','');
+      +' · tổng <b>'+total+'</b> NV. Đang lưu bản nháp…','');
     try{
       await saveRosterDraft();
     }catch(e){
-      setBanner('Đã gộp trên web nhưng lưu máy chủ lỗi: '+(e.message||e)+'. Bấm <b>Lưu lịch</b> thủ công.','err');
+      setBanner('Không lưu được bản nháp: '+(e.message||e)+'. Bấm <b>Lưu trên máy</b> thủ công.','err');
     }
   }catch(err){ console.error(err); setBanner('Lỗi Excel: '+(err.message||err),'err'); }
 };
